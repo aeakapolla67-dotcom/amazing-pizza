@@ -46,3 +46,7 @@ backups/
 *.crt
 !.env.example
 
+# all .env files
+.env.*
+!.env.example
+
