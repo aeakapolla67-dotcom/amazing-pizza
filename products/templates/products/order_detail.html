@@ -1,0 +1,295 @@
+{% extends "products/base.html" %}
+
+{% block content %}
+<div class="container py-5">
+  <a href="{% url 'my_orders' %}" class="btn btn-ghost btn-sm mb-3"><i class="bi bi-arrow-left"></i> กลับไปประวัติสั่งซื้อ</a>
+
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card-custom-static p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <h4 class="fw-bold"><span style="color:var(--text-muted);font-weight:400;">#</span>{{ order.id }}</h4>
+            <small class="text-muted" style="font-size:0.85rem;">
+              {% if order.payment_method == "promptpay" %}📱 โอนผ่านพร้อมเพย์
+              {% elif order.payment_method == "cod" %}💰 เก็บปลายทาง
+              {% elif order.payment_method == "pickup" %}🛵 รับที่ร้าน{% endif %}
+            </small>
+          </div>
+          <span class="status-badge
+            {% if order.status == 'pending' %}" style="background:#FEF3C7;color:#D97706;
+            {% elif order.status == 'paid' %}" style="background:#DBEAFE;color:#2563EB;
+            {% elif order.status == 'shipping' %}" style="background:#E0E7FF;color:#4F46E5;
+            {% elif order.status == 'completed' %}" style="background:#DCFCE7;color:#16A34A;
+            {% elif order.status == 'cancelled' %}" style="background:#FEE2E2;color:#EF4444;
+            {% endif %}">
+            {{ order.get_status_display }}
+          </span>
+        </div>
+        <p class="text-muted small">{{ order.created_at|date:"d/m/Y H:i" }}</p>
+        {% if order.queue_date %}
+        <p class="mb-0" style="font-size:0.85rem;"><i class="bi bi-calendar-check me-1" style="color:#D97706;"></i> คิวผลิต: <strong>{{ order.queue_date|date:"d/m/Y" }}</strong></p>
+        {% endif %}
+
+        {% if order.payment_method != "pickup" %}
+        <hr class="divider-custom">
+        <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+          <i class="bi bi-truck me-1" style="color:var(--primary)"></i>ข้อมูลจัดส่ง
+          {% if order.status == "pending" and order.payment_method != "pickup" %}
+          <button class="btn btn-ghost btn-sm py-0 px-2" onclick="toggleEditAddress()" title="แก้ไขที่อยู่">
+            <i class="bi bi-pencil"></i>
+          </button>
+          {% endif %}
+        </h6>
+        <div id="addressDisplay">
+          <p class="mb-1"><strong>ชื่อ:</strong> <span id="dispName">{{ order.customer_name }}</span></p>
+          <p class="mb-1"><strong>เบอร์:</strong> <span id="dispPhone">{{ order.customer_phone }}</span></p>
+          <p class="mb-0"><strong>ที่อยู่:</strong> <span id="dispAddress">{{ order.customer_address|linebreaksbr }}</span></p>
+        </div>
+        {% if order.status == "pending" and order.payment_method != "pickup" %}
+        <div id="addressEditForm" class="d-none mt-3 p-3" style="background:#FAFAFA;border-radius:16px;">
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_address">
+            <input type="hidden" name="lat" id="editLat">
+            <input type="hidden" name="lng" id="editLng">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">ชื่อผู้รับ</label>
+                <input type="text" name="name" class="form-control-custom w-100" value="{{ order.customer_name }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">เบอร์โทร</label>
+                <input type="text" name="phone" class="form-control-custom w-100" value="{{ order.customer_phone }}" required
+                       inputmode="numeric" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                       pattern="[0-9]{9,10}" title="เบอร์โทรศัพท์ต้องเป็นตัวเลข 9-10 หลัก">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">จังหวัด</label>
+                <select name="province" class="form-select-custom w-100" onchange="loadEditDistricts(this)">
+                  <option value="">เลือกจังหวัด</option>
+                  {% for p in provinces %}
+                  <option value="{{ p }}">{{ p }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">อำเภอ</label>
+                <select name="district" class="form-select-custom w-100" onchange="loadEditSubdistricts(this)">
+                  <option value="">เลือกอำเภอ</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">ตำบล</label>
+                <select name="subdistrict" class="form-select-custom w-100" onchange="onEditSubdistrictChange(this)">
+                  <option value="">เลือกตำบล</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">รหัสไปรษณีย์</label>
+                <input type="text" name="postal_code" class="form-control-custom w-100" placeholder="รหัสไปรษณีย์">
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold small">รายละเอียดที่อยู่</label>
+                <textarea name="detail" rows="2" class="form-control-custom w-100" placeholder="บ้านเลขที่ ถนน หมู่บ้าน" required></textarea>
+              </div>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+              <button type="submit" class="btn btn-primary-custom btn-sm btn-ripple"><i class="bi bi-check me-1"></i>บันทึกที่อยู่</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="toggleEditAddress()">ยกเลิก</button>
+            </div>
+          </form>
+        </div>
+        {% endif %}
+        {% else %}
+        <hr class="divider-custom">
+        <h6 class="fw-bold mb-3"><i class="bi bi-shop me-1" style="color:var(--primary)"></i>ข้อมูลรับที่ร้าน</h6>
+        <p class="mb-1"><strong>ชื่อ:</strong> {{ order.customer_name }}</p>
+        <p class="mb-1"><strong>เบอร์:</strong> {{ order.customer_phone }}</p>
+        <p class="mb-0"><strong>📍 ที่อยู่ร้าน:</strong> <a href="{{ shop_map_url }}" target="_blank" rel="noopener noreferrer">{{ shop_address }}</a></p>
+        <p class="mb-0"><strong>⏰ เวลานัดหมาย:</strong> {{ order.pickup_time|time:"H:i" }} น.</p>
+        {% endif %}
+
+        {% if order.tracking_number %}
+        <hr class="divider-custom">
+        <p class="mb-0">
+          <strong><i class="bi bi-box-seam me-1"></i>เลขแทร็ก:</strong>
+          <span id="tracking-text" class="fw-bold">{{ order.tracking_number }}</span>
+          <button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3 ms-1" onclick="copyTracking()" title="คัดลอก"><i class="bi bi-clipboard"></i></button>
+          <br>
+          {% if order.carrier %}<small class="text-muted">{{ order.carrier_label }}</small>{% endif %}
+          {% if order.tracking_url %}
+          <br><a href="{{ order.tracking_url }}" target="_blank" class="btn btn-outline-custom btn-sm mt-1"><i class="bi bi-box-arrow-up-right me-1"></i>ตรวจสอบพัสดุ</a>
+          {% endif %}
+        </p>
+        {% endif %}
+      </div>
+
+      <!-- Timeline -->
+      <div class="card-custom-static p-4 mb-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-clock-history me-2" style="color:var(--primary)"></i>ประวัติสถานะ</h6>
+        <div class="timeline-modern">
+          {% for log in order.logs.all %}
+          <div class="timeline-item active">
+            <div class="timeline-dot"><i class="bi bi-check"></i></div>
+            <div class="timeline-content">
+              <strong>
+                {% if log.status_to == 'pending' %}<i class="bi bi-clock me-1"></i>สั่งซื้อ
+                {% elif log.status_to == 'paid' %}<i class="bi bi-credit-card me-1"></i>ชำระเงิน
+                {% elif log.status_to == 'shipping' %}<i class="bi bi-truck me-1"></i>กำลังจัดส่ง
+                {% elif log.status_to == 'completed' %}<i class="bi bi-check-circle me-1"></i>ได้รับสินค้า
+                {% elif log.status_to == 'cancelled' %}<i class="bi bi-x-circle me-1"></i>ยกเลิก
+                {% else %}{{ log.status_to }}{% endif %}
+              </strong>
+              <small class="text-muted d-block">{{ log.created_at|date:"d/m/Y H:i" }}</small>
+              {% if log.note %}
+              <small class="d-block text-muted">{{ log.note }}</small>
+              {% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <div class="text-muted text-center py-3">ไม่มีประวัติ</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if order.status == "pending" %}
+      <div class="d-flex gap-2 mb-3">
+        <form method="post" action="{% url 'order_cancel' order.pk %}" onsubmit="return confirm('แน่ใจว่าต้องการยกเลิกออเดอร์ #{{ order.id }}?')">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-custom btn-sm"><i class="bi bi-x-circle me-1"></i>ยกเลิกออเดอร์</button>
+        </form>
+      </div>
+
+      {% if order.payment_method == "promptpay" %}
+      <div class="card-custom-static p-4 mb-4 text-center">
+        <h6 class="fw-bold"><i class="bi bi-credit-card me-2" style="color:var(--primary)"></i>ชำระเงินด้วยพร้อมเพย์</h6>
+        <img src="data:image/png;base64,{{ qr_b64 }}" alt="PromptPay QR" class="img-fluid my-3" style="max-width:200px">
+        <p class="text-muted">ยอดชำระ: <strong class="price-tag" style="font-size:1.2rem;">{{ order.total_price }} บาท</strong></p>
+
+        {% if order.payment_slip %}
+          <div class="text-center mb-3">
+            <img src="{{ order.payment_slip.url }}" alt="สลิปการโอน" class="img-fluid rounded-4 border" style="max-width:320px;max-height:400px;object-fit:contain;">
+          </div>
+          {% if order.slip_verified_at %}
+          <div class="alert alert-success rounded-4 border-0">
+            <i class="bi bi-check-circle me-1"></i>ตรวจสอบสลิปอัตโนมัติแล้ว ยืนยันการชำระเงิน เมื่อ {{ order.slip_verified_at|date:"d/m/Y H:i" }}
+          </div>
+          {% else %}
+          <div class="alert alert-info rounded-4 border-0"><i class="bi bi-info-circle me-1"></i>แจ้งชำระเงินแล้ว รอตรวจสอบสลิป...</div>
+          {% endif %}
+        {% else %}
+        <form method="post" enctype="multipart/form-data" action="{% url 'notify_payment' order.pk %}"
+              onsubmit="var b=this.querySelector('button[type=submit]'); if(window.__slipSubmitting){return false;} window.__slipSubmitting=true; if(b){b.disabled=true;b.innerHTML='<i class=\'bi bi-hourglass-split me-1\'></i>กำลังส่งสลิป...';} return true;">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">อัปโหลดหลักฐานการโอน (สลิป)</label>
+            <input type="file" name="slip" class="form-control-custom w-100" accept="image/*" required>
+          </div>
+          <button type="submit" class="btn btn-success-custom btn-ripple"><i class="bi bi-upload me-1"></i>แจ้งชำระเงิน</button>
+        </form>
+        {% endif %}
+      </div>
+      {% elif order.payment_method == "cod" %}
+      <div class="card-custom-static p-4 mb-4 text-center">
+        <h6 class="fw-bold"><i class="bi bi-cash me-2" style="color:var(--primary)"></i>ชำระปลายทาง</h6>
+        <div class="alert alert-info rounded-4 border-0">
+          <i class="bi bi-info-circle me-1"></i> ชำระเงินสดเมื่อได้รับสินค้า<br>
+          <strong>ยอด {{ order.total_price }} บาท</strong>
+        </div>
+      </div>
+      {% elif order.payment_method == "pickup" %}
+      <div class="card-custom-static p-4 mb-4 text-center">
+        <h6 class="fw-bold"><i class="bi bi-shop me-2" style="color:var(--primary)"></i>รับที่ร้าน</h6>
+        <div class="alert alert-info rounded-4 border-0">
+          <i class="bi bi-geo-alt me-1"></i> <strong><a href="{{ shop_map_url }}" target="_blank" rel="noopener noreferrer">{{ shop_address }}</a></strong><br>
+          <i class="bi bi-clock me-1"></i> เวลานัดหมาย: {{ order.pickup_time|time:"H:i" }} น.
+        </div>
+        <p class="text-muted small mb-0">ชำระเงินเมื่อมารับสินค้าที่ร้าน</p>
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card-custom-static p-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-receipt me-2" style="color:var(--primary)"></i>รายการสินค้า</h6>
+        <hr class="divider-custom">
+        {% for item in order.items.all %}
+        <div class="d-flex justify-content-between mb-3">
+          <div>
+            <b>{{ item.product.name }}</b><br>
+            <small class="text-muted">{{ item.quantity }} × {{ item.price }}{% if item.with_box %} <span class="text-success">📦+{{ item.box_fee }}/ชิ้น</span>{% endif %}</small>
+          </div>
+          <div><b style="color:var(--primary)">{{ item.subtotal }} บาท</b></div>
+        </div>
+        {% endfor %}
+        <hr class="divider-custom">
+        <div class="d-flex justify-content-between">
+          <h6 class="fw-bold">ยอดรวม</h6>
+          <h5 class="price-tag fw-bold">{{ order.total_price }} บาท</h5>
+        </div>
+        <div class="mt-3 text-center">
+          <a href="{% url 'order_invoice' order.pk %}" target="_blank" class="btn btn-outline-custom btn-sm"><i class="bi bi-receipt me-1"></i>ใบเสร็จ</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ all_districts|json_script:"edit-districts" }}
+<script>
+function toggleEditAddress() {
+  const form = document.getElementById('addressEditForm');
+  form.classList.toggle('d-none');
+}
+
+function loadEditDistricts(sel) {
+  const prov = sel.value;
+  const form = sel.closest('form');
+  const districtSel = form.querySelector('select[name="district"]');
+  districtSel.innerHTML = '<option value="">เลือกอำเภอ</option>';
+  var _districts = JSON.parse(document.getElementById('edit-districts').textContent);
+  const districts = _districts[prov] || [];
+  districts.forEach(function(d) {
+    const opt = document.createElement('option');
+    opt.value = d;
+    opt.textContent = d;
+    districtSel.appendChild(opt);
+  });
+  form.querySelector('select[name="subdistrict"]').innerHTML = '<option value="">เลือกตำบล</option>';
+}
+
+// โหลดรายชื่อตำบล/แขวงจากข้อมูลของระบบเราเอง (products/thai_subdistricts.py) ผ่าน API เล็ก ๆ
+// ของเราเอง ไม่ใช่จากบริการภายนอก
+async function loadEditSubdistricts(sel) {
+  const form = sel.closest('form');
+  const prov = form.querySelector('select[name="province"]').value;
+  const dist = sel.value;
+  const subSel = form.querySelector('select[name="subdistrict"]');
+  subSel.innerHTML = '<option value="">เลือกตำบล</option>';
+  if (!prov || !dist) return;
+  try {
+    const resp = await fetch(`{% url 'api_subdistricts' %}?province=${encodeURIComponent(prov)}&district=${encodeURIComponent(dist)}`);
+    const data = await resp.json();
+    (data.subdistricts || []).forEach(function(pair) {
+      const name = pair[0], zip = pair[1];
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      opt.dataset.zip = zip;
+      subSel.appendChild(opt);
+    });
+  } catch (e) {
+    console.warn('โหลดรายชื่อตำบลไม่สำเร็จ:', e);
+  }
+}
+
+function onEditSubdistrictChange(sel) {
+  const form = sel.closest('form');
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.dataset.zip) {
+    form.querySelector('input[name="postal_code"]').value = opt.dataset.zip;
+  }
+}
+</script>
+{% endblock %}

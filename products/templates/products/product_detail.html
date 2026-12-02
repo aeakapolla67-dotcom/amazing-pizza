@@ -1,0 +1,244 @@
+{% extends "products/base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cart.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb breadcrumb-custom">
+        <li class="breadcrumb-item"><a href="{% url 'home' %}">หน้าแรก</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'product_list' %}">สินค้า</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+      </ol>
+    </nav>
+
+    <div class="row g-4">
+
+        <!-- Left - Image -->
+        <div class="col-lg-6">
+            <div class="card-custom-static overflow-hidden">
+                {% include "products/partials/product_image.html" with product=product img_class="ap-product-img ap-product-img--detail" alt_text=product.name loading="lazy" %}
+            </div>
+        </div>
+
+        <!-- Right - Details -->
+        <div class="col-lg-6">
+            <div class="card-custom-static p-4 h-100">
+                <!-- Status -->
+                <div class="mb-3">
+                    {% if product.is_active %}
+                    <span class="badge badge-success-custom"><i class="bi bi-check-circle me-1"></i>พร้อมจำหน่าย</span>
+                    {% else %}
+                    <span class="badge badge-secondary-custom">หยุดจำหน่าย</span>
+                    {% endif %}
+                </div>
+
+                <!-- Name -->
+                <h1 class="fw-bold mb-3" style="font-size:1.75rem;">{{ product.name }}</h1>
+
+                <!-- Price -->
+                <div class="mb-4">
+                  <span class="price-tag" style="font-size:2rem;">{{ product.price|floatformat:2 }}</span>
+                  <span class="text-muted" style="font-size:1rem;">บาท</span>
+                </div>
+
+                <!-- Description -->
+                {% if product.description %}
+                <div class="mb-4">
+                    <h6 class="fw-bold text-muted small text-uppercase mb-2">รายละเอียด</h6>
+                    <p class="text-muted mb-0" style="line-height:1.8;">{{ product.description }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Features -->
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <span class="badge badge-primary-custom"><i class="bi bi-truck me-1"></i>จัดส่งตามถาด เริ่ม 75 บาท</span>
+                    <span class="badge badge-success-custom"><i class="bi bi-check-lg me-1"></i>ผลิตตามรอบสั่ง</span>
+                    <span class="badge badge-warning-custom"><i class="bi bi-geo-alt me-1"></i>รับที่ร้านได้</span>
+                </div>
+
+                <hr class="divider-custom">
+
+                <!-- Box option -->
+                <div class="mb-3">
+                    {% if product.box_price > 0 %}
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="checkbox" id="withBox" style="width:20px;height:20px;accent-color:var(--primary);">
+                        <span class="fw-semibold">📦 รับพร้อมกล่อง <small class="text-muted">(+{{ box_price|floatformat:0 }} บาท/ชิ้น)</small></span>
+                    </label>
+                    <div class="mt-1" style="font-size:0.8rem;color:#D97706;background:#FEF3C7;border-radius:12px;padding:8px 12px;">
+                        <i class="bi bi-info-circle me-1"></i> หมายเหตุ: แป้งพิซซ่านุ่มมาก ถ้าลูกค้าไม่รับกล่อง แป้งอาจเสียรูปได้
+                    </div>
+                    {% else %}
+                    <input type="checkbox" id="withBox" class="d-none">
+                    <div class="mt-1" style="font-size:0.85rem;color:#16A34A;background:#F0FDF4;border-radius:12px;padding:8px 12px;">
+                        <i class="bi bi-box-seam me-1"></i> ราคานี้รวมกล่องแล้ว
+                    </div>
+                    {% endif %}
+                    {% if product.min_order_qty > 1 %}
+                    <div class="mt-1" style="font-size:0.85rem;color:#B91C1C;background:#FEF2F2;border-radius:12px;padding:8px 12px;">
+                        <i class="bi bi-exclamation-circle me-1"></i> สินค้านี้ต้องสั่งขั้นต่ำ {{ product.min_order_qty }} แผ่น
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Add to Cart -->
+                <div class="row align-items-center g-3">
+                    <div class="col-auto">
+                        <label class="form-label fw-semibold small text-muted mb-1">จำนวน</label>
+                        <div class="qty-selector-modern">
+                            <button type="button" id="qty-dec" aria-label="ลดจำนวน">−</button>
+                            <input type="number" id="qty-input" value="{{ product.min_order_qty|default:1 }}" min="{{ product.min_order_qty|default:1 }}" max="999" step="1" inputmode="numeric" pattern="[0-9]*" aria-label="จำนวนสินค้า">
+                            <button type="button" id="qty-inc" aria-label="เพิ่มจำนวน">+</button>
+                        </div>
+                    </div>
+                    <div class="col">
+                        {% if user.is_authenticated %}
+                        <button class="btn btn-primary-custom btn-lg w-100 fw-bold btn-ripple"
+                                onclick="addToCart({{ product.id }}, getQty(), document.getElementById('withBox').checked)" id="addBtn">
+                            <i class="bi bi-cart-plus me-2"></i>เพิ่มลงตะกร้า
+                        </button>
+                        {% else %}
+                        <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary-custom btn-lg w-100 fw-bold">
+                            <i class="bi bi-lock me-2"></i>เข้าสู่ระบบเพื่อสั่งซื้อ
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if recommendations %}
+<div class="container py-4">
+  <hr class="divider-custom">
+  <h5 class="section-header-custom"><span class="header-icon">🔍</span>ลูกค้าที่สั่งสินค้านี้ ก็สั่งด้วย</h5>
+  <div class="row g-3">
+    {% for rec in recommendations %}
+    <div class="col-lg-2 col-md-3 col-6">
+      <a href="{{ rec.get_absolute_url }}" class="text-decoration-none">
+        <div class="product-card">
+          <div class="product-img-wrap" style="height:140px;">
+            {% include "products/partials/product_image.html" with product=rec img_class="ap-product-img ap-product-img--thumb" alt_text=rec.name loading="lazy" %}
+          </div>
+          <div class="product-body p-2">
+            <div class="product-name" style="font-size:0.85rem;">{{ rec.name }}</div>
+            <div class="product-price" style="font-size:1rem;margin-top:0.25rem;">{{ rec.price }} บ.</div>
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Reviews -->
+<div class="container py-4">
+  <hr class="divider-custom">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h5 class="fw-bold mb-0"><i class="bi bi-star me-2" style="color:var(--primary)"></i>รีวิวสินค้า</h5>
+    <span class="badge bg-light text-muted">{{ reviews|length }} รีวิว</span>
+  </div>
+
+  {% if user.is_authenticated %}
+  <form method="post" class="card-custom-static p-3 mb-4">
+    {% csrf_token %}
+    <div class="mb-2">
+      <label class="form-label fw-semibold small">ให้คะแนน</label>
+      <div class="star-rating">
+        {% for i in "12345" %}
+        <input type="radio" name="rating" value="{{ i }}" id="star{{ i }}" {% if user_review and user_review.rating == forloop.counter %}checked{% elif not user_review and forloop.counter == 5 %}checked{% endif %}>
+        <label for="star{{ i }}" title="{{ i }} ดาว">★</label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="mb-2">
+      <textarea name="comment" rows="2" class="form-control-custom w-100" placeholder="เขียนรีวิว (ไม่บังคับ)...">{{ user_review.comment|default:"" }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary-custom btn-sm btn-ripple"><i class="bi bi-pencil me-1"></i>{% if user_review %}แก้ไขรีวิว{% else %}เขียนรีวิว{% endif %}</button>
+  </form>
+  {% else %}
+  <div class="alert alert-info rounded-4 mb-4">กรุณา<a href="{% url 'login' %}?next={{ request.path }}" class="fw-bold">เข้าสู่ระบบ</a>เพื่อเขียนรีวิว</div>
+  {% endif %}
+
+  {% for review in reviews %}
+  <div class="d-flex gap-3 mb-3 p-3" style="background:var(--bg);border-radius:16px;">
+    <div class="text-center" style="min-width:50px;">
+      <div style="font-size:1.5rem;">👤</div>
+      <small class="text-muted">{{ review.user.username|truncatechars:8 }}</small>
+    </div>
+    <div class="flex-grow-1">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="fw-bold" style="color:#F59E0B;">
+          {% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}
+        </span>
+        <small class="text-muted">{{ review.created_at|date:"d/m/Y" }}</small>
+      </div>
+      {% if review.comment %}
+      <p class="mb-0 text-muted">{{ review.comment }}</p>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted text-center py-3">ยังไม่มีรีวิว</p>
+  {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function getQty() {
+    var el = document.getElementById('qty-input');
+    var min = parseInt(el.min) || 1, max = parseInt(el.max) || 999;
+    var v = parseInt(el.value, 10);
+    if (isNaN(v)) v = min;
+    return Math.max(min, Math.min(max, v));
+}
+function adjustQty(delta) {
+    var el = document.getElementById('qty-input');
+    var min = parseInt(el.min) || 1, max = parseInt(el.max) || 999;
+    var val = parseInt(el.value, 10); if (isNaN(val)) val = min;
+    val = Math.max(min, Math.min(max, val + delta));
+    el.value = val; _updateQtyBtns();
+}
+function _updateQtyBtns() {
+    var el = document.getElementById('qty-input'); if (!el) return;
+    var min = parseInt(el.min) || 1, max = parseInt(el.max) || 999, v = parseInt(el.value, 10); if (isNaN(v)) v = min;
+    var dec = document.getElementById('qty-dec'), inc = document.getElementById('qty-inc');
+    if (dec) dec.disabled = v <= min; if (inc) inc.disabled = v >= max;
+}
+(function initQtyInput() {
+    var el = document.getElementById('qty-input'); if (!el) return;
+    el.addEventListener('input', function() { var c=(el.value||'').replace(/[^0-9]/g,''); if(c!==el.value) el.value=c; });
+    el.addEventListener('change', function() {
+        var min=parseInt(el.min)||1, max=parseInt(el.max)||999, v=parseInt(el.value,10);
+        if (isNaN(v)) v=min; v=Math.max(min,Math.min(max,v)); el.value=v; _updateQtyBtns();
+    });
+    _updateQtyBtns();
+})();
+function bindHold(btnId, delta) {
+    var btn = document.getElementById(btnId); if (!btn) return;
+    var delay=null, repeat=null, held=false;
+    function clear(){clearTimeout(delay);clearInterval(repeat);delay=null;repeat=null;}
+    function start(e){ if(btn.disabled) return; if(e) e.preventDefault(); held=false;
+        delay=setTimeout(function(){ held=true; adjustQty(delta); repeat=setInterval(function(){adjustQty(delta);},150); },320); }
+    function end(e){ var w=held; clear(); if(!w && !btn.disabled){ adjustQty(delta); } }
+    btn.addEventListener('mousedown',start); btn.addEventListener('touchstart',start,{passive:false});
+    btn.addEventListener('mouseup',end); btn.addEventListener('mouseleave',clear);
+    btn.addEventListener('touchend',function(e){e.preventDefault();end(e);}); btn.addEventListener('touchcancel',clear);
+    btn.addEventListener('click',function(e){e.preventDefault();});
+}
+bindHold('qty-dec', -1); bindHold('qty-inc', 1);
+</script>
+{% endblock %}
+
+(End of file - total 208 lines)

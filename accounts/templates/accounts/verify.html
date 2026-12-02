@@ -1,0 +1,55 @@
+{% extends "products/base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card-custom-static p-4 text-center">
+                <a href="#" onclick="history.back(); return false;" class="btn btn-ghost btn-sm mb-3"><i class="bi bi-arrow-left"></i> กลับ</a>
+                <h4 class="fw-bold mb-3"><i class="bi bi-shield-check me-2" style="color:var(--primary)"></i>ยืนยันตัวตน</h4>
+                <p class="text-muted mb-4">กรุณายืนยันอย่างน้อยหนึ่งช่องทางเพื่อเปิดใช้งานบัญชี</p>
+
+                {% if debug and email_ver and not email_ver.is_verified %}
+                <div class="alert alert-info rounded-4 border-0 py-2">
+                    <strong><i class="bi bi-gear me-1"></i>โหมดพัฒนา:</strong> รหัสอีเมล: <strong>{{ email_ver.code }}</strong>
+                </div>
+                {% endif %}
+
+                {% if messages %}
+                <div>
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} rounded-4 border-0 py-2">{{ message }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if email_ver %}
+                <div class="border rounded-4 p-3 mb-3">
+                    <h6 class="fw-bold"><i class="bi bi-envelope me-2" style="color:var(--primary)"></i>อีเมล</h6>
+                    <p class="text-muted small">{{ email_ver.email }}</p>
+                    {% if email_ver.is_verified %}
+                    <span class="badge badge-success-custom"><i class="bi bi-check-circle me-1"></i>ยืนยันแล้ว</span>
+                    {% else %}
+                    <form method="post" class="mt-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="verify_email">
+                        <input type="text" name="code" class="form-control-custom w-100 text-center mb-2"
+                               placeholder="รหัส 6 หลัก" maxlength="6" inputmode="numeric"
+                               pattern="[0-9]{6}" autocomplete="off" required
+                               style="font-size:1.5rem;letter-spacing:6px;font-weight:600;">
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary-custom btn-ripple"><i class="bi bi-check-circle me-1"></i>ยืนยันอีเมล</button>
+                        </div>
+                    </form>
+                    <div class="mt-2">
+                        <a href="{% url 'resend_email_code' user_id=user_id %}" class="text-decoration-none small" style="color:var(--primary);">ส่งรหัสอีกครั้ง</a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

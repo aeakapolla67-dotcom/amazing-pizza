@@ -1,0 +1,13 @@
+{% load static %}
+{% comment %}
+  รูปสินค้าทุกจุดในร้านใช้ตัวเดียวกัน (การ์ด / รายละเอียด / แนะนำ / ตะกร้า / หลังบ้าน)
+  - รูปขนาดไหนก็ครอบให้พอดีด้วย object-fit: cover (ไม่บีบ ไม่ยืด ไม่มีขอบว่าง)
+  - ถ้าไม่มีรูป หรือไฟล์รูปเสีย/หาย → ใช้รูปเริ่มต้น dough-stack.svg เสมอ (ไม่มีช่องว่าง/ emoji)
+  รับ: product, img_class, img_style, alt_text, loading (ไม่บังคับ except product)
+{% endcomment %}
+{% static 'images/dough-stack.svg' as default_product_image %}
+{% if product.image %}
+<img src="{{ product.image.url }}" alt="{{ alt_text|default:product.name }}" class="{{ img_class }}" {% if img_style %}style="{{ img_style }}"{% endif %} loading="{{ loading|default:'lazy' }}" onerror="this.onerror=null;this.src='{{ default_product_image }}';">
+{% else %}
+<img src="{{ default_product_image }}" alt="{{ alt_text|default:product.name }}" class="{{ img_class }}" {% if img_style %}style="{{ img_style }}"{% endif %} loading="{{ loading|default:'lazy' }}">
+{% endif %}

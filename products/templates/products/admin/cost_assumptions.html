@@ -1,0 +1,193 @@
+{% extends "products/admin/base_admin.html" %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-calculator me-2" style="color:var(--primary)"></i>ต้นทุน–กำไร (ข้อมูลสมมติ)</h4>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'admin_dashboard' %}"><i class="bi bi-arrow-left me-1"></i>กลับแดชบอร์ด</a>
+</div>
+
+<div class="alert alert-warning py-2 px-3 small" role="note">
+  {{ disclaimer }}<br>{{ admin_only_note }}
+</div>
+
+{% if ratio_sum != 100 %}
+<div class="alert alert-danger py-2 px-3 small" role="alert">
+  ⚠️ ผลรวมสัดส่วนวัตถุดิบที่เปิดใช้ตอนนี้ = <b>{{ ratio_sum }}%</b> (ควรเป็น 100%) — ระบบยังคำนวณตามค่าที่คุณใส่ เพื่อให้แก้ไขได้ทีละแถว
+</div>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+
+  <!-- 1) วัตถุดิบ -->
+  <div class="card-custom-static p-3 mb-4">
+    <h6 class="fw-bold mb-1">1) ชื่อวัตถุดิบ · ราคา · สัดส่วนสูตร</h6>
+    <p class="small text-muted mb-3">แก้ชื่อหรือราคาได้เลย ระบบจะคำนวณต้นทุนแป้งต่อกรัมและกำไรใหม่ทันทีหลังกดบันทึก <b>(ค่าสมมติ — ไม่ใช่ข้อมูลร้าน)</b></p>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-2">
+        <thead>
+          <tr>
+            <th>ชื่อวัตถุดิบ</th>
+            <th style="width:170px">ราคา (บาท/กก.)</th>
+            <th style="width:140px">สัดส่วน (%)</th>
+            <th style="width:95px" class="text-center">ใช้คำนวณ</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in ingredients %}
+          <tr>
+            <td><input class="form-control form-control-sm" name="name_{{ i.pk }}" value="{{ i.name }}"></td>
+            <td><input type="number" step="0.01" min="0" class="form-control form-control-sm" name="price_{{ i.pk }}" value="{{ i.price_per_kg }}"></td>
+            <td><input type="number" step="0.01" min="0" class="form-control form-control-sm js-ratio" name="ratio_{{ i.pk }}" value="{{ i.ratio_percent }}"></td>
+            <td class="text-center"><input type="checkbox" name="active_{{ i.pk }}" {% if i.is_active %}checked{% endif %}></td>
+            <td><button type="submit" name="action" value="delete_ingredient:{{ i.pk }}" class="btn btn-sm btn-outline-danger" title="ลบ" onclick="return confirm('ลบวัตถุดิบ \'{{ i.name }}\'?')"><i class="bi bi-trash3"></i></button></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="small text-muted">ยังไม่มีข้อมูล — กด “คืนค่าตั้งต้น” ด้านล่างเพื่อเริ่ม</td></tr>
+          {% endfor %}
+          <tr class="table-light">
+            <td><input class="form-control form-control-sm" name="new_name" placeholder="เพิ่มวัตถุดิบใหม่ เช่น นมผง"></td>
+            <td><input type="number" step="0.01" min="0" class="form-control form-control-sm" name="new_price" placeholder="0.00"></td>
+            <td><input type="number" step="0.01" min="0" class="form-control form-control-sm js-ratio" name="new_ratio" placeholder="0"></td>
+            <td colspan="2" class="small text-muted">+ เพิ่มแถวใหม่</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="small text-muted">ต้นทุนแป้งที่คำนวณจากตารางข้างบนขณะนี้: <b>{{ dough_per_gram }}</b> บาท/กรัม</div>
+    <div class="small mt-2">ผลรวมสัดส่วนที่กำลังจะบันทึก: <b id="ratioLive">{{ ratio_sum }}%</b> <span class="text-muted">(ควรเป็น 100%)</span></div>
+  </div>
+
+  <!-- 2) บรรจุภัณฑ์ + ค่าส่ง -->
+  <div class="card-custom-static p-3 mb-4">
+    <h6 class="fw-bold mb-3">2) ต้นทุนกล่อง / ถุง / ค่าส่ง (แก้ได้)</h6>
+    <div class="row g-3">
+      {% for r in box_settings %}
+      <div class="col-md-3">
+        <label class="form-label small mb-1">{{ r.label }}</label>
+        <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="setting_{{ r.key }}" value="{{ r.value }}">
+      </div>
+      {% endfor %}
+      {% for r in label_settings %}
+      <div class="col-md-3">
+        <label class="form-label small mb-1">{{ r.label }}</label>
+        <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="setting_{{ r.key }}" value="{{ r.value }}">
+      </div>
+      {% endfor %}
+    </div>
+    <hr class="divider-custom">
+    <div class="small fw-bold mb-2">ขั้นค่าส่งที่คาดว่าจ่าย (ร้านเป็นคนแบก — ค่าสมมติ)</div>
+    <div class="row g-3">
+      {% for r in shipping_settings %}
+      <div class="col-md-3">
+        <label class="form-label small mb-1">{{ r.label }}</label>
+        <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="setting_{{ r.key }}" value="{{ r.value }}">
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <button type="submit" name="action" value="save_all" class="btn btn-primary btn-sm" onclick="return confirmSave()">
+      <i class="bi bi-save me-1"></i>บันทึกและคำนวณใหม่
+    </button>
+    <button type="submit" name="action" value="reset_defaults" class="btn btn-outline-warning btn-sm" onclick="return confirm('คืนค่าตั้งต้นทั้งหมด? ข้อมูลที่แก้ไว้จะหาย')">
+      <i class="bi bi-arrow-counterclockwise me-1"></i>คืนค่าตั้งต้น
+    </button>
+  </div>
+</form>
+
+<!-- 3) ผลคำนวณ -->
+<div class="card-custom-static p-3">
+  <h6 class="fw-bold mb-1">3) ผลคำนวณต้นทุน–กำไรต่อแผ่น (ตัวอย่างพร้อมกล่อง)</h6>
+  <p class="small text-muted mb-3">ราคาขาย / ค่ากล่องที่เรียกลูกค้า / น้ำหนักแป้ง = ข้อมูลจริงในระบบ · ต้นทุนด้านบน = ค่าที่แอดมินกำหนด · <b>แสดงเฉพาะหน้าแอดมิน</b></p>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>สินค้า</th><th>แป้ง</th><th>ต้นทุนแป้ง</th><th>ต้นทุนรวม/แผ่น</th>
+          <th>ราคาขาย</th><th>กำไรขั้นต้น</th><th>Margin</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product, est in previews %}
+        <tr>
+          <td>{{ product.name }}</td>
+          <td>{{ est.grams }} g</td>
+          <td>{{ est.dough_cost }}</td>
+          <td>{{ est.total_cost }}</td>
+          <td>{{ est.revenue }}</td>
+          <td class="fw-bold" style="color:#1E7048">{{ est.gross_profit }}</td>
+          <td>{{ est.margin_percent }}%</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="small text-muted">ยังไม่มีสินค้าที่เปิดใช้งาน</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="small text-muted mt-2">เป็น <b>กำไรขั้นต้น</b> ยังไม่หักค่าแรง / เช่า / ไฟ / ภาษี</div>
+</div>
+
+<!-- 4) ประวัติการแก้ไข -->
+<div class="card-custom-static p-3 mt-4">
+  <h6 class="fw-bold mb-1">4) ประวัติการแก้ไข — ใคร / เมื่อไหร่ / ค่าเก่า → ค่าใหม่</h6>
+  <p class="small text-muted mb-3">ทุกการเพิ่ม แก้ ลบ และคืนค่าตั้งต้นถูกบันทึกไว้ (แสดง 30 รายการล่าสุด)</p>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr><th>เวลา</th><th>ผู้แก้</th><th>การกระทำ</th><th>รายการ</th><th>ฟิลด์</th><th>ค่าเดิม</th><th>ค่าใหม่</th><th>หมายเหตุ</th></tr>
+      </thead>
+      <tbody>
+        {% for a in audits %}
+        <tr>
+          <td class="text-nowrap">{{ a.changed_at|date:"d/m/Y H:i" }}</td>
+          <td>{{ a.changed_by.username|default:"ระบบ" }}</td>
+          <td>{{ a.get_action_display }}</td>
+          <td>{{ a.target_name }}</td>
+          <td>{{ a.field|default:"—" }}</td>
+          <td>{{ a.old_value|default:"—" }}</td>
+          <td>{{ a.new_value|default:"—" }}</td>
+          <td class="small text-muted">{{ a.note|default:"" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="small text-muted">ยังไม่มีการแก้ไข</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+function jsRatioTotal() {
+  var total = 0;
+  document.querySelectorAll('.js-ratio').forEach(function (el) {
+    var v = parseFloat(el.value);
+    if (!isNaN(v)) total += v;
+  });
+  return Math.round(total * 100) / 100;
+}
+function refreshRatioLive() {
+  var el = document.getElementById('ratioLive');
+  if (!el) return;
+  var t = jsRatioTotal();
+  el.textContent = t + '%';
+  el.className = (Math.abs(t - 100) < 0.001) ? 'text-success' : 'text-danger';
+}
+document.addEventListener('input', function (e) {
+  if (e.target && e.target.classList.contains('js-ratio')) refreshRatioLive();
+});
+document.addEventListener('DOMContentLoaded', refreshRatioLive);
+function confirmSave() {
+  var t = jsRatioTotal();
+  if (Math.abs(t - 100) > 0.001) {
+    return confirm('ผลรวมสัดส่วนขณะนี้ ' + t + '% (ไม่ใช่ 100%) — ยังต้องการบันทึกและคำนวณต่อหรือไม่?');
+  }
+  return true;
+}
+</script>
+{% endblock %}

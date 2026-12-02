@@ -1,0 +1,199 @@
+{% extends "products/admin/base_admin.html" %}
+{% load static %}
+
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
+{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-cpu me-2" style="color:var(--primary)"></i>🏭 สรุปการผลิตแป้ง</h4>
+</div>
+
+<!-- แบ่งรอบผลิต 11,000 กรัม -->
+<div class="card-custom-static p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h6 class="fw-bold mb-1">แบ่งรอบผลิตแป้ง <small class="text-muted fw-normal">รอบละ ~11,000 กรัม (±100)</small></h6>
+      <small class="text-muted">ยอมรับ 10,900–11,100 กรัมต่อรอบ · ลำดับขึ้นรอบ: Flash Express → ขนส่งอื่น/บขส → รับที่ร้าน · ไม่เหลือแป้งข้ามรอบ</small>
+    </div>
+    <div class="d-flex gap-2 align-items-end">
+      <div>
+        <label class="form-label small text-muted mb-1">คิวผลิตวันที่</label>
+        <input type="text" id="planDate" class="form-control-custom" style="min-width:170px" readonly>
+      </div>
+      <button class="btn btn-primary-custom btn-sm px-3" onclick="fetchProductionPlan()"><i class="bi bi-calculator me-1"></i>คำนวณรอบ</button>
+    </div>
+  </div>
+  <div id="planSummary" class="small text-muted mb-3">กำลังโหลด...</div>
+  <div id="planRounds"><div class="text-center text-muted py-3">กำลังโหลด...</div></div>
+</div>
+
+<!-- Date Range -->
+<div class="card-custom-static p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-auto" style="min-width:260px;">
+      <label class="form-label small text-muted mb-1 fw-semibold"><i class="bi bi-calendar me-1"></i>เลือกช่วงวันที่</label>
+      <input type="text" id="prodDateRange" class="form-control-custom" placeholder="เลือกวันเริ่มต้น → วันสิ้นสุด" readonly>
+    </div>
+    <div class="col-auto">
+      <label class="form-label small text-muted mb-1">&nbsp;</label>
+      <button class="btn btn-primary-custom btn-sm px-4 btn-ripple" onclick="fetchProdSummary()"><i class="bi bi-search me-1"></i>ดูช่วงนี้</button>
+    </div>
+    <div class="col-auto">
+      <label class="form-label small text-muted mb-1">&nbsp;</label>
+      <button class="btn btn-ghost btn-sm px-3" onclick="resetProdRange()"><i class="bi bi-arrow-counterclockwise me-1"></i>7 วันล่าสุด</button>
+    </div>
+  </div>
+</div>
+
+<!-- Summary Table -->
+<div class="card-custom-static p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0">รายการแป้งที่ต้องผลิต</h6>
+    <small class="text-muted" id="prodDateLabel">กำลังโหลด...</small>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-custom mb-2" id="prodTable">
+      <thead>
+        <tr>
+          <th style="width:25%;">สินค้า</th>
+          <th style="width:12%;">รวม (ชิ้น)</th>
+          <th>รายชื่อลูกค้า</th>
+        </tr>
+      </thead>
+      <tbody id="prodTableBody">
+        <tr><td colspan="3" class="text-center text-muted py-4">กำลังโหลด...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+    <span class="fw-bold fs-5">รวมทั้งหมด</span>
+    <span class="fw-bold fs-4" style="color:var(--primary);" id="prodGrandTotal">0 ชิ้น</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+function toDateStr(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return d; }
+
+var planPicker = flatpickr('#planDate', {
+  locale: 'th', dateFormat: 'd/m/Y', defaultDate: new Date(),
+  onChange: function() { fetchProductionPlan(); }
+});
+
+function fetchProductionPlan() {
+  const picked = planPicker.selectedDates[0] || new Date();
+  const box = document.getElementById('planRounds');
+  const summary = document.getElementById('planSummary');
+  summary.textContent = 'กำลังคำนวณ...';
+  box.innerHTML = '<div class="text-center text-muted py-3">กำลังคำนวณ...</div>';
+
+  fetch('/admin-dashboard/production-plan/?date=' + toDateStr(picked))
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.error) { summary.textContent = data.error; box.innerHTML = ''; return; }
+      summary.innerHTML = 'คิว <strong>' + data.queue_date + '</strong> · รวม <strong>' +
+        data.total_grams.toLocaleString() + ' กรัม</strong> · ' +
+        data.round_count + ' รอบ (ครบ ' + data.full_round_count + ' รอบ) · เป้า ' +
+        data.min_grams.toLocaleString() + '–' + data.max_grams.toLocaleString() + ' กรัม/รอบ';
+      if (!data.rounds.length) {
+        box.innerHTML = '<div class="text-center text-muted py-3">ไม่มีออเดอร์ในคิวผลิตวันนี้</div>';
+        return;
+      }
+      let h = '<div class="row g-3">';
+      data.rounds.forEach(function(r) {
+        h += '<div class="col-lg-6"><div class="border rounded-3 p-3 h-100">';
+        h += '<div class="d-flex justify-content-between align-items-center">';
+        h += '<strong>รอบ ' + r.number + '</strong>';
+        h += '<span class="badge ' + (r.full ? 'bg-success' : 'bg-warning text-dark') + '">' +
+             r.grams.toLocaleString() + ' / ~' + r.capacity.toLocaleString() + ' g (±' +
+             (r.max_grams - r.capacity).toLocaleString() + ')</span></div>';
+        if (!r.full) {
+          h += '<div class="small text-warning mt-1"><i class="bi bi-exclamation-circle me-1"></i>ขาดอีก ' +
+               r.deficit.toLocaleString() + ' กรัมจะถึง ' + r.min_grams.toLocaleString() + ' กรัม</div>';
+        }
+        h += '<ul class="list-unstyled small mt-2 mb-0">';
+        r.items.forEach(function(it) {
+          h += '<li class="mb-1">• [' + escapeHtml(it.priority_label) + '] #PX' + it.order_id + ' ' +
+               escapeHtml(it.customer) + ' — ' + escapeHtml(it.product) + ' ×' + it.qty +
+               ' = <strong>' + it.grams.toLocaleString() + 'g</strong> ' +
+               '<span class="text-muted">(' + escapeHtml(it.carrier_label) + ')</span></li>';
+        });
+        h += '</ul></div></div>';
+      });
+      h += '</div>';
+      if (data.unknown_products && data.unknown_products.length) {
+        h += '<div class="small text-danger mt-3">⚠️ สินค้าที่ไม่มีน้ำหนักในตาราง (ไม่ได้รวมในรอบ): ' +
+             data.unknown_products.map(function(u) { return '#PX' + u.order_id + ' ' + escapeHtml(u.product); }).join(', ') + '</div>';
+      }
+      box.innerHTML = h;
+    })
+    .catch(function() {
+      summary.textContent = 'เกิดข้อผิดพลาด';
+      box.innerHTML = '';
+    });
+}
+
+var prodPicker = flatpickr('#prodDateRange', {
+  mode: 'range',
+  locale: 'th',
+  dateFormat: 'd/m/Y',
+  defaultDate: [daysAgo(6), new Date()],
+  conjunction: ' → ',
+  onChange: function() { fetchProdSummary(); }
+});
+
+function getRangeStart() { return prodPicker.selectedDates[0] || daysAgo(6); }
+function getRangeEnd()   { return prodPicker.selectedDates[1] || new Date(); }
+
+function fetchProdSummary() {
+  const start = toDateStr(getRangeStart());
+  const end = toDateStr(getRangeEnd());
+  var label = document.getElementById('prodDateLabel');
+  var tbody = document.getElementById('prodTableBody');
+  var totalEl = document.getElementById('prodGrandTotal');
+  label.textContent = start + ' → ' + end;
+  tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">กำลังโหลด...</td></tr>';
+
+  fetch('/admin-dashboard/production-summary/?start=' + start + '&end=' + end)
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.error) { tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-4">' + d.error + '</td></tr>'; return; }
+      if (!d.products.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">ไม่มีออเดอร์แป้งในช่วงนี้</td></tr>';
+        totalEl.textContent = '0 ชิ้น';
+        return;
+      }
+      var h = '';
+      d.products.forEach(function(p) {
+        var customers = p.customers.map(function(c) { return c.name + '(' + c.qty + ')'; }).join(', ');
+        h += '<tr><td class="fw-semibold fs-5">' + p.name + '</td><td class="fw-bold fs-5" style="color:var(--primary);">' + p.total_qty + '</td><td><small>' + customers + '</small></td></tr>';
+      });
+      tbody.innerHTML = h;
+      totalEl.textContent = d.grand_total + ' ชิ้น';
+    })
+    .catch(function() {
+      tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-4">เกิดข้อผิดพลาด</td></tr>';
+    });
+}
+
+function resetProdRange() {
+  prodPicker.setDate([daysAgo(6), new Date()]);
+  fetchProdSummary();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  fetchProductionPlan();
+  fetchProdSummary();
+});
+</script>
+{% endblock %}

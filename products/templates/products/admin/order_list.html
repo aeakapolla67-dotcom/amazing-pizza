@@ -1,0 +1,96 @@
+{% extends "products/admin/base_admin.html" %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0"><i class="bi bi-box-seam me-2" style="color:var(--primary)"></i>จัดการออเดอร์</h4>
+  <a href="{% url 'admin_orders_export' %}{% if status_filter %}?status={{ status_filter }}{% endif %}" class="btn btn-outline-custom btn-sm">
+    <i class="bi bi-download me-1"></i> Export CSV
+  </a>
+</div>
+
+<div class="card-custom-static p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">สถานะ</label>
+      <select name="status" class="form-select-custom w-100">
+        <option value="">ทั้งหมด</option>
+        {% for key, label in order_statuses %}
+        <option value="{{ key }}" {% if status_filter == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">ค้นหา</label>
+      <input type="text" name="q" class="form-control-custom w-100" placeholder="ชื่อ, เบอร์, เลขออเดอร์..." value="{{ q }}">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary-custom w-100 btn-ripple"><i class="bi bi-search me-1"></i>ค้นหา</button>
+    </div>
+    <div class="col-md-2">
+      <a href="{% url 'admin_order_list' %}" class="btn btn-ghost w-100">รีเซ็ต</a>
+    </div>
+  </form>
+</div>
+
+<div class="card-custom-static p-0">
+  <div class="table-responsive">
+    <table class="table table-custom mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>ลูกค้า</th>
+          <th>เบอร์</th>
+          <th>ยอด</th>
+          <th>สลิป</th>
+          <th>สถานะ</th>
+          <th>คิวผลิต</th>
+          <th>วันที่</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td class="fw-bold">PX{{ o.id }}</td>
+          <td>{{ o.customer_name }}</td>
+          <td>{{ o.customer_phone }}</td>
+          <td class="fw-semibold">{{ o.total_price }} บ.</td>
+          <td>
+            {% if o.payment_slip %}
+              <a href="{{ o.payment_slip.url }}" target="_blank" class="badge badge-info-custom text-decoration-none"><i class="bi bi-paperclip"></i> ดูสลิป</a>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td><span class="status-badge
+            {% if o.status == 'pending' %}" style="background:#FEF3C7;color:#D97706;
+            {% elif o.status == 'paid' %}" style="background:#DBEAFE;color:#2563EB;
+            {% elif o.status == 'shipping' %}" style="background:#E0E7FF;color:#4F46E5;
+            {% elif o.status == 'completed' %}" style="background:#DCFCE7;color:#16A34A;
+            {% elif o.status == 'cancelled' %}" style="background:#FEE2E2;color:#EF4444;
+            {% endif %}">{{ o.get_status_display }}</span></td>
+          <td><small>{{ o.queue_date|date:"d/m/Y"|default:"-" }}</small></td>
+          <td><small class="text-muted">{{ o.created_at|date:"d/m/Y H:i" }}</small></td>
+          <td><a href="{% url 'admin_order_detail' o.pk %}" class="btn btn-outline-custom btn-sm py-0 px-3">ดู</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-center text-muted py-4">ไม่พบออเดอร์</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if orders.paginator.num_pages > 1 %}
+  <div class="p-3 border-top">
+    <nav>
+      <ul class="pagination pagination-sm mb-0 justify-content-center">
+        {% if orders.has_previous %}
+        <li class="page-item"><a class="page-link rounded-3" href="?page={{ orders.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">←</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link rounded-3">หน้า {{ orders.number }} / {{ orders.paginator.num_pages }}</span></li>
+        {% if orders.has_next %}
+        <li class="page-item"><a class="page-link rounded-3" href="?page={{ orders.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">→</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

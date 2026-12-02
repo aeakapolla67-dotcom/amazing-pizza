@@ -1,0 +1,85 @@
+{% extends "products/base.html" %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card-custom-static p-4">
+        <a href="#" onclick="history.back(); return false;" class="btn btn-ghost btn-sm mb-3"><i class="bi bi-arrow-left"></i> กลับ</a>
+        <h4 class="fw-bold mb-4"><i class="bi bi-bell me-2" style="color:var(--primary)"></i>ข้อมูลส่วนตัว</h4>
+
+        {% if messages %}
+          {% for msg in messages %}
+            <div class="alert alert-{{ msg.tags }} rounded-4 border-0 py-2">{{ msg }}</div>
+          {% endfor %}
+        {% endif %}
+
+        {% if debug and email_ver and not email_ver.is_verified %}
+        <div class="alert alert-info rounded-4 border-0 py-2">
+          <strong><i class="bi bi-gear me-1"></i>โหมดพัฒนา:</strong> รหัสอีเมล: <strong>{{ email_ver.code }}</strong>
+        </div>
+        {% endif %}
+
+        <!-- Profile form -->
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save_profile">
+
+          <div class="mb-4">
+            <h6 class="fw-bold text-muted"><i class="bi bi-envelope me-2"></i>อีเมล</h6>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">{{ form.notification_email.label }}</label>
+              {{ form.notification_email }}
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              {% if email_ver and email_ver.is_verified %}
+                <span class="badge badge-success-custom"><i class="bi bi-check-circle me-1"></i>ยืนยันแล้ว</span>
+              {% else %}
+                <span class="badge badge-warning-custom"><i class="bi bi-clock me-1"></i>รอยืนยัน</span>
+              {% endif %}
+            </div>
+            <div class="form-check form-switch">
+              {{ form.email_enabled }}
+              <label class="form-check-label small fw-semibold">{{ form.email_enabled.label }}</label>
+            </div>
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary-custom btn-ripple"><i class="bi bi-floppy me-2"></i>บันทึกการตั้งค่า</button>
+          </div>
+        </form>
+
+        <!-- Send/Confirm email code -->
+        {% if not email_ver or not email_ver.is_verified %}
+        <hr class="divider-custom">
+        <div class="border rounded-4 p-3 mb-3">
+          <h6 class="fw-bold small"><i class="bi bi-envelope-check me-1" style="color:var(--primary)"></i>ยืนยันอีเมล</h6>
+          {% if debug and email_ver %}<p class="text-muted small mb-1">รหัส: <strong>{{ email_ver.code }}</strong></p>{% endif %}
+          <form method="post" class="d-flex gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="send_email_code">
+            <input type="hidden" name="notification_email" value="{{ form.notification_email.value }}">
+            <button type="submit" class="btn btn-outline-custom btn-sm"><i class="bi bi-send me-1"></i>ส่งรหัสยืนยัน</button>
+          </form>
+          <form method="post" class="d-flex gap-2 mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="confirm_email_code">
+            <input type="text" name="code" class="form-control-custom" placeholder="รหัส 6 หลัก" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required>
+            <button type="submit" class="btn btn-primary-custom btn-ripple">ยืนยัน</button>
+          </form>
+        </div>
+        {% endif %}
+
+        <!-- Password change -->
+        <hr class="divider-custom">
+        <div class="border rounded-4 p-3">
+          <h6 class="fw-bold small"><i class="bi bi-key me-1" style="color:var(--primary)"></i>เปลี่ยนรหัสผ่าน</h6>
+          <p class="text-muted small mb-2">เปลี่ยนรหัสผ่านของคุณโดยยืนยันตัวตนผ่านรหัสทางอีเมล</p>
+          <a href="{% url 'password_change_request' %}" class="btn btn-outline-custom btn-sm"><i class="bi bi-arrow-repeat me-1"></i>เปลี่ยนรหัสผ่าน</a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

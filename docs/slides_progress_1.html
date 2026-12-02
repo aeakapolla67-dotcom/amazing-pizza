@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazing Pizza — รายงานความคืบหน้า #1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#C9252D; --red-dark:#9E1B22; --ink:#252525; --cream:#FFF9F0;
+    --yellow:#F6C445; --muted:#6B635B; --line:#E7DCCC; --white:#fff;
+    --green:#2E9E6B; --blue:#2F6FB0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:#171412; color:var(--ink);
+    font-family:'Prompt','Kanit',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+    overflow:hidden;
+  }
+  h1,h2,h3,h4,.kicker,.big{font-family:'Kanit','Prompt',system-ui,sans-serif}
+
+  #stage-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #stage{
+    width:1280px;height:720px;position:relative;flex:none;
+    transform:scale(var(--scale,1));transform-origin:center center;
+    background:var(--cream);overflow:hidden;
+    box-shadow:0 24px 80px rgba(0,0,0,.55);
+  }
+  .slide{
+    position:absolute;inset:0;padding:48px 64px 76px;display:none;flex-direction:column;
+    background:var(--cream);
+  }
+  .slide.active{display:flex;animation:fade .28s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* decorative */
+  .blob{position:absolute;border-radius:50%;filter:blur(2px);opacity:.09;pointer-events:none}
+  .blob.a{width:380px;height:380px;background:var(--red);top:-150px;right:-90px}
+  .blob.b{width:300px;height:300px;background:var(--yellow);bottom:-170px;left:-100px}
+
+  .kicker{font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:6px}
+  .slide h2{font-size:38px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+  .slide h2 .thin{font-weight:500;color:var(--muted)}
+  .rule{height:5px;width:66px;background:var(--red);border-radius:99px;margin:14px 0 22px}
+  .lead{font-size:17px;color:var(--muted);line-height:1.55}
+
+  /* cover */
+  .cover{background:var(--ink);color:#fff;justify-content:center;padding:72px 84px}
+  .cover .blob.a{background:var(--red);opacity:.22}
+  .cover .blob.b{background:var(--yellow);opacity:.16}
+  .cover-top{display:flex;align-items:center;gap:14px;margin-bottom:40px;position:relative;z-index:1}
+  .logo{width:58px;height:58px;border-radius:16px;background:var(--red);display:grid;place-items:center;font-size:32px;box-shadow:0 8px 0 var(--red-dark)}
+  .brand{font-family:'Kanit',sans-serif;font-size:22px;font-weight:800;letter-spacing:.01em}
+  .brand small{display:block;font-family:'Prompt',sans-serif;font-size:12px;font-weight:400;color:#BCB5AC;letter-spacing:.1em}
+  .cover h1{font-size:64px;line-height:1.05;font-weight:800;max-width:900px;position:relative;z-index:1}
+  .cover h1 em{font-style:normal;color:var(--yellow)}
+  .cover .sub{font-size:22px;color:#E7E1D8;margin-top:20px;max-width:880px;line-height:1.5;position:relative;z-index:1}
+  .cover-tags{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap;position:relative;z-index:1}
+  .tag{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);padding:9px 16px;border-radius:99px;font-size:14px}
+  .tag.hot{background:var(--red);border-color:var(--red);font-weight:700}
+  .cover-bottom{position:absolute;left:84px;right:84px;bottom:46px;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid rgba(255,255,255,.18);padding-top:18px;font-size:14px;color:#CFC8BE;z-index:1}
+  .cover-bottom b{color:#fff;font-weight:600}
+
+  /* generic grids / cards */
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 3px 0 rgba(37,37,37,.04)}
+  .card h3{font-size:18px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:9px}
+  .card p{font-size:14px;line-height:1.5;color:var(--muted)}
+  .num{width:28px;height:28px;flex:none;border-radius:9px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;font-family:'Kanit',sans-serif}
+  .num.y{background:var(--yellow);color:var(--ink)}
+  .num.k{background:var(--ink)}
+  .bullet{font-size:14.5px;line-height:1.5;padding-left:20px;position:relative;margin-bottom:8px;color:#3B3631}
+  .bullet:before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+  .bullet.y:before{background:var(--yellow)}
+  .chip{display:inline-block;background:#FFF1DC;border:1px solid #F3DFB7;color:#8A5A12;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;margin:3px 5px 0 0}
+  .chip.r{background:#FDEBEC;border-color:#F4C9CB;color:var(--red-dark)}
+  .chip.g{background:#E7F6EF;border-color:#C5E7D5;color:#1E7048}
+  .chip.b{background:#EAF2FA;border-color:#CADFF2;color:#235688}
+  .good{color:var(--green);font-weight:700}
+  .wait{color:var(--muted);font-weight:700}
+
+  /* progress bar */
+  .progress-wrap{margin-top:auto;padding-top:16px}
+  .progress-head{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:7px}
+  .progress-head b{color:var(--red);font-size:16px;font-family:'Kanit',sans-serif}
+  .track{height:14px;border-radius:99px;background:#EBE2D5;overflow:hidden;border:1px solid var(--line)}
+  .fill{height:100%;width:50%;background:linear-gradient(90deg,var(--red),#E8633C);border-radius:99px;position:relative}
+  .fill:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 8px,transparent 8px 16px)}
+
+  /* timeline */
+  .timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;position:relative;margin-top:4px}
+  .phase{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;position:relative;overflow:hidden}
+  .phase.done{border-top:6px solid var(--green)}
+  .phase.now{border-top:6px solid var(--red);box-shadow:0 8px 22px rgba(201,37,45,.13)}
+  .phase.next{border-top:6px solid #C9C1B6}
+  .phase .ph{font-family:'Kanit',sans-serif;font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+  .phase h3{font-size:21px;margin:4px 0 8px;font-weight:800}
+  .phase .wk{font-size:13px;color:var(--red);font-weight:700;margin-bottom:10px}
+  .phase ul{list-style:none;font-size:13.5px;line-height:1.55;color:#4A443E}
+  .phase li{padding-left:15px;position:relative;margin-bottom:5px}
+  .phase li:before{content:"›";position:absolute;left:0;color:var(--red);font-weight:800}
+  .phase .state{position:absolute;right:14px;top:14px;font-size:11px;font-weight:800;padding:4px 9px;border-radius:99px}
+  .state.s-done{background:#E7F6EF;color:#1E7048}
+  .state.s-now{background:#FDEBEC;color:var(--red-dark)}
+  .state.s-next{background:#F0EDE8;color:#6B635B}
+  .milestones{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:13px}
+  .ms{flex:1;text-align:center;border-top:2px dashed var(--line);padding-top:9px;color:var(--muted)}
+  .ms b{color:var(--ink);display:block;font-family:'Kanit',sans-serif;font-size:15px}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  th{background:var(--ink);color:#fff;text-align:left;padding:11px 14px;font-family:'Kanit',sans-serif;font-weight:700;font-size:14px}
+  td{padding:10px 14px;border-top:1px solid var(--line);vertical-align:top;line-height:1.4;color:#4A443E}
+  tr:nth-child(even) td{background:#FFFCF7}
+  td:first-child{font-weight:700;color:var(--ink);width:19%}
+  td:nth-child(2){width:33%}
+  .fix{color:#1E7048;font-weight:600}
+   .cost-table td:first-child{width:20%}
+   .cost-table td:nth-child(2){width:10%}
+
+  /* demo */
+  .demo-layout{display:grid;grid-template-columns:1.32fr 1fr;gap:18px;flex:1;min-height:0}
+  .video-box{background:#171412;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;border:1px solid #3B3530;min-height:0}
+  .video-box video{width:100%;height:100%;object-fit:contain;background:#000;display:none}
+  .video-box video.on{display:block}
+  .ph-video{text-align:center;color:#D8D1C7;padding:20px}
+  .ph-video .play{width:74px;height:74px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-size:30px;margin:0 auto 16px;box-shadow:0 0 0 10px rgba(201,37,45,.18)}
+  .ph-video h3{font-size:20px;color:#fff;margin-bottom:8px}
+  .ph-video p{font-size:13.5px;line-height:1.5;max-width:430px;color:#BEB6AB}
+  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--yellow);color:var(--ink);border:0;border-radius:10px;padding:10px 16px;font-family:'Kanit',sans-serif;font-weight:800;font-size:14px;cursor:pointer;margin-top:14px}
+  .btn:hover{filter:brightness(1.06)}
+  .steps{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;overflow:hidden}
+  .steps h3{font-size:17px;margin-bottom:10px;font-family:'Kanit',sans-serif}
+  .step{display:flex;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:13px;line-height:1.35;color:#4A443E}
+  .step:first-of-type{border-top:0}
+  .step b{width:22px;height:22px;flex:none;border-radius:7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-family:'Kanit',sans-serif}
+  .pc-note{margin-top:12px;background:#FFF1DC;border:1px solid #F3DFB7;border-radius:12px;padding:10px 13px;font-size:12.5px;color:#7A5210;line-height:1.5}
+
+  /* checklist */
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .check{background:#fff;border:1px solid var(--line);border-left:5px solid var(--red);border-radius:12px;padding:12px 15px;font-size:14px;line-height:1.45}
+  .check b{display:block;font-family:'Kanit',sans-serif;font-size:15px;margin-bottom:3px}
+  .check span{color:var(--muted);font-size:12.5px}
+  .goal{margin-top:16px;background:var(--ink);color:#fff;border-radius:14px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;font-size:15px}
+  .goal b{color:var(--yellow);font-family:'Kanit',sans-serif;font-size:20px}
+
+  /* footer nav */
+  .foot{position:absolute;left:64px;right:64px;bottom:24px;display:flex;align-items:center;justify-content:space-between;z-index:5}
+  .foot .doc{font-size:12px;color:#8C8378;letter-spacing:.02em}
+  .ctrls{display:flex;align-items:center;gap:10px}
+  .nav-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:18px;cursor:pointer;line-height:1}
+  .nav-btn:disabled{opacity:.35;cursor:default}
+  .count{font-family:'Kanit',sans-serif;font-size:14px;font-weight:700;color:var(--muted);min-width:56px;text-align:center}
+  .dots{display:flex;gap:6px;margin-left:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:#D9CEBE;cursor:pointer}
+  .dot.on{background:var(--red);transform:scale(1.35)}
+
+  .hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);color:#8C847B;font-size:11px;z-index:20;pointer-events:none}
+
+  @media print{
+    @page{size:1280px 720px;margin:0}
+    html,body{background:#fff;overflow:visible}
+    #stage-wrap{position:static;display:block}
+    #stage{transform:none!important;box-shadow:none;width:1280px;height:auto}
+    .slide{display:flex!important;position:relative;page-break-after:always;height:720px}
+    .foot,.hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="stage-wrap"><div id="stage">
+
+  <!-- 1. ปก -->
+  <section class="slide cover active">
+    <div class="blob a"></div><div class="blob b"></div>
+    <div class="cover-top">
+      <div class="logo">🍕</div>
+      <div class="brand">Amazing Pizza <small>E-COMMERCE PROJECT · 2569</small></div>
+    </div>
+    <h1>รายงานความคืบหน้า<br>โครงงาน <em>#1</em></h1>
+    <div class="sub">ระบบสั่งซื้อแป้งพิซซ่าสำเร็จรูปออนไลน์ พร้อมตรวจสลิปด้วย OCR,<br>แชทบอท AI และแจ้งเตือนผ่าน LINE / Email</div>
+    <div class="cover-tags">
+      <span class="tag hot">🎯 ความคาดหวัง: Development เสร็จ 50%</span>
+      <span class="tag">Django 5.2 · PostgreSQL</span>
+      <span class="tag">gemini-3.1-flash-lite</span>
+      <span class="tag">EasyOCR</span>
+    </div>
+    <div class="cover-bottom">
+      <div><b>นายเอกพล แรกเรียง</b> · รหัส 67114540666<br>งานเดี่ยว (Individual Project)</div>
+      <div style="text-align:right">อาจารย์ที่ปรึกษา: <b>ผศ.ดร.ไพชยนต์ คงไชย</b><br>24 พฤศจิกายน 2569</div>
+    </div>
+  </section>
+
+  <!-- 2. ที่มาและวัตถุประสงค์ -->
+  <section class="slide">
+    <div class="blob a"></div>
+    <div class="kicker">Background & Objectives</div>
+    <h2>ที่มาและวัตถุประสงค์</h2><div class="rule"></div>
+    <div class="grid g2" style="flex:1;min-height:0">
+      <div>
+        <div class="card" style="height:100%">
+          <h3><span class="num">!</span>ที่มา / ปัญหาที่พบ</h3>
+          <div class="bullet">รับออเดอร์ผ่านโทรศัพท์และแชท แล้วจดบันทึกเอง → <b>ออเดอร์ตกหล่น / บันทึกผิด</b></div>
+          <div class="bullet">ลูกค้าต้องสอบถามราคา ค่าจัดส่ง และสถานะซ้ำ ๆ ทุกออเดอร์</div>
+          <div class="bullet">ตรวจสลิปโอนเงินด้วยมือ → ล่าช้า และเสี่ยง <b>สลิปซ้ำ / สลิปปลอม</b></div>
+          <div class="bullet">ร้านไม่มีข้อมูลยอดขายที่เพียงพอต่อการวางแผนผลิตและสรุปผล</div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;line-height:1.5">
+            แนวทาง: รวม <b>สั่งซื้อ → ชำระเงิน → จัดการออเดอร์ → วิเคราะห์ข้อมูล</b> ไว้ในระบบเดียว
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="height:100%">
+          <h3><span class="num y">✓</span>วัตถุประสงค์ (6 ประการ)</h3>
+          <div class="bullet y">สั่งซื้อครบวงจร ค้นหา–ตะกร้า–ชำระ–ติดตาม <b>≤ 2 นาที/รายการ</b></div>
+          <div class="bullet y">ตรวจสลิป PromptPay ด้วย OCR 4 ชั้น <b>≤ 30 วินาที/สลิป</b></div>
+          <div class="bullet y">แจ้งเตือนทุกการเปลี่ยนสถานะผ่าน LINE + Email <b>≤ 1 นาที</b></div>
+          <div class="bullet y">Dashboard ยอดขายรายวัน/เดือน/ปี + พยากรณ์เพื่อวางแผนผลิต</div>
+          <div class="bullet y">AI Assistant สำหรับลูกค้าและผู้ดูแลร้าน (Google Gemini)</div>
+          <div class="bullet y">ความปลอดภัย: Rate Limit · CSRF · IDOR · Prompt-Injection Defense</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ขอบเขตโครงงาน -->
+  <section class="slide">
+    <div class="blob b"></div>
+    <div class="kicker">Project Scope</div>
+    <h2>ขอบเขตโครงงาน</h2><div class="rule"></div>
+    <div class="grid g2" style="flex:1;min-height:0">
+      <div class="card" style="border-top:5px solid var(--green)">
+        <h3><span class="num k">✓</span>อยู่ในขอบเขต (In-Scope)</h3>
+        <div class="bullet">สมาชิก: สมัคร / ยืนยันอีเมล / Login ด้วย username หรือ email / Google OAuth / ที่อยู่</div>
+        <div class="bullet">แคตตาล็อก: แป้ง 8 ขนาด + ค้นหาภาษาไทยอัจฉริยะ + รีวิว/คะแนนดาว</div>
+        <div class="bullet">ตะกร้า AJAX + คูปอง + ค่าส่งตามจำนวนถาด (1–10: 75฿ · 11–29: 95฿ · 30–49: 120฿ · ≥50: ฟรี)</div>
+        <div class="bullet">ชำระเงิน PromptPay QR / COD / รับที่ร้าน (หลัง 15:00) + คิวผลิต</div>
+        <div class="bullet">ออเดอร์: status flow · ยกเลิก · ใบเสร็จ · อัปโหลดสลิป + OCR · ติดตามพัสดุ</div>
+        <div class="bullet">Admin: Dashboard · จัดการออเดอร์/CSV · CRUD สินค้า/ผู้ใช้ · AI 3 ฟีเจอร์</div>
+        <div class="bullet">แจ้งเตือน LINE/Email · Responsive 4 breakpoints · ทดสอบอัตโนมัติ 123 รายการ</div>
+      </div>
+      <div class="card" style="border-top:5px solid #BFB6AA">
+        <h3><span class="num k">–</span>อยู่นอกขอบเขต (Future)</h3>
+        <div class="bullet y">Payment Gateway แบบตัดเงินจริงเต็มรูปแบบ (ระบบตรวจจากสลิปเท่านั้น)</div>
+        <div class="bullet y">แอปพลิเคชันมือถือ Native (iOS / Android)</div>
+        <div class="bullet y">Marketplace หลายร้าน / หลายสาขา</div>
+        <div class="bullet y">ระบบสะสมแต้ม / Loyalty Program</div>
+        <div class="bullet y">ระบบบัญชีเต็มรูปแบบ + ใบกำกับภาษีอิเล็กทรอนิกส์</div>
+        <div class="bullet y">จัดเส้นทาง / เรียกขนส่งอัตโนมัติ (มีเพียงลิงก์ติดตาม)</div>
+        <div class="bullet y">แชทเจ้าหน้าที่ Real-time · SMS · WhatsApp · หลายภาษา</div>
+        <div style="margin-top:12px;font-size:13px;color:var(--muted)">ขอบเขตถูกระบุชัดใน Project Charter เพื่อป้องกัน Scope Creep — การเพิ่มฟีเจอร์ต้องได้รับอนุมัติจากอาจารย์ที่ปรึกษา</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. เครื่องมือที่ใช้พัฒนา -->
+  <section class="slide">
+    <div class="blob a"></div>
+    <div class="kicker">Technology Stack</div>
+    <h2>เครื่องมือที่ใช้พัฒนา</h2><div class="rule"></div>
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="card"><h3>⚙️ Backend</h3><p>Django 5.2.15<br>Python 3.11<br>Django Templates</p><span class="chip r">แกนหลักของระบบ</span></div>
+      <div class="card"><h3>🗄️ Database</h3><p>PostgreSQL<br>9 + 26 Migrations<br>pgAdmin</p><span class="chip b">Production-grade</span></div>
+      <div class="card"><h3>🎨 Frontend</h3><p>Bootstrap 5.3<br>HTML/CSS/JS<br>Fetch + SSE · Leaflet.js</p><span class="chip">Responsive 4 tiers</span></div>
+      <div class="card"><h3>🤖 AI & OCR</h3><p>Google Gemini<br>gemini-3.1-flash-lite<br>EasyOCR</p><span class="chip g">Streaming</span></div>
+    </div>
+    <div class="grid g4">
+      <div class="card"><h3>🔐 Auth</h3><p>Django Session<br>django-allauth<br>Google OAuth</p></div>
+      <div class="card"><h3>🔔 Notify</h3><p>LINE Messaging API<br>SMTP Gmail<br>Background ThreadPool</p></div>
+      <div class="card"><h3>🧪 Testing</h3><p>Django TestCase<br><b>123 tests</b><br>AI แบบ mock (ไม่เผาโควตา)</p></div>
+      <div class="card"><h3>🛠️ Tools</h3><p>VS Code · Git/GitHub<br>draw.io · WBS/Gantt<br>Windows Task Scheduler</p></div>
+    </div>
+    <div style="margin-top:auto;padding-top:16px;font-size:13.5px;color:var(--muted)">📌 ใช้ <b>OpenAI-Compatible Endpoint</b> ของ Gemini ผ่าน <code>requests</code> (ไม่ใช้ SDK) เพื่อควบคุม streaming, fallback และโควตาได้โดยตรง</div>
+  </section>
+
+  <!-- 5. งานที่วางไว้ก่อนลงมือพัฒนา -->
+  <section class="slide">
+    <div class="blob b"></div>
+    <div class="kicker">Pre-development Planning · Lab 1–3</div>
+    <h2>โครงที่วางไว้ <span class="thin">ก่อนลงมือพัฒนาจริง</span></h2><div class="rule"></div>
+    <div class="grid g2" style="flex:1;min-height:0">
+      <div class="card">
+        <h3><span class="num">1</span>Lab 1 · Charter / Design</h3>
+        <div class="bullet">กำหนดขอบเขต (In/Out-scope) และวัตถุประสงค์ที่วัดผลได้ ก่อนเขียนโค้ด</div>
+        <div class="bullet">Use Case 15 กรณี + Use Case Diagram · ER ออกแบบตรงกับ <code>models.py</code></div>
+        <div class="bullet">อนุมัติ Milestone M1 ในสัปดาห์ W2 ตาม WBS/Gantt</div>
+        <span class="chip b">ProjectCharter.md</span><span class="chip">USECASE_ER_SPEC.md</span>
+      </div>
+      <div class="card">
+        <h3><span class="num y">2</span>Lab 2 · Requirements</h3>
+        <div class="bullet">21 User Stories พร้อม Acceptance Criteria และลำดับความสำคัญ</div>
+        <div class="bullet">จัด Backlog / Sprint plan แล้วติดสถานะ <span class="good">Done ทั้ง 21 เรื่อง</span></div>
+        <div class="bullet">ใช้เป็นฐานเขียน Test Case และ UAT ในภายหลัง</div>
+        <span class="chip g">Lab2_Requirements_Engineering.md</span><span class="chip">Lab2_Product_Backlog.csv</span>
+      </div>
+      <div class="card">
+        <h3><span class="num k">3</span>Lab 3 · Architecture</h3>
+        <div class="bullet">เลือก <b>3-Tier Layered</b> พร้อมเหตุผลเชิงวิศวกรรมและ Trade-off</div>
+        <div class="bullet">แยกชั้น <code>accounts</code> / <code>products</code> / <code>config</code> ให้ชัดเจน</div>
+        <div class="bullet">กำหนดสัญญา API และจุดเชื่อมต่อภายนอก (OAuth, Gemini, LINE, SMTP)</div>
+        <span class="chip b">Lab3_Software_Architecture.md</span>
+      </div>
+      <div class="card">
+        <h3><span class="num y">4</span>WBS / Gantt</h3>
+        <div class="bullet">แบ่ง 3 เฟส 18 สัปดาห์ กำหนด Milestone M1–M4 ไว้ล่วงหน้า</div>
+        <div class="bullet">วาง MVP ให้เสร็จก่อนสอบกลางภาค W9–10 และสำรอง Buffer W18</div>
+        <div class="bullet">ติดตามความคืบหน้าเทียบ plan เดิมได้ทุกสัปดาห์</div>
+        <span class="chip r">WBS_Gantt_67114540666.xlsx</span>
+      </div>
+    </div>
+    <div class="goal"><span>🔗 Traceability — สิ่งที่วางแผน → สิ่งที่สร้างจริง → หลักฐาน</span><b>21 Stories → 9 งานหลัก → 123/123 Tests</b></div>
+  </section>
+
+  <!-- 6. ต้นทุนและกำไร (ข้อมูลสมมติ) -->
+  <section class="slide">
+    <div class="blob a"></div>
+    <div class="kicker">Cost &amp; Margin · Estimated Data</div>
+    <h2>ต้นทุน–กำไรขั้นต้น <span class="thin">(ข้อมูลสมมติ)</span></h2><div class="rule"></div>
+    <div style="background:#FFF1DC;border:1px solid #F3DFB7;border-left:5px solid var(--yellow);border-radius:12px;padding:11px 15px;font-size:12.5px;color:#7A5210;line-height:1.45;margin-bottom:13px">
+      ⚠️ <b>ราคาวัตถุดิบ · สัดส่วนสูตร · ต้นทุนกล่อง/ถุง · ค่าขนส่งจริง</b> เป็นค่าที่ทีมพัฒนากำหนดขึ้นเองเพื่อคำนวณในโปรเจกต์ <b>ไม่ใช่ข้อมูลจากร้านจริง</b> และไม่สะท้อนต้นทุนที่แท้จริง — มีเพียงราคาขายและน้ำหนักแป้งที่เป็นข้อมูลจริงในระบบ
+    </div>
+    <table class="cost-table">
+      <thead><tr><th>สินค้า</th><th>น้ำหนัก</th><th>ต้นทุนแป้ง</th><th>กล่อง+ถุง</th><th>ราคาขาย</th><th>กำไรขั้นต้น</th><th>Margin</th></tr></thead>
+      <tbody>
+        <tr><td>แป้ง 5″</td><td>60 g</td><td>1.45 บาท</td><td>2.00 บาท</td><td>14.00 บาท</td><td class="fix">10.55 บาท</td><td class="fix">75.36%</td></tr>
+        <tr><td>แป้ง 8″</td><td>150 g</td><td>3.63 บาท</td><td>5.50 บาท</td><td>27.00 บาท</td><td class="fix">17.87 บาท</td><td class="fix">66.19%</td></tr>
+        <tr><td>แป้ง 10″</td><td>200 g</td><td>4.85 บาท</td><td>4.30 บาท</td><td>32.00 บาท</td><td class="fix">22.85 บาท</td><td class="fix">71.41%</td></tr>
+        <tr><td>แป้ง 12″</td><td>230 g</td><td>5.57 บาท</td><td>11.50 บาท</td><td>50.00 บาท</td><td class="fix">32.93 บาท</td><td class="fix">65.86%</td></tr>
+      </tbody>
+    </table>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card" style="border-top:5px solid var(--green)">
+        <h3><span class="num k">🧾</span>ตัวอย่างออเดอร์</h3>
+        <p>แป้ง 10″ × 10 แผ่น รับพร้อมกล่อง ส่งขั้น 1–10 ถาด<br>
+        รายได้ (320 + ค่าส่ง 75) = <b>395.00 บาท</b> · ต้นทุน (แป้ง 48.50 + กล่อง/ถุง 43 + ขนส่ง 60) = <b>151.50 บาท</b><br>
+        <span class="good">กำไรขั้นต้น 243.50 บาท · Margin 61.65%</span></p>
+      </div>
+      <div class="card" style="border-top:5px solid var(--yellow)">
+        <h3><span class="num y">📌</span>ที่มาข้อมูล / วิธีใช้</h3>
+        <p>ราคาขายและน้ำหนักแป้ง = ข้อมูลจริง · ที่เหลือสมมติโดยทีมพัฒนา<br>
+        <b>แก้ได้ที่ <code>/admin-dashboard/cost-assumptions/</code> เฉพาะผู้มีสิทธิ์ <code>can_edit_cost_assumptions</code></b> → คำนวณใหม่ทันที<br>
+        <b>ทุกการแก้มีประวัติ: ใคร / เมื่อไหร่ / ค่าเก่า→ใหม่</b> (สัดส่วนต้องรวม 100%, มี confirm)<br>
+        <b>ผลคำนวณเห็นเฉพาะหน้าแอดมินเท่านั้น</b> · ตัวเลขเป็น <b>snapshot ค่าตั้งต้น ณ 24 Nov 2569</b> · ยังไม่หักค่าแรง/เช่า/ไฟ/ภาษี</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. แผนการพัฒนา 3 เฟส -->
+  <section class="slide">
+    <div class="blob b"></div>
+    <div class="kicker">Development Roadmap</div>
+    <h2>แผนการพัฒนา <span class="thin">3 เฟส</span></h2><div class="rule"></div>
+    <div class="timeline">
+      <div class="phase done">
+        <span class="state s-done">เสร็จแล้ว ✔</span>
+        <div class="ph">PHASE 1 · W1–W8</div>
+        <h3>Foundation & MVP</h3>
+        <div class="wk">M1 ออกแบบ (W2) → M2 Prototype (W8)</div>
+        <ul>
+          <li>วิเคราะห์ความต้องการ / Use Case / ER</li>
+          <li>ระบบสมาชิก + ยืนยันอีเมล + Google OAuth</li>
+          <li>แคตตาล็อก + ค้นหาไทย + รีวิว</li>
+          <li>ตะกร้า AJAX + เช็คเอาท์ + ค่าส่ง</li>
+          <li>ออเดอร์หลัก + สถานะ + ใบเสร็จ</li>
+        </ul>
+      </div>
+      <div class="phase now">
+        <span class="state s-now">กำลังพัฒนา</span>
+        <div class="ph">PHASE 2 · W11–W15</div>
+        <h3>Feature Completion</h3>
+        <div class="wk">M3 ระบบครบสมบูรณ์ (W15)</div>
+        <ul>
+          <li>Admin Dashboard + จัดการออเดอร์ + CSV</li>
+          <li>PromptPay + OCR Final Flow v1 (4 ชั้น)</li>
+          <li>แจ้งเตือน LINE / Email ทุกสถานะ</li>
+          <li>AI chat ลูกค้า / แอดมิน + วิเคราะห์รีวิว</li>
+          <li>UI/UX Premium + Responsive + Floating UI</li>
+        </ul>
+      </div>
+      <div class="phase next">
+        <span class="state s-next">รอเริ่ม</span>
+        <div class="ph">PHASE 3 · W16–W18</div>
+        <h3>QA & Delivery</h3>
+        <div class="wk">M4 ส่งมอบ (W18) + Buffer 1 สัปดาห์</div>
+        <ul>
+          <li>UAT กับเจ้าของร้าน + แก้บั๊ก</li>
+          <li>Deploy จริง + ตรวจ check --deploy</li>
+          <li>ทดสอบ OAuth / LINE / SMTP บนโดเมนจริง</li>
+          <li>วิดีโอ Demo + เอกสารเล่ม บทที่ 1–5</li>
+          <li>นำเสนอ + ส่งมอบ</li>
+        </ul>
+      </div>
+    </div>
+    <div class="milestones">
+      <div class="ms"><b>W2</b>อนุมัติ Charter / Use Case / ER</div>
+      <div class="ms"><b>W8</b>MVP ใช้งานได้จริง</div>
+      <div class="ms"><b>W9–10</b>สอบกลางภาค + พัก</div>
+      <div class="ms"><b>W15</b>ฟีเจอร์ครบ (M3)</div>
+      <div class="ms"><b>W18</b>ส่งมอบ + Buffer</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-head"><span>ตำแหน่งปัจจุบัน — วันนำเสนอความคืบหน้า #1</span><b>≈ 50% ของงานพัฒนา</b></div>
+      <div class="track"><div class="fill"></div></div>
+    </div>
+  </section>
+
+  <!-- 8. งานที่ทำเสร็จแล้ว -->
+  <section class="slide">
+    <div class="blob a"></div>
+    <div class="kicker">Completed Work</div>
+    <h2>งานที่ทำเสร็จแล้ว <span class="thin">(≈ 50%)</span></h2><div class="rule"></div>
+    <div class="grid g3" style="margin-bottom:12px">
+      <div class="card"><h3><span class="num">1</span>โครงสร้าง & ฐานข้อมูล</h3><p>Migrations ครบ · Model หลัก (Product, Cart, Order, OrderLog, Coupon, Review, Address) · เอกสาร Use Case / ER ตรงโค้ด</p></div>
+      <div class="card"><h3><span class="num">2</span>ระบบสมาชิก</h3><p>สมัคร · ยืนยันอีเมล 6 หลัก · Login username/email · Google OAuth (auto-connect) · รีเซ็ต/เปลี่ยนรหัส · ที่อยู่ + API อำเภอ</p></div>
+      <div class="card"><h3><span class="num">3</span>แคตตาล็อก</h3><p>8 ขนาดหลัก + สินค้าพิเศษ · ค้นหาภาษาไทยอัจฉริยะ · หน้า <code>/products/&lt;size&gt;/</code> · รีวิว 1 คน/1 สินค้า · แนะนำสินค้า</p></div>
+    </div>
+    <div class="grid g3" style="margin-bottom:12px">
+      <div class="card"><h3><span class="num">4</span>ตะกร้า & เช็คเอาท์</h3><p>AJAX เพิ่ม/ลบ/ปรับจำนวน + ตัวเลือกกล่อง · Coupon.calculate_discount() จุดเดียว · ค่าส่งตามถาด · PromptPay/COD/Pickup · กัน Order ซ้ำ (request_token + atomic)</p></div>
+      <div class="card"><h3><span class="num">5</span>ระบบออเดอร์</h3><p>pending→paid→shipping→completed · ยกเลิก · invoice · ติดตามพัสดุ 7 carrier · คิวผลิตตามเวลาสั่ง · อัปโหลดสลิป</p></div>
+      <div class="card"><h3><span class="num">6</span>ชำระเงิน & แจ้งเตือน</h3><p>QR PromptPay · OCR Final Flow v1 ตรวจ 4 ชั้น (SHA256, keyword, ±1฿, วันที่) · แจ้งสถานะผ่าน LINE + Email · ลบสลิปเก่า 30 วัน</p></div>
+    </div>
+    <div class="grid g3">
+      <div class="card"><h3><span class="num y">7</span>Dashboard & AI (เริ่มต้น)</h3><p>กราฟยอดขาย · จัดการออเดอร์/CSV · CRUD · แชท AI ลูกค้า/แอดมินและวิเคราะห์รีวิว (กำลังปรับ latency และ UI)</p></div>
+      <div class="card"><h3><span class="num y">8</span>ความปลอดภัย</h3><p>Rate Limiting 10+ endpoint · CSRF ทุก state-changing · scoping ตาม request.user (IDOR fixed) · Prompt-Injection Defense · XSS fixed</p></div>
+      <div class="card"><h3><span class="num y">9</span>คุณภาพ</h3><p><b>123/123 tests ผ่าน</b> · check --deploy ผ่าน (ยังต้องรันซ้ำกับโดเมนจริง) · Responsive 4 breakpoints · Design System ใหม่ตาม brief ร้าน</p></div>
+    </div>
+    <div class="progress-wrap" style="padding-top:12px">
+      <div class="progress-head"><span>Dev Progress — พื้นที่ระบบหลักใช้งานได้แล้ว เหลืองานเก็บรายละเอียด/Deploy</span><b>50%</b></div>
+      <div class="track"><div class="fill"></div></div>
+    </div>
+  </section>
+
+  <!-- 9. Demo -->
+  <section class="slide">
+    <div class="blob a"></div>
+    <div class="kicker">Live Demo</div>
+    <h2>Demo ระบบ</h2><div class="rule"></div>
+    <div class="demo-layout">
+      <div class="video-box">
+        <video id="demoVideo" controls playsinline></video>
+        <div class="ph-video" id="phVideo">
+          <div class="play">▶</div>
+          <h3>วิดีโอ Demo</h3>
+          <p>สำหรับผู้ที่ใช้เครื่อง PC: กรุณาเตรียมไฟล์วิดีโอ demo (.mp4 / .webm) ไว้ในเครื่อง แล้วกดปุ่มด้านล่างเพื่อเล่นบนสไลด์นี้</p>
+          <label class="btn">📂 เลือกวิดีโอจากเครื่อง
+            <input id="videoPicker" type="file" accept="video/*" style="display:none">
+          </label>
+        </div>
+      </div>
+      <div class="steps">
+        <h3>ลำดับการสาธิต (แนะนำ)</h3>
+        <div class="step"><b>1</b><span>หน้าแรก → ค้นหา “10” → เปิด <code>/products/10/</code> ดูราคา/ค่ากล่อง/รีวิว</span></div>
+        <div class="step"><b>2</b><span>เพิ่มสินค้าลงตะกร้าแบบไม่ reload → สลับ “ใส่กล่อง” → ดูยอดรวมสด</span></div>
+        <div class="step"><b>3</b><span>Login (username หรือ email) → เลือกที่อยู่ → Checkout → ดู PromptPay QR</span></div>
+        <div class="step"><b>4</b><span>กด “ยืนยันคำสั่งซื้อ” ซ้ำเร็ว ๆ → ปุ่มล็อก / ไม่สร้าง Order ซ้ำ</span></div>
+        <div class="step"><b>5</b><span>อัปโหลดสลิปทดสอบ → ดูผล OCR + reason code → แจ้งเตือน LINE/Email</span></div>
+        <div class="step"><b>6</b><span><code>/admin-dashboard/</code> → Dashboard / Orders / Review analysis → แชท AI ลูกค้า & แอดมิน</span></div>
+        <div class="pc-note">💻 <b>ทางเลือกสำหรับเครื่อง PC:</b> รัน <code>python manage.py runserver</code> แล้วเปิด <code>http://localhost:8000</code> เพื่อสาธิตสดแทนวิดีโอได้</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. อุปสรรคและวิธีแก้ไข -->
+  <section class="slide">
+    <div class="blob b"></div>
+    <div class="kicker">Issues & Resolutions</div>
+    <h2>อุปสรรคและวิธีแก้ไข</h2><div class="rule"></div>
+    <table>
+      <thead><tr><th>ปัญหา / อุปสรรค</th><th>อาการและสาเหตุ</th><th>วิธีแก้ไขที่ใช้จริง</th></tr></thead>
+      <tbody>
+        <tr><td>AI ตอบช้า / ตอบว่าง / ติดโควตา</td><td>Gemini 3.x “คิดก่อนตอบ” กิน token จนคำตอบว่าง; โมเดลบางตัว latency แกว่ง 3–8 วิ หรือ 404</td><td class="fix">ใช้ gemini-3.1-flash-lite (token แรก 1.4–2.2 วิ) + reasoning_effort=minimal + key สำรอง + watchdog 100s</td></tr>
+        <tr><td>แชทดูเหมือน “buffer ทั้งก้อน”</td><td>payload ขาด <code>"stream": true</code> → API ตอบ JSON ก้อนเดียว; อีกกรณีคือ <code>iter_lines()</code> ของสคริปต์ทดสอบที่รอ 512 ไบต์</td><td class="fix">เติม stream=true + SSE (meta/chunk/done) · ตรวจ byte-level · decode UTF-8 จาก bytes (ไทยเพี้ยน) · มี regression test</td></tr>
+        <tr><td>สลิปซ้ำ / สลิปปลอม / อัปโหลดพร้อมกัน</td><td>OCR อย่างเดียวปลอมง่าย; QR ถูกใช้ซ้ำ; race condition ทำออเดอร์ค้างเงียบ ๆ</td><td class="fix">Final Flow v1 4 ชั้น: SHA256 · คีย์เวิร์ดธนาคาร · จำนวนเงิน ±1฿ · วันที่ + แยกตาราง PaymentVerification/SlipEvidence</td></tr>
+        <tr><td>ค่าส่ง/ราคาสินค้าเปลี่ยนกลางทาง</td><td>เดิมคิดตามจังหวัด 4 โซนและฟรีที่ 500฿ ไม่ตรงกฎร้านใหม่</td><td class="fix">SHIPPING_TIERS ตามจำนวนถาด + ฟรีที่ ≥50 ถาด · ราคา/ค่ากล่องอ่านจาก Product.box_price แหล่งเดียว</td></tr>
+        <tr><td>IDOR ใน AI chat</td><td>ค้นหาออเดอร์ด้วยเลขที่สามารถอ่านของผู้อื่นได้</td><td class="fix">scope ทุก query ด้วย request.user ทั้งฝั่งลูกค้า/แอดมิน + test กัน regression</td></tr>
+        <tr><td>ช่วงสอบกลางภาค W9–10 ตัดเส้นวิกฤต</td><td>งาน Admin/AI ต้องการข้อมูลออเดอร์จริง แต่ต้องหยุด 2 สัปดาห์</td><td class="fix">วาง MVP (งาน 3–5) ให้เสร็จก่อนสอบ · ย้ายงาน 6–7 หลังสอบ · สำรอง Buffer W18</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;font-size:13px;color:var(--muted)">⚠️ ความเสี่ยงที่ยังยอมรับ: ผู้โจมตีที่เขียนโปรแกรมปลอม QR ครบทุกเงื่อนไขยังผ่านได้ — ปิดสนิทได้ด้วยบริการตรวจสลิปกับธนาคารจริง (อยู่นอกขอบเขต)</div>
+  </section>
+
+  <!-- 11. งานที่เหลือสำหรับคืบหน้า #2 -->
+  <section class="slide">
+    <div class="blob a"></div>
+    <div class="kicker">Next Steps · Progress Report #2</div>
+    <h2>งานที่เหลืออยู่สำหรับนำเสนอ <span class="thin">คืบหน้า #2</span></h2><div class="rule"></div>
+    <div class="checks">
+      <div class="check"><b>1. UAT กับเจ้าของร้านจริง</b><span>เดินสายงานตาม TEST_CASES_AND_UAT.md เก็บ Feedback แล้วแก้ไขภายใน Sprint</span></div>
+      <div class="check"><b>2. Deploy สาธารณะ</b><span>ตั้งโดเมนจริง · OAuth Redirect URI · CSRF_TRUSTED_ORIGINS · รัน check --deploy ซ้ำ และ pg_dump สำรอง</span></div>
+      <div class="check"><b>3. ทดสอบบริการภายนอกบน Production</b><span>LINE / SMTP จริง · Gemini key แยกบทบาท · ตรวจโควตาและ fallback</span></div>
+      <div class="check"><b>4. ตั้งงานประจำให้สมบูรณ์</b><span>Windows Task Scheduler สำหรับ cleanup_old_slips · หมุน log · ติดตามพื้นที่ media/</span></div>
+      <div class="check"><b>5. เก็บ UI/UX และ Responsive รอบสุดท้าย</b><span>ตรวจทุก breakpoint และ mobile interaction · ปิดบั๊กเล็กจาก Demo/UAT</span></div>
+      <div class="check"><b>6. วิดีโอ Demo + สคริปต์นำเสนอ</b><span>อัดตาม Demo script 12 ขั้นตอน (รวมสาธิตต้นทุน–กำไร / สิทธิ์ / ประวัติ) เตรียมไฟล์ไว้ในเครื่อง PC สำหรับวันนำเสนอ</span></div>
+      <div class="check"><b>7. เอกสารส่งมอบ</b><span>เล่มบทที่ 1–5 · ตาราง test case · ผล deploy จริง (ห้ามใส่ URL ปลอม/secret) · Updated WBS</span></div>
+      <div class="check"><b>8. ตรวจความปลอดภัยรอบสุดท้าย</b><span>ทบทวน IDOR ทุก view ใหม่ · rate limit · CSRF · prompt-injection · ไม่มี secret ใน repo</span></div>
+    </div>
+    <div class="goal"><span>🎯 เป้าหมายความคืบหน้า #2</span><b>Development ≈ 100% · พร้อม UAT / Deploy / ส่งมอบ</b></div>
+  </section>
+
+  <!-- footer -->
+  <div class="foot">
+    <div class="doc">Amazing Pizza · รายงานความคืบหน้า #1 · 24 พ.ย. 2569</div>
+    <div class="ctrls">
+      <button class="nav-btn" id="prev" title="ก่อนหน้า (←)">‹</button>
+      <div class="count" id="count">1 / 11</div>
+      <button class="nav-btn" id="next" title="ถัดไป (→)">›</button>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+</div></div>
+<div class="hint">← → / Space / Home / End เพื่อเลื่อนสไลด์ · กด P เพื่อพิมพ์เป็น PDF</div>
+
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var idx=0;
+  var prev=document.getElementById('prev'), next=document.getElementById('next');
+  var count=document.getElementById('count'), dots=document.getElementById('dots');
+
+  function fit(){
+    var s=Math.min(window.innerWidth/1280, window.innerHeight/720);
+    stage.style.setProperty('--scale',s);
+  }
+  function go(n){
+    idx=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(el,i){el.classList.toggle('active',i===idx);});
+    count.textContent=(idx+1)+' / '+slides.length;
+    prev.disabled=(idx===0); next.disabled=(idx===slides.length-1);
+    [].slice.call(dots.children).forEach(function(d,i){d.classList.toggle('on',i===idx);});
+    if(idx!==8){var v=document.getElementById('demoVideo'); if(v) v.pause();}
+  }
+  slides.forEach(function(_,i){
+    var d=document.createElement('div'); d.className='dot'+(i===0?' on':'');
+    d.title='สไลด์ '+(i+1); d.onclick=function(){go(i);}; dots.appendChild(d);
+  });
+  prev.onclick=function(){go(idx-1);};
+  next.onclick=function(){go(idx+1);};
+  document.addEventListener('keydown',function(e){
+    if(e.target && e.target.tagName==='INPUT') return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();go(idx+1);}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(idx-1);}
+    else if(k==='Home'){go(0);} else if(k==='End'){go(slides.length-1);}
+    else if(k==='p'||k==='P'){window.print();}
+  });
+  var x0=null;
+  stage.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;},{passive:true});
+  stage.addEventListener('touchend',function(e){
+    if(x0===null) return; var dx=e.changedTouches[0].clientX-x0;
+    if(Math.abs(dx)>60) go(idx+(dx<0?1:-1)); x0=null;
+  },{passive:true});
+  stage.addEventListener('click',function(e){
+    if(e.target.closest('button,input,label,.dot,video')) return;
+    if(e.clientX>window.innerWidth*0.78) go(idx+1);
+  });
+
+  var picker=document.getElementById('videoPicker');
+  picker.addEventListener('change',function(){
+    var f=picker.files && picker.files[0]; if(!f) return;
+    var v=document.getElementById('demoVideo');
+    v.src=URL.createObjectURL(f);
+    v.classList.add('on');
+    document.getElementById('phVideo').style.display='none';
+    v.play().catch(function(){});
+  });
+
+  window.addEventListener('resize',fit); fit(); go(0);
+})();
+</script>
+</body>
+</html>

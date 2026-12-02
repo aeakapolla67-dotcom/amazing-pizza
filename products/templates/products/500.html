@@ -1,0 +1,9 @@
+{% extends "products/base.html" %}
+{% block content %}
+<div class="container py-5 text-center">
+  <div style="font-size: 5rem;">🍕</div>
+  <h1 class="fw-bold" style="color:var(--primary);">500</h1>
+  <p class="text-muted">เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์ กรุณาลองใหม่ภายหลัง</p>
+  <a href="{% url 'home' %}" class="btn btn-primary-custom btn-lg btn-ripple"><i class="bi bi-house me-2"></i>กลับหน้าแรก</a>
+</div>
+{% endblock %}

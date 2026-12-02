@@ -1,0 +1,449 @@
+{% extends "products/admin/base_admin.html" %}
+{% load static %}
+
+{% block extra_css %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
+<style>
+  /* การ์ด-stat กดได้จริง ไปหน้าตามหัวข้อ */
+  a.stat-card-modern.ap-stat-link { display:block; color:inherit; text-decoration:none; cursor:pointer; }
+  a.stat-card-modern.ap-stat-link:hover { color:inherit; text-decoration:none; }
+  a.stat-card-modern.ap-stat-link:focus-visible { outline:3px solid #F6C445; outline-offset:3px; }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill me-2" style="color:var(--primary)"></i>แดชบอร์ด</h4>
+</div>
+
+<!-- ─── Stats Cards ─── -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <a href="{% url 'admin_order_list' %}" class="stat-card-modern ap-stat-link" style="background:linear-gradient(135deg,#E53935,#D32F2F);color:#fff;" title="ดูออเดอร์ทั้งหมด">
+      <div class="text-center">
+        <i class="bi bi-box-seam" style="font-size:1.5rem;"></i>
+        <h3 class="fw-bold mb-0 mt-2">{{ stats.orders_today }}</h3>
+        <small>ออเดอร์วันนี้</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3 col-6">
+    <a href="#chartCard" onclick="switchChart('revenue');return true;" class="stat-card-modern ap-stat-link" style="background:linear-gradient(135deg,#22C55E,#16A34A);color:#fff;" title="ดูกราฟรายได้">
+      <div class="text-center">
+        <i class="bi bi-currency-dollar" style="font-size:1.5rem;"></i>
+        <h3 class="fw-bold mb-0 mt-2">{{ stats.revenue_today|floatformat:0 }}</h3>
+        <small>รายได้วันนี้ (บาท)</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3 col-6">
+    <a href="{% url 'admin_order_list' %}?status=pending" class="stat-card-modern ap-stat-link" style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;" title="ดูออเดอร์ที่รอชำระ/รอตรวจสลิป">
+      <div class="text-center">
+        <i class="bi bi-clock-history" style="font-size:1.5rem;"></i>
+        <h3 class="fw-bold mb-0 mt-2">{{ stats.pending_slips }}</h3>
+        <small>รอตรวจสลิป</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3 col-6">
+    <a href="{% url 'admin_product_list' %}" class="stat-card-modern ap-stat-link" style="background:linear-gradient(135deg,#3B82F6,#2563EB);color:#fff;" title="ดูสินค้าทั้งหมด">
+      <div class="text-center">
+        <i class="bi bi-shop" style="font-size:1.5rem;"></i>
+        <h3 class="fw-bold mb-0 mt-2">{{ stats.total_products }}</h3>
+        <small>สินค้าทั้งหมด</small>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- ─── กำไรขั้นต้นแบบค่าสมมติ (แอดมินเท่านั้น) ─── -->
+<div class="alert alert-warning py-2 px-3 mb-4 small" role="note">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <strong><i class="bi bi-calculator me-1"></i>กำไรขั้นต้นโดยประมาณวันนี้</strong>
+    <span>รายได้ <b>{{ stats.estimated_revenue_today|floatformat:2 }}</b> บาท
+      − ต้นทุน <b>{{ stats.estimated_cost_today|floatformat:2 }}</b> บาท
+      = <b style="color:#1E7048;">{{ stats.estimated_profit_today|floatformat:2 }}</b> บาท
+      <span class="text-muted">(margin ≈ {{ stats.estimated_margin_today|floatformat:1 }}%)</span>
+    </span>
+  </div>
+  <div class="mt-1 small text-muted">{{ stats.cost_disclaimer }}</div>
+  <div class="mt-1 small text-muted">{{ stats.admin_only_note }}{% if perms.products.can_edit_cost_assumptions %} · <a href="{% url 'admin_cost_assumptions' %}">แก้ไขชื่อวัตถุดิบ/ราคาและค่าสมมติ</a>{% endif %}</div>
+</div>
+
+<!-- ─── Status Badges ─── -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4 col-6">
+    <div class="card-custom-static text-center p-3">
+      <span class="status-badge" style="background:#FEF3C7;color:#D97706;">{{ stats.pending }}</span>
+      <small class="d-block text-muted mt-1">รอชำระ</small>
+    </div>
+  </div>
+  <div class="col-md-4 col-6">
+    <div class="card-custom-static text-center p-3">
+      <span class="status-badge" style="background:#DBEAFE;color:#2563EB;">{{ stats.paid }}</span>
+      <small class="d-block text-muted mt-1">ชำระแล้ว</small>
+    </div>
+  </div>
+  <div class="col-md-4 col-6">
+    <div class="card-custom-static text-center p-3">
+      <span class="status-badge" style="background:#E0E7FF;color:#4F46E5;">{{ stats.shipping }}</span>
+      <small class="d-block text-muted mt-1">กำลังจัดส่ง</small>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Date Range Picker ─── -->
+<div class="card-custom-static p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-auto" style="min-width:260px;">
+      <label class="form-label small text-muted mb-1 fw-semibold"><i class="bi bi-calendar me-1"></i>เลือกช่วงวันที่</label>
+      <input type="text" id="dateRangePicker" class="form-control-custom" placeholder="เลือกวันเริ่มต้น → วันสิ้นสุด" readonly>
+    </div>
+    <div class="col-auto">
+      <label class="form-label small text-muted mb-1">&nbsp;</label>
+      <button class="btn btn-primary-custom btn-sm px-4 btn-ripple" onclick="fetchCustomRange()"><i class="bi bi-search me-1"></i>ดูช่วงนี้</button>
+    </div>
+    <div class="col-auto">
+      <label class="form-label small text-muted mb-1">&nbsp;</label>
+      <button class="btn btn-ghost btn-sm px-3" onclick="resetRange()"><i class="bi bi-arrow-counterclockwise me-1"></i>7 วันล่าสุด</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Charts (combined) ─── -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card-custom-static p-4" id="chartCard">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <h6 class="fw-bold mb-0" id="chartTitle"><i class="bi bi-graph-up me-2" style="color:var(--primary)"></i>ออเดอร์</h6>
+          <div class="btn-group btn-group-sm" role="group" id="chartTabs">
+            <button class="btn btn-outline-danger rounded-start-3 chart-tab active" data-chart="orders" onclick="switchChart('orders')">ออเดอร์</button>
+            <button class="btn btn-outline-danger rounded-end-3 chart-tab" data-chart="revenue" onclick="switchChart('revenue')">รายได้</button>
+          </div>
+        </div>
+        <div class="btn-group btn-group-sm" role="group" id="periodBtns">
+          <button class="btn btn-outline-secondary rounded-start-3 period-btn" data-period="daily" onclick="switchPeriod('daily')">7 วัน</button>
+          <button class="btn btn-outline-secondary period-btn" data-period="monthly" onclick="switchPeriod('monthly')">12 เดือน</button>
+          <button class="btn btn-outline-secondary rounded-end-3 period-btn" data-period="yearly" onclick="switchPeriod('yearly')">ปี</button>
+        </div>
+      </div>
+      <div style="position:relative;height:280px;">
+        <canvas id="ordersChart"></canvas>
+        <canvas id="revenueChart" style="display:none;"></canvas>
+      </div>
+      <div id="revenueTableWrap" style="display:none;margin-top:1rem;">
+        <div class="table-responsive" style="max-height:240px;overflow-y:auto;">
+          <table class="table table-custom table-sm mb-0" id="revenueTable">
+            <thead>
+              <tr>
+                <th>วันที่</th>
+                <th class="text-end">ออเดอร์</th>
+                <th class="text-end">รายได้ (บาท)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-custom-static p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart me-2" style="color:var(--primary)"></i>สถานะออเดอร์</h6>
+      <div style="position:relative;height:240px;">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Production Summary ─── -->
+<div class="card-custom-static p-4 mb-4" id="productionCard">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-cpu me-2" style="color:var(--primary)"></i>🏭 สรุปการผลิตแป้ง</h6>
+    <small class="text-muted" id="productionDateLabel">กำลังโหลด...</small>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-custom mb-2" id="productionTable">
+      <thead>
+        <tr>
+          <th style="width:30%;">สินค้า</th>
+          <th style="width:15%;">รวม (ชิ้น)</th>
+          <th>ลูกค้า</th>
+        </tr>
+      </thead>
+      <tbody id="productionTableBody">
+        <tr><td colspan="3" class="text-center text-muted py-3">กำลังโหลด...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+    <span class="fw-bold">รวมทั้งหมด</span>
+    <span class="fw-bold fs-5" style="color:var(--primary);" id="productionGrandTotal">0 ชิ้น</span>
+  </div>
+</div>
+
+<!-- ─── Recent Orders ─── -->
+<div class="card-custom-static p-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-clock me-2" style="color:var(--primary)"></i>ออเดอร์ล่าสุด</h6>
+  <div class="table-responsive">
+    <table class="table table-custom mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>ลูกค้า</th>
+          <th>ยอด</th>
+          <th>สถานะ</th>
+          <th>เวลา</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in recent_orders %}
+        <tr>
+          <td class="fw-bold">PX{{ o.id }}</td>
+          <td>{{ o.customer_name }}</td>
+          <td class="fw-semibold">{{ o.total_price }} บ.</td>
+          <td><span class="status-badge
+            {% if o.status == 'pending' %}" style="background:#FEF3C7;color:#D97706;
+            {% elif o.status == 'paid' %}" style="background:#DBEAFE;color:#2563EB;
+            {% elif o.status == 'shipping' %}" style="background:#E0E7FF;color:#4F46E5;
+            {% elif o.status == 'completed' %}" style="background:#DCFCE7;color:#16A34A;
+            {% elif o.status == 'cancelled' %}" style="background:#FEE2E2;color:#EF4444;
+            {% endif %}">{{ o.get_status_display }}</span></td>
+          <td><small class="text-muted">{{ o.created_at|timesince }} ที่แล้ว</small></td>
+          <td><a href="{% url 'admin_order_detail' o.pk %}" class="btn btn-outline-custom btn-sm py-0 px-3">ดู</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">ยังไม่มีออเดอร์</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+{{ chart_data|json_script:"chart-data" }}
+<script>
+var CD = JSON.parse(document.getElementById('chart-data').textContent);
+let ordersChart, revenueChart, statusChart;
+
+function toDateStr(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return d; }
+
+let rangePicker = flatpickr('#dateRangePicker', {
+  mode: 'range',
+  locale: 'th',
+  dateFormat: 'd/m/Y',
+  defaultDate: [daysAgo(6), new Date()],
+  conjunction: ' → ',
+  onChange: function(selectedDates) {
+    if (selectedDates.length === 2) fetchCustomRange();
+  }
+});
+
+var _currentChart = 'orders';
+var _revenueBuilt = false;
+
+function getRangeStart() { return rangePicker.selectedDates[0] || daysAgo(6); }
+function getRangeEnd()   { return rangePicker.selectedDates[1] || new Date(); }
+
+function buildOrdersFromData(d) {
+  if (!d || !d.labels || !d.labels.length) return;
+  if (ordersChart) ordersChart.destroy();
+  ordersChart = new Chart(document.getElementById('ordersChart'), {
+    type: 'bar',
+    data: {
+      labels: d.labels,
+      datasets: [{
+        label: 'ออเดอร์',
+        data: d.orders,
+        backgroundColor: 'rgba(229,57,53,0.7)',
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+}
+
+function buildRevenueFromData(d) {
+  if (!d || !d.labels || !d.labels.length) return;
+  if (revenueChart) revenueChart.destroy();
+  revenueChart = new Chart(document.getElementById('revenueChart'), {
+    type: 'line',
+    data: {
+      labels: d.labels,
+      datasets: [{
+        label: 'รายได้ (บาท)',
+        data: d.revenue,
+        borderColor: '#22C55E',
+        backgroundColor: 'rgba(34,197,94,0.1)',
+        fill: true, tension: 0.3, pointRadius: 4,
+        pointBackgroundColor: '#22C55E',
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+
+function buildStatusFromData(s) {
+  if (!s || !s.labels || !s.labels.length) return;
+  if (statusChart) statusChart.destroy();
+  statusChart = new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: s.labels,
+      datasets: [{ data: s.counts, backgroundColor: s.colors, borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } } },
+      cutout: '60%',
+    }
+  });
+}
+
+function buildRevenueTable(d) {
+  var tbody = document.querySelector('#revenueTable tbody');
+  if (!tbody || !d || !d.labels) return;
+  var h = '';
+  for (var i = 0; i < d.labels.length; i++) {
+    h += '<tr><td>' + d.labels[i] + '</td><td class="text-end">' + d.orders[i] + '</td><td class="text-end fw-semibold" style="color:var(--success);">' + Number(d.revenue[i]).toFixed(2) + '</td></tr>';
+  }
+  tbody.innerHTML = h;
+}
+
+function switchChart(type) {
+  _currentChart = type;
+  document.querySelectorAll('.chart-tab').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelector('.chart-tab[data-chart="' + type + '"]')?.classList.add('active');
+  var title = document.getElementById('chartTitle');
+  var wrap = document.getElementById('revenueTableWrap');
+  if (type === 'orders') {
+    title.innerHTML = '<i class="bi bi-graph-up me-2" style="color:var(--primary)"></i>ออเดอร์';
+    document.getElementById('ordersChart').style.display = 'block';
+    document.getElementById('revenueChart').style.display = 'none';
+    if (wrap) wrap.style.display = 'none';
+  } else {
+    title.innerHTML = '<i class="bi bi-currency-dollar me-2" style="color:var(--success)"></i>รายได้';
+    document.getElementById('ordersChart').style.display = 'none';
+    document.getElementById('revenueChart').style.display = 'block';
+    if (wrap) wrap.style.display = 'block';
+    if (!_revenueBuilt) {
+      _revenueBuilt = true;
+      var d = CD[document.querySelector('.period-btn.active')?.dataset.period || 'daily'];
+      if (d) { buildRevenueFromData(d); buildRevenueTable(d); }
+      return;
+    }
+  }
+  var period = document.querySelector('.period-btn.active')?.dataset.period || 'daily';
+  var d = CD[period];
+  if (d) {
+    if (type === 'orders') buildOrdersFromData(d);
+    else { buildRevenueFromData(d); buildRevenueTable(d); }
+  }
+}
+
+function switchPeriod(period) {
+  document.querySelectorAll('.period-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelector('.period-btn[data-period="' + period + '"]')?.classList.add('active');
+  var d = CD[period];
+  if (d) {
+    if (_currentChart === 'orders') buildOrdersFromData(d);
+    else { buildRevenueFromData(d); buildRevenueTable(d); }
+  }
+  var start = toDateStr(getRangeStart());
+  var end = toDateStr(getRangeEnd());
+  fetch('/admin-dashboard/chart-data/?start=' + start + '&end=' + end)
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.error) return;
+      buildStatusFromData(d.status);
+    });
+  fetchProductionSummary(start, end);
+}
+
+function fetchCustomRange() {
+  const start = toDateStr(getRangeStart());
+  const end = toDateStr(getRangeEnd());
+  fetch('/admin-dashboard/chart-data/?start=' + start + '&end=' + end)
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.error) return;
+      buildOrdersFromData(d);
+      if (_currentChart === 'revenue') {
+        if (!_revenueBuilt) _revenueBuilt = true;
+        buildRevenueFromData(d);
+        buildRevenueTable(d);
+      }
+      buildStatusFromData(d.status);
+    });
+  fetchProductionSummary(start, end);
+}
+
+function fetchProductionSummary(start, end) {
+  var label = document.getElementById('productionDateLabel');
+  var tbody = document.getElementById('productionTableBody');
+  var totalEl = document.getElementById('productionGrandTotal');
+  label.textContent = start + ' → ' + end;
+  tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">กำลังโหลด...</td></tr>';
+
+  fetch('/admin-dashboard/production-summary/?start=' + start + '&end=' + end)
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.error) { tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">' + d.error + '</td></tr>'; return; }
+      if (!d.products.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">ไม่มีออเดอร์แป้งในช่วงนี้</td></tr>';
+        totalEl.textContent = '0 ชิ้น';
+        return;
+      }
+      var h = '';
+      d.products.forEach(function(p) {
+        var customers = p.customers.map(function(c) { return c.name + '(' + c.qty + ')'; }).join(', ');
+        h += '<tr><td class="fw-semibold">' + p.name + '</td><td class="fw-bold" style="color:var(--primary);">' + p.total_qty + '</td><td><small>' + customers + '</small></td></tr>';
+      });
+      tbody.innerHTML = h;
+      totalEl.textContent = d.grand_total + ' ชิ้น';
+    })
+    .catch(function() {
+      tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">เกิดข้อผิดพลาด</td></tr>';
+    });
+}
+
+function resetRange() {
+  rangePicker.setDate([daysAgo(6), new Date()]);
+  fetchCustomRange();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  buildOrdersFromData(CD.daily);
+  buildStatusFromData(CD.status);
+  _currentChart = 'orders';
+  document.querySelector('.chart-tab[data-chart="orders"]')?.classList.add('active');
+  document.querySelector('.period-btn[data-period="daily"]')?.classList.add('active');
+  document.getElementById('revenueChart').style.display = 'none';
+  document.getElementById('revenueTableWrap').style.display = 'none';
+
+  var start = toDateStr(getRangeStart());
+  var end = toDateStr(getRangeEnd());
+  fetchProductionSummary(start, end);
+});
+</script>
+{% endblock %}

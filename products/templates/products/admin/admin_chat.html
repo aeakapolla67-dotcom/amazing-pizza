@@ -1,0 +1,251 @@
+{% extends "products/admin/base_admin.html" %}
+
+{% block admin_content %}
+<div class="admin-chat-page">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <span style="font-size:2rem;">🤖</span>
+    <div>
+      <h4 class="mb-0 fw-bold">ผู้ช่วยแอดมิน
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-2 ms-2" onclick="clearFullChat()" title="ล้างประวัติ" style="font-size:.75rem;"><i class="bi bi-trash3"></i> ล้าง</button>
+      </h4>
+      <small class="text-muted">ถามข้อมูลร้าน ดูสถิติ เช็คออเดอร์ และจัดการผ่าน AI</small>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="row g-2 mb-3" id="adminStatsRow">
+    <div class="col-6 col-md-3">
+      <div class="card-custom-static p-2 text-center border-0 shadow-sm">
+        <div class="small text-muted">ยอดขายวันนี้</div>
+        <div class="fw-bold fs-5" style="color:var(--primary);">{{ stats.today_revenue|floatformat:0 }} บ.</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="card-custom-static p-2 text-center border-0 shadow-sm">
+        <div class="small text-muted">ออเดอร์วันนี้</div>
+        <div class="fw-bold fs-5">{{ stats.today_orders }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="card-custom-static p-2 text-center border-0 shadow-sm">
+        <div class="small text-muted">รอชำระ</div>
+        <div class="fw-bold fs-5 {% if stats.pending_orders > 0 %}text-warning{% endif %}">{{ stats.pending_orders }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="card-custom-static p-2 text-center border-0 shadow-sm">
+        <div class="small text-muted">สินค้า</div>
+        <div class="fw-bold fs-5">{{ stats.total_products }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="d-flex flex-wrap gap-2 mb-3" id="adminQuickActions">
+    <button class="btn btn-sm btn-outline-danger rounded-pill px-3 quick-action" data-query="ยอดขายวันนี้">📊 ยอดขายวันนี้</button>
+    <button class="btn btn-sm btn-outline-danger rounded-pill px-3 quick-action" data-query="ออเดอร์รอชำระ">📦 ออเดอร์รอชำระ</button>
+    <button class="btn btn-sm btn-outline-danger rounded-pill px-3 quick-action" data-query="สินค้าขายดี">🏆 สินค้าขายดี</button>
+    <button class="btn btn-sm btn-outline-danger rounded-pill px-3 quick-action" data-query="สรุปยอดขายเดือนนี้">📆 สรุปเดือนนี้</button>
+    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 quick-action" data-query="รีวิว">💬 รีวิวล่าสุด</button>
+  </div>
+
+  <!-- Chat Area -->
+  <div class="card-custom-static p-0 overflow-hidden" style="height:420px;display:flex;flex-direction:column;">
+    <div class="flex-grow-1 overflow-auto p-3 d-flex flex-column" id="adminFullChatMessages" style="background:#f8f9fa;">
+      <div class="message bot">
+        <div class="msg-content">สวัสดีครับ Admin 👋 มีอะไรให้ช่วยมั้ยครับ?<br><br>
+        📊 พิมพ์ "ยอดขายวันนี้" เพื่อดูสถิติ<br>
+        📦 พิมพ์ "ออเดอร์ #เลขที่" เพื่อเช็คสถานะ<br>
+        🏆 พิมพ์ "สินค้าขายดี" เพื่อดู Top 5<br><br>
+        หรือกดปุ่มด้านบนก็ได้เลยครับ!</div>
+      </div>
+    </div>
+    <div class="d-flex border-top p-2 gap-2" style="background:#fff;">
+      <input type="text" id="adminFullChatInput" class="form-control rounded-pill" placeholder="พิมพ์คำถาม..." style="border:1px solid #e5e7eb;" onkeydown="if(event.key==='Enter') sendFullAdminChat()">
+      <button class="btn btn-primary-custom rounded-pill px-3" onclick="sendFullAdminChat()"><i class="bi bi-send-fill"></i></button>
+    </div>
+  </div>
+</div>
+
+<style>
+.admin-chat-page .message { display:flex; max-width:85%; margin-bottom:.5rem; }
+.admin-chat-page .message.bot { align-self:flex-start; }
+.admin-chat-page .message.user { align-self:flex-end; }
+.admin-chat-page .msg-content { padding:.65rem 1rem; border-radius:16px; font-size:.9rem; line-height:1.5; }
+.admin-chat-page .bot .msg-content { background:#fff; border:1px solid #e5e7eb; border-bottom-left-radius:4px; color:#1f2937; }
+.admin-chat-page .user .msg-content { background:var(--primary,#E53935); color:#fff; border-bottom-right-radius:4px; }
+.admin-chat-page .typing-dots { display:inline-flex; gap:3px; padding:10px 14px; }
+.admin-chat-page .typing-dots span { width:7px; height:7px; background:#9ca3af; border-radius:50%; animation:fullTypingDot 1.4s infinite; }
+.admin-chat-page .typing-dots span:nth-child(2) { animation-delay:.2s; }
+.admin-chat-page .typing-dots span:nth-child(3) { animation-delay:.4s; }
+@keyframes fullTypingDot { 0%,60%,100% { opacity:.3; transform:scale(.8); } 30% { opacity:1; transform:scale(1.2); } }
+.quick-action { transition:all .15s; }
+.quick-action:hover { transform:translateY(-1px); box-shadow:0 2px 8px rgba(229,57,53,.2); }
+</style>
+
+<script>
+var adminFullHistory = [];
+try { var _fullSaved = sessionStorage.getItem('adminFullChatHistory'); if (_fullSaved) adminFullHistory = JSON.parse(_fullSaved); } catch(e) {}
+
+function saveFullChatHistory() {
+  sessionStorage.setItem('adminFullChatHistory', JSON.stringify(adminFullHistory));
+}
+
+function loadFullChatHistory() {
+  var m = document.getElementById('adminFullChatMessages');
+  if (!m || !adminFullHistory.length) return;
+  while (m.children.length > 1) m.removeChild(m.lastChild);
+  for (var i = 0; i < adminFullHistory.length; i++) {
+    var msg = adminFullHistory[i];
+    var div = document.createElement('div');
+    div.className = 'message ' + (msg.role === 'model' ? 'bot' : 'user');
+    div.innerHTML = '<div class="msg-content">' + msg.text + '</div>';
+    m.appendChild(div);
+  }
+  m.scrollTop = m.scrollHeight;
+}
+
+function clearFullChat() {
+  if (!confirm('ล้างประวัติการสนทนาทั้งหมด?')) return;
+  adminFullHistory = [];
+  sessionStorage.removeItem('adminFullChatHistory');
+  var m = document.getElementById('adminFullChatMessages');
+  if (m) {
+    while (m.children.length > 1) m.removeChild(m.lastChild);
+  }
+}
+
+function addFullMsg(text, role) {
+  var m = document.getElementById('adminFullChatMessages');
+  var div = document.createElement('div');
+  div.className = 'message ' + role;
+  div.innerHTML = '<div class="msg-content">' + text + '</div>';
+  m.appendChild(div);
+  m.scrollTop = m.scrollHeight;
+  adminFullHistory.push({role: role === 'bot' ? 'model' : 'user', text: text});
+  saveFullChatHistory();
+}
+
+function createFullBotBubble() {
+  var m = document.getElementById('adminFullChatMessages');
+  var div = document.createElement('div');
+  div.className = 'message bot';
+  div.innerHTML = '<div class="msg-content"></div>';
+  m.appendChild(div);
+  m.scrollTop = m.scrollHeight;
+  return div;
+}
+
+function setFullBotBubbleText(div, text) {
+  var content = div.querySelector('.msg-content');
+  if (content) content.innerHTML = text;
+  var m = document.getElementById('adminFullChatMessages');
+  if (m) m.scrollTop = m.scrollHeight;
+}
+
+function finalizeFullBotBubble(text) {
+  adminFullHistory.push({role: 'model', text: text});
+  saveFullChatHistory();
+}
+
+function showFullTyping() {
+  var m = document.getElementById('adminFullChatMessages');
+  var div = document.createElement('div');
+  div.className = 'message bot';
+  div.id = 'adminFullTyping';
+  div.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  m.appendChild(div);
+  m.scrollTop = m.scrollHeight;
+}
+
+function hideFullTyping() {
+  var el = document.getElementById('adminFullTyping');
+  if (el) el.remove();
+}
+
+function sendFullAdminChat() {
+  var input = document.getElementById('adminFullChatInput');
+  var msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  input.focus();
+  addFullMsg(msg, 'user');
+  showFullTyping();
+
+  var botDiv = null;
+  var fullText = '';
+
+  function showChunk(text) {
+    if (!botDiv) {
+      hideFullTyping();
+      botDiv = createFullBotBubble();
+    }
+    fullText += text;
+    setFullBotBubbleText(botDiv, fullText);
+  }
+
+  function handleEvent(rawFrame) {
+    var line = rawFrame.trim();
+    if (line.indexOf('data:') !== 0) return;
+    var jsonStr = line.slice(5).trim();
+    if (!jsonStr) return;
+    var evt;
+    try { evt = JSON.parse(jsonStr); } catch (e) { return; }
+    if (evt.type === 'chunk' && evt.text) showChunk(evt.text);
+  }
+
+  fetch('{% url "admin_chat_api" %}', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({ message: msg, history: adminFullHistory.slice(0, -1) })
+  })
+  .then(function(r) {
+    if (!r.ok) { var err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+    if (!r.body || !window.TextDecoder) {
+      return r.text().then(function(text) { text.split('\n\n').forEach(handleEvent); });
+    }
+    var reader = r.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = '';
+    function pump() {
+      return reader.read().then(function(res) {
+        if (res.done) {
+          if (buffer.trim()) handleEvent(buffer);
+          return;
+        }
+        buffer += decoder.decode(res.value, {stream: true});
+        var parts = buffer.split('\n\n');
+        buffer = parts.pop();
+        parts.forEach(handleEvent);
+        return pump();
+      });
+    }
+    return pump();
+  })
+  .then(function() {
+    hideFullTyping();
+    if (botDiv) finalizeFullBotBubble(fullText);
+    else addFullMsg('ขอโทษครับ เกิดข้อผิดพลาด', 'bot');
+    document.getElementById('adminFullChatInput').focus();
+  })
+  .catch(function(e) {
+    hideFullTyping();
+    addFullMsg('⚠️ ระบบขัดข้อง (' + e.message + ')', 'bot');
+    document.getElementById('adminFullChatInput').focus();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', loadFullChatHistory);
+
+// Quick action buttons
+document.querySelectorAll('.quick-action').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.getElementById('adminFullChatInput').value = this.dataset.query;
+    sendFullAdminChat();
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,877 @@
+{
+  "board": {
+    "name": "Amazing Pizza — Senior Project (Agile Board)",
+    "desc": "1145 102 Software Engineering · Senior Project\n\nโครงการ: Amazing Pizza — ระบบสั่งซื้อแป้งพิซซ่าสำเร็จรูปออนไลน์ (Django 5.2 + PostgreSQL + Gemini AI)\nผู้พัฒนา: นายเอกพล แรกเรียง (67114540666)\n\nโครงสร้างบอร์ด: Product Backlog → Sprint 0–4 → In Progress → QA/Review → Done\nMVP: 14 User Stories (Must) = 87 Story Points / ทั้งหมด 21 US = 132 SP\nSprint ละ 4 สัปดาห์ · Velocity ประมาณ 33 SP/Sprint · WIP: In Progress ≤ 1, QA ≤ 3\n\nDefinition of Ready / Done และรายละเอียดทั้งหมดอยู่ที่ docs/Lab4_Agile_Execution_Sprint0.md"
+  },
+  "lists": [
+    {
+      "name": "00 · Product Backlog",
+      "pos": 1
+    },
+    {
+      "name": "01 · Sprint 0 — Setup",
+      "pos": 2
+    },
+    {
+      "name": "02 · Sprint 1 — Foundation",
+      "pos": 3
+    },
+    {
+      "name": "03 · Sprint 2 — Commerce Core",
+      "pos": 4
+    },
+    {
+      "name": "04 · Sprint 3 — Payment & Operations",
+      "pos": 5
+    },
+    {
+      "name": "05 · Sprint 4 — AI & Insight",
+      "pos": 6
+    },
+    {
+      "name": "06 · In Progress (WIP ≤ 1)",
+      "pos": 7
+    },
+    {
+      "name": "07 · QA / Review (WIP ≤ 3)",
+      "pos": 8
+    },
+    {
+      "name": "08 · Done",
+      "pos": 9
+    }
+  ],
+  "labels": [
+    {
+      "name": "Sprint 0",
+      "color": "sky"
+    },
+    {
+      "name": "Sprint 1",
+      "color": "blue"
+    },
+    {
+      "name": "Sprint 2",
+      "color": "green"
+    },
+    {
+      "name": "Sprint 3",
+      "color": "orange"
+    },
+    {
+      "name": "Sprint 4",
+      "color": "purple"
+    },
+    {
+      "name": "Must",
+      "color": "red"
+    },
+    {
+      "name": "Should",
+      "color": "yellow"
+    },
+    {
+      "name": "Could",
+      "color": "sky"
+    },
+    {
+      "name": "Story",
+      "color": "lime"
+    },
+    {
+      "name": "Task",
+      "color": "black"
+    },
+    {
+      "name": "Info",
+      "color": "pink"
+    },
+    {
+      "name": "MVP",
+      "color": "green"
+    }
+  ],
+  "cards": [
+    {
+      "list": "00 · Product Backlog",
+      "name": "[INFO] Product Backlog — 21 User Stories / 132 SP",
+      "desc": "**ลำดับความสำคัญ (MoSCoW + Business Value + Dependency)**\n\n1. US-01 สมัครสมาชิก + ยืนยันอีเมล 6 หลัก — 5 SP · Must · S1 · MVP\n2. US-02 Login username/email หรือ Google — 5 SP · Must · S1 · MVP\n3. US-04 จัดการที่อยู่ + ค่าเริ่มต้น — 3 SP · Must · S1 · MVP\n4. US-05 ค้นหา/กรองสินค้าภาษาไทย — 5 SP · Must · S1 · MVP\n5. US-06 หน้ารายละเอียดสินค้า + รีวิว — 3 SP · Must · S1 · MVP\n6. US-07 ตะกร้า AJAX + ตัวเลือกกล่อง + ยอดสด — 8 SP · Must · S2 · MVP\n7. US-08 คูปอง + preview ส่วนลด — 5 SP · Must · S2 · MVP\n8. US-09 Checkout + ค่าส่งตามจำนวนถาด — 8 SP · Must · S2 · MVP\n9. US-10 Pickup หลัง 15:00 + วันผลิต — 3 SP · Must · S2 · MVP\n10. US-12 รายการออเดอร์ + สถานะ + ลิงก์พัสดุ — 5 SP · Must · S2 · MVP\n11. US-11 PromptPay QR + สลิป + OCR — 13 SP · Must · S3 · MVP (เสี่ยงสูง)\n12. US-16 จัดการออเดอร์/สถานะ/เลขพัสดุ + CSV — 8 SP · Must · S3 · MVP\n13. US-18 CRUD สินค้า/หมวด/วัตถุดิบ/ผู้ใช้ — 8 SP · Must · S3 · MVP\n14. US-21 Security: rate limit, IDOR, slip retention — 8 SP · Must · ทุก Sprint · MVP\n15. US-03 รีเซ็ต/เปลี่ยนรหัสผ่านด้วยรหัสอีเมล — 5 SP · Should · S2\n16. US-14 แจ้งเตือน LINE + Email ทุกสถานะ — 5 SP · Should · S3\n17. US-13 ยกเลิกออเดอร์ + ใบเสร็จ — 3 SP · Should · S3\n18. US-15 รีวิว 1 ครั้ง/สินค้า + แก้ไขได้ — 3 SP · Should · S3\n19. US-17 Dashboard + พยากรณ์ + สรุปการผลิต — 8 SP · Should · S4\n20. US-19 แชท AI ลูกค้า (ออเดอร์/ตะกร้า/คู่มือ) — 13 SP · Should · S4\n21. US-20 แชท AI แอดมิน (ยอดขาย/ค้นหา/รีวิว) — 8 SP · Could · S4\n\n**สรุป:** Must 87 SP · Should 37 SP · Could 8 SP · รวม 132 SP",
+      "labels": [
+        "Info",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Backlog Hygiene",
+        "items": [
+          "ทุก story ผ่าน INVEST และมี Acceptance Criteria",
+          "ทุก story มี Story Points (Fibonacci) และ Priority (MoSCoW)",
+          "ทุก story มี dependency ระบุชัดเจน",
+          "MVP scope ถูกล็อกและอนุมัติก่อนเริ่ม Sprint 1",
+          "รายการที่ไม่อยู่ใน MVP ถูกเก็บไว้ทำหลัง MVP โดยไม่ตัดทิ้ง"
+        ]
+      }
+    },
+    {
+      "list": "00 · Product Backlog",
+      "name": "[INFO] MVP Scope — 14 Must Stories / 87 SP",
+      "desc": "**MVP = เส้นทางซื้อขายครบวงจร (Browse → Cart → Checkout → Pay → Track → Admin)**\n\n**อยู่ใน MVP (14 US / 87 SP)**\nUS-01, US-02, US-04, US-05, US-06, US-07, US-08, US-09, US-10, US-11, US-12, US-16, US-18, US-21\n\n**ไม่อยู่ใน MVP (7 US / 45 SP) — Phase 2**\nUS-03, US-13, US-14, US-15, US-17, US-19, US-20\n\n**เหตุผลที่ตัดออก**\n- US-03: มี forgot-password ผ่านอีเมลแล้ว แต่ไม่บล็อกการขาย\n- US-13/15: Nice-to-have ด้านบริการหลังการขาย\n- US-14: LINE/Email เป็นตัวเพิ่ม retention ไม่ใช่แกนธุรกรรม\n- US-17: Dashboard/พยากรณ์ ต้องมีข้อมูลออเดอร์พอสมควรก่อนจึงมีคุณค่า\n- US-19/20: AI เป็นจุดต่าง แต่ระบบขายยังทำงานได้โดยไม่ต้องมี AI\n\n**เกณฑ์ผ่าน MVP (Release Criteria)**\n- Must ทั้ง 14 ข้อผ่าน Acceptance Criteria\n- Demo golden path 8 ฉากจบได้ใน 10 นาที\n- Test suite เขียว + `manage.py check` ไม่มี error\n- ไม่มีบั๊ก Critical/High ค้าง\n- ตรวจ IDOR, rate limit, สลิปซ้ำ ผ่าน",
+      "labels": [
+        "Info",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "MVP Gate",
+        "items": [
+          "Product Owner (อาจารย์ที่ปรึกษา) อนุมัติขอบเขต MVP",
+          "Golden path 8 ฉากถูก demo ได้จริงบนเครื่องที่จะใช้สอบ",
+          "ข้อมูลตัวอย่าง (สินค้า/หมวด/ออเดอร์/คูปอง) พร้อม",
+          "Fallback: screenshots + วิดีโอสำรอง ถ้าเน็ตหรือ API ล่ม",
+          "เกณฑ์ตัดสิน MVP ถูกบันทึกใน Sprint Review"
+        ]
+      }
+    },
+    {
+      "list": "00 · Product Backlog",
+      "name": "[INFO] Definition of Ready / Definition of Done",
+      "desc": "**Definition of Ready (DoR) — การ์ดต้องมีก่อนเข้า Sprint**\n- มี User Story + Acceptance Criteria ชัดเจน\n- มี Story Points และ priority\n- ระบุ dependency และข้อมูลที่ต้องใช้\n- ประเมินงานทดสอบได้\n- ข้อใดต้องตัดสินใจเชิงธุรกิจ ได้รับคำตอบก่อนเริ่ม\n\n**Definition of Done (DoD) — การ์ดต้องผ่านก่อนเข้าคอลัมน์ Done**\n- Code review โดยตนเอง/เพื่อนอย่างน้อย 1 รอบ (checklist ใน PR/commit note)\n- Automated tests ผ่านทั้งหมด (`manage.py test accounts products`)\n- `manage.py check` ไม่มี error\n- ตรงตาม Acceptance Criteria ทุกข้อ\n- ทดสอบบน staging/demo environment และ responsive 360/768/1280 px\n- ไม่มี secret หลุดในโค้ด (`.env` ถูก ignore)\n- อัปเดตเอกสาร/README ที่เกี่ยวข้อง\n- Product Owner ตรวจรับใน Sprint Review",
+      "labels": [
+        "Info"
+      ],
+      "checklist": {
+        "name": "Quality Gate",
+        "items": [
+          "รัน `python manage.py check` ผ่าน",
+          "รัน `python manage.py test accounts products` ผ่าน 100%",
+          "Smoke test หน้าหลัก/สินค้า/ตะกร้า/checkout/ออเดอร์/admin",
+          "ตรวจสิทธิ์ (IDOR) และ rate limit ของ endpoint ที่แก้",
+          "อัปเดตเอกสารและบันทึกผลทดสอบ"
+        ]
+      }
+    },
+    {
+      "list": "01 · Sprint 0 — Setup",
+      "name": "[S0-01] สร้างบอร์ด Trello + โครงสร้างคอลัมน์ + WIP + Labels",
+      "desc": "**เป้าหมาย:** มีบอร์ดเดียวที่ทีมใช้ติดตามงานตั้งแต่ Sprint 0 ถึง Sprint 4\n\n- 9 คอลัมน์: Product Backlog, Sprint 0–4, In Progress, QA/Review, Done\n- WIP limit: In Progress ≤ 1 (งานเดี่ยว), QA ≤ 3\n- Labels: Sprint 0–4, Must/Should/Could, Story/Task/Info, MVP\n- การ์ดทุกใบมี description + checklist + story points\n\n**ผลลัพธ์:** URL บอร์ดส่งอาจารย์",
+      "labels": [
+        "Sprint 0",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Tool Setup Checklist",
+        "items": [
+          "สร้างบอร์ดและตั้งชื่อ Amazing Pizza — Senior Project",
+          "สร้าง 9 คอลัมน์ตามลำดับ",
+          "ติด WIP limit ที่ In Progress และ QA/Review",
+          "สร้าง labels 12 รายการ (Sprint/Priority/Type/MVP)",
+          "เพิ่มการ์ด Sprint 0–4 พร้อม checklist",
+          "ตั้ง permission เป็น private และเชิญอาจารย์/ผู้ตรวจ",
+          "คัดลอก URL ใส่เอกสาร Lab 4"
+        ]
+      }
+    },
+    {
+      "list": "01 · Sprint 0 — Setup",
+      "name": "[S0-02] ตั้งค่า Python 3.11 + venv + requirements + .env.example",
+      "desc": "**เป้าหมาย:** เครื่องพัฒนาและเครื่องสำรองรันโปรเจกต์ได้เหมือนกัน\n\n- Python 3.11 + `.venv`\n- `pip install -r requirements.txt`\n- `.env.example` ครบทุกตัวแปร (SECRET_KEY, DB, EMAIL, GEMINI, LINE)\n- `.gitignore` กัน `.env`, `media/`, `__pycache__`",
+      "labels": [
+        "Sprint 0",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Environment Checklist",
+        "items": [
+          "สร้าง venv และติดตั้ง dependencies",
+          "คัดลอก .env.example เป็น .env และใส่ค่าจริง",
+          "ตรวจว่า .env ไม่ถูก commit",
+          "รัน `python manage.py check` ผ่าน",
+          "บันทึกเวอร์ชัน Python/Django/PostgreSQL"
+        ]
+      }
+    },
+    {
+      "list": "01 · Sprint 0 — Setup",
+      "name": "[S0-03] ตั้งค่า PostgreSQL + migrate + seed ข้อมูลตัวอย่าง",
+      "desc": "**เป้าหมาย:** ฐานข้อมูลพร้อมสำหรับพัฒนาและเดโม\n\n- สร้าง DB `pizza_db`\n- `manage.py migrate` ครบทุก migration\n- seed หมวด/สินค้า/ผู้ใช้/ออเดอร์ตัวอย่าง\n- ตรวจว่า `makemigrations --check` ไม่มี migration ค้าง",
+      "labels": [
+        "Sprint 0",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Database Checklist",
+        "items": [
+          "สร้างฐานข้อมูลและ user สำหรับ dev",
+          "รัน migrate และตรวจ showmigrations ครบ",
+          "รัน seed_products / seed ข้อมูลตัวอย่าง",
+          "ตรวจ `makemigrations --check --dry-run`",
+          "สำรองฐานข้อมูลก่อนเริ่ม Sprint 1 (pg_dump)"
+        ]
+      }
+    },
+    {
+      "list": "01 · Sprint 0 — Setup",
+      "name": "[S0-04] ล็อกสถาปัตยกรรม + ER Diagram + API Contract",
+      "desc": "**เป้าหมาย:** ก่อนเขียนโค้ด ต้องรู้ว่าแต่ละชั้นคุยกันอย่างไร\n\n- อ้างอิง Lab 3: Layered Architecture, Component/Sequence Diagram, ER\n- กำหนด endpoint หลัก: search, cart, checkout, order, slip upload\n- กำหนดรูปแบบ response/error ให้เหมือนกันทุก endpoint",
+      "labels": [
+        "Sprint 0",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Architecture Checklist",
+        "items": [
+          "ทบทวน Layered Architecture ใน Lab 3",
+          "ยืนยัน ER: User, Address, Product, Order, OrderItem, Coupon, Review",
+          "ระบุ API contract ของ 5 endpoint หลัก",
+          "ระบุ external services: SMTP, Gemini, LINE, OCR",
+          "บันทึก decision log (ADR) 1 หน้า"
+        ]
+      }
+    },
+    {
+      "list": "01 · Sprint 0 — Setup",
+      "name": "[S0-05] กำหนด MVP + DoR/DoD + Acceptance Criteria",
+      "desc": "**เป้าหมาย:** ทุกคนเห็นตรงกันว่าอะไรคือ “เสร็จ”\n\n- MVP = 14 Must Stories / 87 SP\n- DoR/DoD ตามการ์ด INFO\n- Acceptance Criteria ของ US-09, US-11, US-19 ถูกตรึงก่อนเริ่ม\n- เกณฑ์ตัด scope เมื่อ velocity ต่ำกว่าแผน",
+      "labels": [
+        "Sprint 0",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Planning Checklist",
+        "items": [
+          "จัดลำดับ 21 User Stories ด้วย MoSCoW",
+          "ล็อก MVP 14 ข้อ และระบุสิ่งที่ตัดออก",
+          "เขียน DoR/DoD และแนบในบอร์ด",
+          "ตรวจ AC ของ US-09/US-11/US-19 กับอาจารย์",
+          "กำหนดกฎ: ถ้า velocity < 28 SP ให้ตัด Could ก่อน"
+        ]
+      }
+    },
+    {
+      "list": "01 · Sprint 0 — Setup",
+      "name": "[S0-06] วางแผนทดสอบ + UAT + Smoke Script",
+      "desc": "**เป้าหมาย:** มีวิธีพิสูจน์ว่าระบบพร้อมก่อนเดโม\n\n- Test cases แยกตาม User Story (Lab 2 / TEST_CASES_AND_UAT)\n- Smoke script ตรวจหน้าหลัก/สินค้า/ตะกร้า/checkout/admin\n- UAT กับเจ้าของร้าน/อาจารย์\n- เก็บหลักฐานผลทดสอบเป็น screenshot/log",
+      "labels": [
+        "Sprint 0",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Test Plan Checklist",
+        "items": [
+          "แมป Test Case กับ AC ของทุก Must Story",
+          "เตรียม smoke script และข้อมูลทดสอบ",
+          "กำหนดรอบ UAT 2 ครั้ง (ก่อน Sprint 3 และก่อนส่งงาน)",
+          "เตรียมแบบฟอร์มบันทึกผล UAT",
+          "กำหนดเกณฑ์หยุด release เมื่อพบบั๊ก Critical"
+        ]
+      }
+    },
+    {
+      "list": "01 · Sprint 0 — Setup",
+      "name": "[S0-07] วางแผนความเสี่ยง + Backup/Restore + Demo Plan",
+      "desc": "**เป้าหมาย:** ไม่ให้วันสอบพังเพราะเรื่องที่ป้องกันได้\n\n- Risk register: OCR, Gemini quota, LINE token, SMTP limit, เครื่องพัง, เน็ตหลุด\n- Backup: pg_dump + media + .env สำรอง\n- Demo plan: ลำดับฉาก, เวลา, fallback screenshots/video",
+      "labels": [
+        "Sprint 0",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Risk & Demo Checklist",
+        "items": [
+          "ระบุความเสี่ยง 8 ข้อพร้อมโอกาส/ผลกระทบ/มาตรการ",
+          "ซ้อม restore ฐานข้อมูลจาก backup 1 ครั้ง",
+          "เตรียม seed data สำหรับเดโม",
+          "ซ้อมเดโมจับเวลา 10 นาที",
+          "เตรียม screenshot/วิดีโอสำรอง",
+          "ตรวจว่าเครื่องสำรองรันโปรเจกต์ได้"
+        ]
+      }
+    },
+    {
+      "list": "01 · Sprint 0 — Setup",
+      "name": "[S0-08] ตั้ง Quality Gate + ตาราง Scrum Ceremonies",
+      "desc": "**เป้าหมาย:** มีจังหวะทำงานชัดเจนและมีประตูคุณภาพทุก Sprint\n\n- Quality gate: `check` + `test` + smoke + ตรวจ IDOR\n- ปฏิทิน: Planning (จันทร์ W1), Daily 15 นาที, Review (ศุกร์สุดท้าย), Retro หลัง Review\n- นัดอาจารย์เป็น Product Owner สำหรับ Sprint Review",
+      "labels": [
+        "Sprint 0",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Cadence Checklist",
+        "items": [
+          "กำหนดวัน/เวลาของ Planning, Daily, Review, Retro",
+          "สร้างเทมเพลตบันทึก Daily 3 คำถาม",
+          "สร้างเทมเพลต Sprint Review และ Retro",
+          "นัดอาจารย์สำหรับ Sprint Review ล่วงหน้า",
+          "ประกาศกฎ WIP limit กับตัวเอง"
+        ]
+      }
+    },
+    {
+      "list": "02 · Sprint 1 — Foundation",
+      "name": "[US-01] สมัครสมาชิก + ยืนยันอีเมล 6 หลัก (5 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้าใหม่ ฉันต้องการสมัครสมาชิกด้วยอีเมลและยืนยันด้วยรหัส 6 หลัก เพื่อให้บัญชีเป็นบัญชีจริงและกู้คืนรหัสผ่านได้\n\n**Acceptance Criteria**\n- สมัครสำเร็จ → ส่งรหัส 6 หลักทางอีเมลภายใน 30 วินาที\n- รหัสผิด/หมดอายุ แสดงข้อความชัดเจนและขอใหม่ได้\n- อีเมลซ้ำ/username ซ้ำ ถูกปฏิเสธ\n- มี rate limit กันการยิง OTP\n\n**Dependencies:** SMTP, CustomUser\n**Sprint:** S1 (W1–W4) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 1",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[DB] ออกแบบ CustomUser (email unique, phone) + migration",
+          "[UI] หน้า register + form validation ภาษาไทย",
+          "[API] view สมัคร + ส่ง OTP 6 หลักผ่าน SMTP",
+          "[SEC] OTP expiry 10 นาที + rate limit ต่อ IP/อีเมล",
+          "[SEC] บล็อก disposable email domain",
+          "[TEST] สมัครซ้ำ, OTP ผิด, OTP หมดอายุ, ขอรหัสใหม่",
+          "[QA] ทดสอบอีเมลจริง 1 ครั้ง และเก็บหลักฐาน"
+        ]
+      }
+    },
+    {
+      "list": "02 · Sprint 1 — Foundation",
+      "name": "[US-02] Login ด้วย username/email หรือ Google (5 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการเข้าสู่ระบบด้วย username หรืออีเมล หรือบัญชี Google เพื่อให้เข้าระบบได้เร็วโดยไม่ต้องจำ username\n\n**Acceptance Criteria**\n- login ด้วย username หรือ email ได้\n- Google OAuth สำเร็จและผูกบัญชีถูกต้อง\n- บัญชี inactive/login ผิด แสดงข้อความที่ไม่เปิดเผยข้อมูล\n- มี rate limit การลองรหัสผ่าน\n\n**Dependencies:** US-01, django-allauth\n**Sprint:** S1 (W1–W4) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 1",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] Authentication backend รองรับ username หรือ email",
+          "[UI] หน้า login + จดจำฉัน + redirect next ที่ปลอดภัย",
+          "[API] ตั้งค่า django-allauth + Google OAuth credentials",
+          "[SEC] rate limit 5 ครั้ง/นาที + ข้อความ error แบบกลาง ๆ",
+          "[TEST] login ถูก/ผิด, inactive, Google mock, open redirect",
+          "[QA] ทดสอบบนมือถือ 1 รอบ"
+        ]
+      }
+    },
+    {
+      "list": "02 · Sprint 1 — Foundation",
+      "name": "[US-04] จัดการที่อยู่จัดส่ง + ค่าเริ่มต้น (3 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการบันทึกที่อยู่จัดส่งหลายรายการและตั้งค่าเริ่มต้น เพื่อให้สั่งซื้อครั้งต่อไปเร็วและไม่ส่งผิดที่\n\n**Acceptance Criteria**\n- เพิ่ม/แก้ไข/ลบที่อยู่ได้\n- ตั้งค่าเริ่มต้นได้ครั้งละ 1 รายการต่อผู้ใช้\n- ผู้ใช้อื่นเข้าถึงที่อยู่ของเราไม่ได้ (IDOR)\n- จังหวัด/อำเภอ/รหัสไปรษณีย์ถูกต้อง\n\n**Dependencies:** US-01\n**Sprint:** S1 (W1–W4) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 1",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[DB] Address model + FK User + is_default",
+          "[UI] หน้าจัดการที่อยู่ + ฟอร์มเพิ่ม/แก้ไข",
+          "[BE] logic ตั้ง default แบบ atomic (1 คน 1 default)",
+          "[BE] ตรวจจังหวัด/อำเภอ/รหัสไปรษณีย์",
+          "[SEC] test IDOR: อ่าน/แก้ที่อยู่คนอื่นต้อง 404/403",
+          "[TEST] เพิ่ม/แก้/ลบ/สลับ default"
+        ]
+      }
+    },
+    {
+      "list": "02 · Sprint 1 — Foundation",
+      "name": "[US-05] ค้นหา/กรองสินค้าภาษาไทย (5 SP)",
+      "desc": "**User Story**\nในฐานะผู้เยี่ยมชม ฉันต้องการค้นหาและกรองสินค้าด้วยคำภาษาไทย พร้อมดูราคาและขนาด เพื่อให้ตัดสินใจได้ก่อนสมัครสมาชิก\n\n**Acceptance Criteria**\n- ค้นหาคำไทย (มี/ไม่มีช่องว่าง) เจอผลที่ถูกต้อง\n- กรองตามหมวด/ขนาด และเรียงราคาได้\n- ไม่พบผลลัพธ์แสดง empty state ชัดเจน\n- ใช้งานได้โดยไม่ต้อง login\n\n**Dependencies:** Product/Category\n**Sprint:** S1 (W1–W4) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 1",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] product_list view + query params (q, category, size, sort)",
+          "[BE] Thai search normalization (ช่องว่าง/คำพ้อง/ตัวการันต์)",
+          "[UI] search bar + filter chips + pagination",
+          "[UI] empty state + ข้อเสนอสินค้าใกล้เคียง",
+          "[TEST] คำไทย, ไม่พบผล, filter ผสม, pagination",
+          "[QA] ทดสอบความเร็วหน้าแรก < 2 วินาที"
+        ]
+      }
+    },
+    {
+      "list": "02 · Sprint 1 — Foundation",
+      "name": "[US-06] หน้ารายละเอียดสินค้า + รีวิว (3 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการดูรายละเอียดสินค้า (ขนาด ราคา ค่ากล่อง จำนวนขั้นต่ำ รีวิว) เพื่อให้เลือกขนาดและจำนวนได้ถูกต้อง\n\n**Acceptance Criteria**\n- แสดงราคา/ค่ากล่อง/ขั้นต่ำ/ขนาดครบ\n- รูปสินค้าแสดงถูกต้อง หรือ fallback เมื่อไม่มีรูป\n- แสดงคะแนนรีวิวและรายการรีวิว\n- สินค้าไม่มีอยู่จริง → 404\n\n**Dependencies:** US-05\n**Sprint:** S1 (W1–W4) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 1",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] product_detail view + related products",
+          "[UI] หน้าสินค้า + ตัวเลือกราคา/กล่อง/ขั้นต่ำ",
+          "[UI] review list + rating summary + fallback image",
+          "[SEC] ตรวจ slug/injection และ 404",
+          "[TEST] render, fallback image, 404, review แสดงถูก",
+          "[QA] ตรวจ responsive 360 px"
+        ]
+      }
+    },
+    {
+      "list": "02 · Sprint 1 — Foundation",
+      "name": "[S1-SEC] Security baseline slice (2 SP)",
+      "desc": "**Security เป็น cross-cutting requirement (US-21) — แบ่งทำทุก Sprint**\n\nSprint 1 เน้น: rate limit, security headers, IDOR ของบัญชี/ที่อยู่\n\n**Acceptance Criteria**\n- endpoint ที่แตะข้อมูลผู้ใช้มี rate limit\n- เปิด security headers ที่จำเป็น\n- test IDOR ของ address ผ่าน",
+      "labels": [
+        "Sprint 1",
+        "Must",
+        "Task",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Security Tasks",
+        "items": [
+          "เพิ่ม rate limit middleware สำหรับ login/OTP",
+          "ตั้งค่า security headers (X-Frame-Options, nosniff, referrer)",
+          "เขียน test IDOR address/account",
+          "ตรวจว่า error page ไม่หลุด stack trace เมื่อ DEBUG=False",
+          "บันทึกผลใน security checklist"
+        ]
+      }
+    },
+    {
+      "list": "03 · Sprint 2 — Commerce Core",
+      "name": "[US-07] ตะกร้า AJAX + ตัวเลือกกล่อง + ยอดสด (8 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการเพิ่ม/ลดจำนวนและเลือก “ใส่กล่อง” ในตะกร้าโดยไม่โหลดหน้าใหม่ พร้อมเห็นยอดรวมสด เพื่อให้รู้ยอดที่ต้องจ่ายทันที\n\n**Acceptance Criteria**\n- เพิ่ม/ลด/ลบสินค้าแล้วยอดอัปเดตทันที\n- เลือกใส่กล่องแล้วบวกค่ากล่องถูกต้อง\n- ตะกร้าว่างแสดง empty state\n- ราคาถูกคำนวณฝั่ง server เป็นหลัก\n\n**Dependencies:** US-06\n**Sprint:** S2 (W5–W8) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 2",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] session cart structure + helper คำนวณยอด",
+          "[API] add/update/remove JSON endpoints + CSRF",
+          "[UI] หน้าตะกร้า + ปุ่ม +/- + checkbox ใส่กล่อง",
+          "[UI] live total + shipping preview",
+          "[TEST] qty ติดลบ/เกิน, box เปิด-ปิด, ยอดรวม",
+          "[QA] ทดสอบ AJAX บนมือถือและเน็ตช้า"
+        ]
+      }
+    },
+    {
+      "list": "03 · Sprint 2 — Commerce Core",
+      "name": "[US-08] คูปอง + preview ส่วนลด (5 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการใส่คูปองและเห็นส่วนลดก่อนชำระเงิน เพื่อให้มั่นใจว่ายอดที่จ่ายตรงกับที่ระบบคำนวณ\n\n**Acceptance Criteria**\n- คูปองถูกต้อง → แสดงส่วนลดทันที\n- คูปองหมดอายุ/ไม่ถึงยอดขั้นต่ำ/หมดสิทธิ์ → ข้อความชัดเจน\n- ใช้ `calculate_discount()` จุดเดียวทั้งระบบ\n- คูปองใช้ซ้ำตามเงื่อนไขที่กำหนด\n\n**Dependencies:** US-07\n**Sprint:** S2 (W5–W8) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 2",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[DB] Coupon model (code, type, value, min, expiry, usage limit)",
+          "[BE] `Coupon.calculate_discount()` เป็น single source of truth",
+          "[API] apply/remove coupon + preview JSON",
+          "[UI] ช่องกรอกคูปอง + แสดงส่วนลด/ข้อผิดพลาด",
+          "[TEST] percent/fixed, ขั้นต่ำ, หมดอายุ, ใช้ซ้ำ",
+          "[QA] ตรวจยอดรวมตรงกับหน้าสรุปและใบเสร็จ"
+        ]
+      }
+    },
+    {
+      "list": "03 · Sprint 2 — Commerce Core",
+      "name": "[US-09] Checkout + ค่าส่งตามจำนวนถาด (8 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการสั่งซื้อโดยเลือกที่อยู่ วิธีชำระเงิน และเห็นค่าส่งตามจำนวนถาด เพื่อให้จ่ายเงินได้ถูกต้องในครั้งเดียว\n\n**Acceptance Criteria**\n- สร้าง Order สถานะ pending และไปหน้า success ภายใน 3 วินาที\n- total = Σ(ราคา×จำนวน + ค่ากล่อง) + shipping − discount\n- ค่าส่ง 1–10 = 75฿, 11–29 = 95฿, 30–49 = 120฿, ≥50 = 0฿\n- ฟอร์มไม่ครบ/ที่อยู่ผิด → error ภาษาไทยและคงค่าที่กรอก\n- กดซ้ำไม่สร้างออเดอร์ซ้ำ\n\n**Dependencies:** US-04, US-07, US-08\n**Sprint:** S2 (W5–W8) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 2",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[DB] Order/OrderItem + snapshot ที่อยู่/ราคา + migration",
+          "[BE] `shipping.py` ค่าส่งตามจำนวนถาด (single source)",
+          "[BE] คำนวณราคาใหม่ฝั่ง server ด้วย Decimal + transaction.atomic",
+          "[UI] หน้า checkout GET: ที่อยู่, สรุปตะกร้า, ค่าส่ง, คูปอง",
+          "[UI] หน้า checkout POST: validation + error states",
+          "[API] แยกวิธีชำระ: PromptPay QR / COD / Pickup",
+          "[BE] ล้างตะกร้า + หน้า success + กัน double submit",
+          "[TEST] total/AC-09.1–09.11, validation, IDOR, ซ้ำ",
+          "[QA] UAT golden path กับข้อมูลจริง"
+        ]
+      }
+    },
+    {
+      "list": "03 · Sprint 2 — Commerce Core",
+      "name": "[US-10] Pickup หลัง 15:00 + วันผลิต (3 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้าที่รับสินค้าเอง ฉันต้องการเลือกเวลารับหลัง 15:00 และเห็นวันผลิตตามเวลาที่สั่ง เพื่อให้ไปรับของได้ตรงเวลา\n\n**Acceptance Criteria**\n- เลือก pickup ได้เฉพาะเวลาหลัง 15:00\n- วันผลิตคำนวณตาม cutoff และแสดงชัดเจน\n- ออเดอร์เก็บ queue date ไว้ใช้จัดคิวผลิต\n- เลือกเวลาผิด → validation\n\n**Dependencies:** US-09\n**Sprint:** S2 (W5–W8) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 2",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] ฟังก์ชันคำนวณวันผลิต + cutoff",
+          "[DB] Order.queue_date + migration",
+          "[UI] time picker (≥15:00) + แสดงวันผลิต",
+          "[TEST] ก่อน/หลัง cutoff, เวลาต่ำกว่า 15:00, ข้ามวัน",
+          "[QA] ตรวจข้อความบนหน้าออเดอร์และใบเสร็จ"
+        ]
+      }
+    },
+    {
+      "list": "03 · Sprint 2 — Commerce Core",
+      "name": "[US-12] รายการออเดอร์ + สถานะ + ลิงก์พัสดุ (5 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการดูรายการออเดอร์ของฉันพร้อมสถานะและเลขพัสดุ เพื่อให้รู้ว่าของถึงไหนแล้ว\n\n**Acceptance Criteria**\n- เห็นเฉพาะออเดอร์ของตัวเอง\n- แสดงสถานะ/ยอด/วันที่/เลขพัสดุและลิงก์ติดตาม\n- กรองตามสถานะได้\n- เข้าออเดอร์คนอื่นไม่ได้ (IDOR)\n\n**Dependencies:** US-09\n**Sprint:** S2 (W5–W8) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 2",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] my_orders + order_detail view (owner-only)",
+          "[UI] list + status badge + pagination",
+          "[UI] detail + items + totals + tracking link",
+          "[BE] mapping carrier → tracking URL",
+          "[SEC] test IDOR ข้ามบัญชี",
+          "[TEST] สถานะต่าง ๆ และออเดอร์ที่ยกเลิก"
+        ]
+      }
+    },
+    {
+      "list": "03 · Sprint 2 — Commerce Core",
+      "name": "[US-03] รีเซ็ต/เปลี่ยนรหัสผ่านด้วยรหัสอีเมล (5 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการรีเซ็ต/เปลี่ยนรหัสผ่านด้วยรหัสยืนยันทางอีเมล เพื่อให้กลับเข้าใช้งานได้เมื่อลืมรหัสผ่าน\n\n**Acceptance Criteria**\n- ขอรหัสทางอีเมลได้ (ไม่เปิดเผยว่าอีเมลมีอยู่จริงหรือไม่)\n- รหัสหมดอายุและใช้ได้ครั้งเดียว\n- ตั้งรหัสใหม่แล้ว login ได้\n- มี rate limit\n\n**Dependencies:** US-01\n**Sprint:** S2 (W5–W8) · **Owner:** เอกพล · **หมายเหตุ:** Should — เลื่อนได้ถ้า velocity ต่ำ",
+      "labels": [
+        "Sprint 2",
+        "Should",
+        "Story"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] request reset + ส่งรหัสทางอีเมล",
+          "[BE] verify code + set new password (one-time, expiry)",
+          "[UI] หน้า request/verify/reset",
+          "[SEC] rate limit + ไม่เปิดเผยอีเมลที่มีในระบบ",
+          "[TEST] รหัสผิด/หมดอายุ/ใช้ซ้ำ, login หลังเปลี่ยน"
+        ]
+      }
+    },
+    {
+      "list": "03 · Sprint 2 — Commerce Core",
+      "name": "[S2-SEC] Security slice — IDOR / upload / CSRF (2 SP)",
+      "desc": "**US-21 slice สำหรับ Sprint 2**\n\n- ตรวจ IDOR ของ order/address\n- ตรวจ CSRF ของ endpoint AJAX\n- ตรวจชนิด/ขนาดไฟล์อัปโหลด\n- ตรวจว่า price ถูกคำนวณฝั่ง server",
+      "labels": [
+        "Sprint 2",
+        "Must",
+        "Task",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Security Tasks",
+        "items": [
+          "เขียน test IDOR order/address",
+          "ตรวจ CSRF ทุก POST/AJAX",
+          "เพิ่ม validation ชนิด/ขนาดไฟล์",
+          "ตรวจว่า client แก้ราคาไม่ได้",
+          "บันทึกผลใน security checklist"
+        ]
+      }
+    },
+    {
+      "list": "04 · Sprint 3 — Payment & Operations",
+      "name": "[US-11] PromptPay QR + สลิป + OCR (13 SP · เสี่ยงสูง)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการสแกน PromptPay QR แล้วอัปโหลดสลิป เพื่อให้ระบบยืนยันการชำระเงินและเปลี่ยนสถานะเป็น “ชำระแล้ว” โดยไม่ต้องรอแอดมิน\n\n**Acceptance Criteria**\n- QR มีจำนวนเงินตรงกับออเดอร์\n- อัปโหลดสลิปชนิด/ขนาดถูกต้อง\n- OCR อ่านจำนวน/วันที่/เลขอ้างอิง และเทียบกับออเดอร์\n- สลิปซ้ำถูกปฏิเสธ (hash)\n- ตรวจไม่ผ่าน → เข้าคิว manual review ไม่ตั้ง paid เอง\n- สลิปของออเดอร์ที่จบแล้วถูกลบตาม retention\n\n**Dependencies:** US-09\n**Sprint:** S3 (W11–W14) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 3",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] PromptPay payload + QR generator ตามจำนวนเงิน",
+          "[UI] หน้าชำระเงิน + อัปโหลดสลิป + preview",
+          "[BE] validation ชนิด/ขนาด + เก็บไฟล์",
+          "[AI] OCR ดึงจำนวน/วันที่/เลขอ้างอิง + confidence",
+          "[BE] เทียบยอด/วันที่ + hash กันสลิปซ้ำ",
+          "[BE] เปลี่ยนสถานะ paid / เข้าคิว manual review",
+          "[OPS] cleanup_old_slips + audit log",
+          "[TEST] สลิปซ้ำ, ยอดผิด, รูปเสีย, IDOR, OCR ไม่ชัด",
+          "[QA] ทดสอบกับสลิปจริง 5 ใบ + UAT"
+        ]
+      }
+    },
+    {
+      "list": "04 · Sprint 3 — Payment & Operations",
+      "name": "[US-16] จัดการออเดอร์/สถานะ/เลขพัสดุ + CSV (8 SP)",
+      "desc": "**User Story**\nในฐานะแอดมิน ฉันต้องการอัปเดตสถานะ ใส่เลขพัสดุ และ export CSV เพื่อให้จัดการงานประจำวันได้ครบในหน้าเดียว\n\n**Acceptance Criteria**\n- เห็นออเดอร์ทั้งหมด พร้อมค้นหา/กรองตามสถานะ/วันที่/เบอร์\n- เปลี่ยนสถานะตามลำดับที่อนุญาต และบันทึก log\n- ใส่เลขพัสดุ/ขนส่งแล้วลูกค้าเห็น\n- export CSV ตาม filter\n- เฉพาะ staff เท่านั้น\n\n**Dependencies:** US-09, US-12\n**Sprint:** S3 (W11–W14) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 3",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] admin order list + filter/search",
+          "[BE] status transition + validation + OrderLog",
+          "[UI] หน้ารายละเอียดออเดอร์ + ฟอร์มเลขพัสดุ",
+          "[BE] CSV export (UTF-8 BOM สำหรับ Excel)",
+          "[SEC] staff_member_required + audit",
+          "[TEST] transition ผิดลำดับ, permission, CSV"
+        ]
+      }
+    },
+    {
+      "list": "04 · Sprint 3 — Payment & Operations",
+      "name": "[US-18] CRUD สินค้า/หมวด/วัตถุดิบ/ผู้ใช้ (8 SP)",
+      "desc": "**User Story**\nในฐานะแอดมิน ฉันต้องการจัดการสินค้าและผู้ใช้ เพื่อให้ข้อมูลร้านถูกต้องเสมอ\n\n**Acceptance Criteria**\n- เพิ่ม/แก้ไข/ปิดการขายสินค้าได้\n- อัปโหลด/ลบรูปสินค้า และ thumbnail อัปเดตถูกต้อง\n- จัดการหมวด/วัตถุดิบ/ผู้ใช้ได้\n- เฉพาะ staff และป้องกันการลบตัวเอง\n\n**Dependencies:** US-05\n**Sprint:** S3 (W11–W14) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 3",
+        "Must",
+        "Story",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[UI] ฟอร์มสินค้า + อัปโหลดรูป + preview",
+          "[BE] บันทึก/แทนที่/ลบรูป + สร้าง thumbnail",
+          "[UI] CRUD หมวด/วัตถุดิบ",
+          "[UI] จัดการผู้ใช้ + staff toggle",
+          "[SEC] staff-only + กันลบตัวเอง/คนสุดท้าย",
+          "[TEST] รูปแทนที่/ลบ, validation, permission"
+        ]
+      }
+    },
+    {
+      "list": "04 · Sprint 3 — Payment & Operations",
+      "name": "[US-14] แจ้งเตือน LINE + Email ทุกสถานะ (5 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการรับแจ้งเตือนทาง LINE หรืออีเมลทุกครั้งที่สถานะออเดอร์เปลี่ยน เพื่อให้ไม่ต้องเข้ามาเช็คเว็บเอง\n\n**Acceptance Criteria**\n- สถานะเปลี่ยน → ส่งข้อความตามช่องทางที่เลือก\n- ข้อความมีเลขออเดอร์/สถานะ/ลิงก์ติดตาม\n- ส่งล้มเหลว → log + retry โดยไม่ทำให้ transaction หลักพัง\n- ไม่ส่งซ้ำเมื่อบันทึกซ้ำ\n\n**Dependencies:** US-16\n**Sprint:** S3 (W11–W14) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 3",
+        "Should",
+        "Story"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] notification service abstraction",
+          "[API] LINE Messaging API push + Flex template",
+          "[API] email template ตามสถานะ",
+          "[BE] trigger on status change + retry/log",
+          "[SEC] เก็บ token ใน .env",
+          "[TEST] mock LINE/SMTP, สถานะซ้ำ, error handling"
+        ]
+      }
+    },
+    {
+      "list": "04 · Sprint 3 — Payment & Operations",
+      "name": "[US-13] ยกเลิกออเดอร์ + ใบเสร็จ (3 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการยกเลิกออเดอร์ที่ยังไม่ชำระเงิน และเปิดใบเสร็จของออเดอร์ที่จบแล้ว เพื่อให้จัดการคำสั่งซื้อได้เอง\n\n**Acceptance Criteria**\n- ยกเลิกได้เฉพาะ pending/unpaid\n- ยกเลิกแล้วสถานะและ log ถูกต้อง\n- ใบเสร็จแสดงรายการ/ยอด/ส่วนลด/ค่าส่งครบ\n- เข้าถึงใบเสร็จคนอื่นไม่ได้\n\n**Dependencies:** US-12\n**Sprint:** S3 (W11–W14) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 3",
+        "Should",
+        "Story"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] cancel view + เงื่อนไขสถานะ + log",
+          "[UI] ปุ่มยกเลิก + confirm dialog",
+          "[UI] ใบเสร็จ HTML + print CSS",
+          "[SEC] owner-only + test IDOR",
+          "[TEST] ยกเลิกไม่ได้หลัง paid, ใบเสร็จยอดถูก"
+        ]
+      }
+    },
+    {
+      "list": "04 · Sprint 3 — Payment & Operations",
+      "name": "[US-15] รีวิว 1 ครั้ง/สินค้า + แก้ไขได้ (3 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการให้คะแนนและเขียนรีวิวสินค้าที่ซื้อ 1 รีวิวต่อสินค้า และแก้ไขได้ภายหลัง เพื่อให้รีวิวสะท้อนประสบการณ์จริง\n\n**Acceptance Criteria**\n- รีวิวได้เฉพาะผู้ที่ซื้อและออเดอร์จบแล้ว\n- 1 ผู้ใช้ 1 รีวิวต่อสินค้า\n- แก้ไขรีวิวของตัวเองได้\n- คะแนนเฉลี่ยอัปเดตถูกต้อง\n\n**Dependencies:** US-06, US-12\n**Sprint:** S3 (W11–W14) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 3",
+        "Should",
+        "Story"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[DB] Review model + unique(user, product)",
+          "[BE] ตรวจสิทธิ์ซื้อจริงก่อนรีวิว",
+          "[UI] ฟอร์มรีวิว + แก้ไขรีวิวของตัวเอง",
+          "[BE] คำนวณคะแนนเฉลี่ย",
+          "[TEST] รีวิวซ้ำ, คนไม่ซื้อ, แก้ไข, คะแนนเฉลี่ย"
+        ]
+      }
+    },
+    {
+      "list": "04 · Sprint 3 — Payment & Operations",
+      "name": "[S3-SEC] Security slice — slip hash / retention / permission (2 SP)",
+      "desc": "**US-21 slice สำหรับ Sprint 3 (จุดเสี่ยงสูงสุด)**\n\n- กันสลิปซ้ำด้วย hash + DB constraint\n- ลบสลิปออเดอร์จบตาม retention\n- ตรวจสิทธิ์ staff ทุกหน้า admin\n- ตรวจ audit log การเปลี่ยนสถานะ",
+      "labels": [
+        "Sprint 3",
+        "Must",
+        "Task",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Security Tasks",
+        "items": [
+          "ทดสอบอัปโหลดสลิปเดิมซ้ำ → ต้องถูกปฏิเสธ",
+          "ทดสอบ cleanup_old_slips --dry-run",
+          "ตรวจ staff_member_required ทุก admin view",
+          "ตรวจ audit log การเปลี่ยนสถานะ/เลขพัสดุ",
+          "บันทึกผลใน security checklist"
+        ]
+      }
+    },
+    {
+      "list": "05 · Sprint 4 — AI & Insight",
+      "name": "[US-17] Dashboard + พยากรณ์ + สรุปการผลิต (8 SP)",
+      "desc": "**User Story**\nในฐานะแอดมิน ฉันต้องการดู Dashboard ยอดขายและพยากรณ์พร้อมสรุปการผลิต เพื่อให้วางแผนกำลังผลิตได้จากข้อมูลออเดอร์\n\n**Acceptance Criteria**\n- ยอดขายรายวัน/เดือน/ปีถูกต้อง\n- กราฟแสดงแนวโน้มและพยากรณ์ช่วงถัดไป\n- สรุปการผลิตแยกตามวัน/ขนาดสินค้า\n- ตัวเลขตรงกับออเดอร์จริง\n\n**Dependencies:** US-16\n**Sprint:** S4 (W15–W18) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 4",
+        "Should",
+        "Story"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[BE] aggregate ยอดขายรายวัน/เดือน/ปี",
+          "[UI] การ์ดสรุป + กราฟ (Chart.js)",
+          "[BE] พยากรณ์ด้วย moving average",
+          "[BE] สรุปการผลิตตามวัน/ขนาด",
+          "[UI] หน้าต้นทุน–กำไร (เฉพาะผู้มีสิทธิ์)",
+          "[TEST] ตัวเลข aggregate ตรงกับ fixture"
+        ]
+      }
+    },
+    {
+      "list": "05 · Sprint 4 — AI & Insight",
+      "name": "[US-19] แชท AI ลูกค้า (ออเดอร์/ตะกร้า/คู่มือ) (13 SP)",
+      "desc": "**User Story**\nในฐานะลูกค้า ฉันต้องการแชท AI เพื่อถามเมนู/คูปอง/สถานะออเดอร์ของตัวเอง และสั่งเพิ่มสินค้าลงตะกร้าด้วยข้อความ เพื่อให้ได้คำตอบทันทีโดยไม่ต้องโทรหาร้าน\n\n**Acceptance Criteria**\n- ตอบคำถามเมนู/ราคา/คูปองจากข้อมูลจริง\n- ดูสถานะได้เฉพาะออเดอร์ของผู้ใช้เอง\n- สั่งเพิ่มลงตะกร้าด้วยข้อความได้\n- ป้องกัน prompt injection และมี rate limit\n- API ล่ม → fallback message สุภาพ\n\n**Dependencies:** US-07, US-12\n**Sprint:** S4 (W15–W18) · **Owner:** เอกพล",
+      "labels": [
+        "Sprint 4",
+        "Should",
+        "Story"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[AI] Gemini client + config + timeout",
+          "[BE] intent routing: menu/coupon/order/cart",
+          "[BE] ใส่ context เฉพาะข้อมูลที่ผู้ใช้มีสิทธิ์",
+          "[SEC] prompt injection defense + rate limit",
+          "[UI] floating chat widget + history",
+          "[BE] fallback/retry เมื่อ API 503",
+          "[TEST] mock Gemini, injection, order ของคนอื่น"
+        ]
+      }
+    },
+    {
+      "list": "05 · Sprint 4 — AI & Insight",
+      "name": "[US-20] แชท AI แอดมิน (ยอดขาย/ค้นหา/รีวิว) (8 SP)",
+      "desc": "**User Story**\nในฐานะแอดมิน ฉันต้องการแชท AI ที่สรุปยอดขาย ค้นหาออเดอร์/ลูกค้า และวิเคราะห์รีวิว เพื่อให้ตอบคำถามธุรกิจได้เร็วระหว่างทำงาน\n\n**Acceptance Criteria**\n- สรุปยอดขายตามช่วงเวลาได้\n- ค้นหาออเดอร์/ลูกค้าด้วยคำถามธรรมชาติ\n- สรุปรีวิว/sentiment ได้\n- เฉพาะ staff และไม่หลุดข้อมูลข้ามร้าน/ข้ามผู้ใช้\n\n**Dependencies:** US-17, US-18\n**Sprint:** S4 (W15–W18) · **Owner:** เอกพล · **หมายเหตุ:** Could — ตัดก่อนถ้า velocity ต่ำ",
+      "labels": [
+        "Sprint 4",
+        "Could",
+        "Story"
+      ],
+      "checklist": {
+        "name": "Technical Tasks",
+        "items": [
+          "[UI] หน้าแชทแอดมิน (staff-only)",
+          "[AI] tool calling: sales summary",
+          "[AI] tool calling: order/customer search",
+          "[AI] สรุปรีวิว/sentiment",
+          "[SEC] permission gate + audit",
+          "[TEST] staff-only, คำถามนอกขอบเขต, ข้อมูลรั่ว"
+        ]
+      }
+    },
+    {
+      "list": "05 · Sprint 4 — AI & Insight",
+      "name": "[S4-SEC] Security slice — AI injection + final review (2 SP)",
+      "desc": "**US-21 slice ปิดท้าย**\n\n- ทดสอบ prompt injection ทั้งลูกค้าและแอดมิน\n- ตรวจ rate limit AI\n- ตรวจ secrets/token ไม่หลุด\n- Final security review + `check --deploy`",
+      "labels": [
+        "Sprint 4",
+        "Must",
+        "Task",
+        "MVP"
+      ],
+      "checklist": {
+        "name": "Security Tasks",
+        "items": [
+          "ทดสอบ prompt injection ชุดพื้นฐาน 10 เคส",
+          "ตรวจ rate limit AI ต่อผู้ใช้/IP",
+          "สแกน secrets ในโค้ด/ไฟล์ config",
+          "รัน `manage.py check --deploy` และบันทึก warning",
+          "สรุปผล security ในเอกสารส่งงาน"
+        ]
+      }
+    },
+    {
+      "list": "05 · Sprint 4 — AI & Insight",
+      "name": "[S4-DEMO] Demo rehearsal + seed data + fallback",
+      "desc": "**งานปฏิบัติการก่อนสอบ (ไม่นับ Story Point)**\n\n- Seed ข้อมูล 데โม: สินค้า 11 รายการ, หมวด, ออเดอร์, คูปอง\n- ซ้อม golden path 8 ฉาก ภายใน 10 นาที\n- เตรียม screenshot/วิดีโอสำรอง\n- เตรียมเครื่องสำรอง + ฐานข้อมูลสำรอง",
+      "labels": [
+        "Sprint 4",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Demo Checklist",
+        "items": [
+          "Seed ข้อมูลเดโมครบและตรวจหน้าเว็บ",
+          "ซ้อมเดโม 3 รอบ จับเวลา",
+          "เตรียม screenshot ทุกหน้าหลัก",
+          "เตรียมวิดีโอสำรอง 3 นาที",
+          "เตรียม DB backup + คำสั่ง restore",
+          "ตรวจเครื่องสำรองและเน็ตสำรอง"
+        ]
+      }
+    },
+    {
+      "list": "05 · Sprint 4 — AI & Insight",
+      "name": "[S4-DOC] Final report + slides + UAT evidence",
+      "desc": "**งานปฏิบัติการก่อนส่ง (ไม่นับ Story Point)**\n\n- อัปเดตเล่มบทที่ 1–5\n- สไลด์นำเสนอ 10–15 นาที\n- รวบรวมผลทดสอบ/UAT/security checklist\n- แนบลิงก์บอร์ด + repository/ไฟล์ส่งงาน",
+      "labels": [
+        "Sprint 4",
+        "Must",
+        "Task"
+      ],
+      "checklist": {
+        "name": "Documentation Checklist",
+        "items": [
+          "อัปเดต FinalReport และเอกสาร Lab 4",
+          "ทำสไลด์และซ้อมตอบคำถาม",
+          "รวบรวมหลักฐาน test/UAT",
+          "แนบ URL Trello และคู่มือรันโปรเจกต์",
+          "ตรวจรูปแบบไฟล์ส่งงานตามที่อาจารย์กำหนด"
+        ]
+      }
+    }
+  ]
+}

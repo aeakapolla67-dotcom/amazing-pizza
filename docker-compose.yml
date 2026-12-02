@@ -1,0 +1,63 @@
+﻿# Amazing Pizza — full stack (PostgreSQL 18 + Django/gunicorn)
+# ใช้:  docker compose up -d --build   (แก้ .env ก่อน ; ห้าม commit .env)
+# DB-only สำหรับ dev:  docker compose -f docker-compose.db.yml up -d
+name: amazing-pizza
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-pizza_db}
+      POSTGRES_USER: ${DB_USER:-pizza_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-pizza_user} -d ${DB_NAME:-pizza_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    # ไม่เปิด port ออก host โดยปริยาย ; ถ้าต้องการเพิ่ม ports เอง
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # ชี้ไป db service + โหมด production
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-pizza_db}
+      DB_USER: ${DB_USER:-pizza_user}
+      DJANGO_DEBUG: "False"
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      SEED_PRODUCTS: ${SEED_PRODUCTS:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    volumes:
+      - media:/app/media
+      - staticfiles:/app/staticfiles
+      - image_staging:/app/image_staging
+      - logs:/app/logs
+      - easyocr:/app/.easyocr
+      - torch:/app/.torch
+    # secrets/media กัน commit ; ต้อง backup pgdata + media
+
+volumes:
+  pgdata:
+  media:
+  staticfiles:
+  image_staging:
+  logs:
+  easyocr:
+  torch:
+
+
+
+

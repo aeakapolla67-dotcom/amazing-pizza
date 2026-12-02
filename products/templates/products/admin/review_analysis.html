@@ -1,0 +1,142 @@
+{% extends "products/admin/base_admin.html" %}
+
+{% block admin_content %}
+<style>
+  .forecast-card { border-radius: 16px; padding: 1.25rem; background: var(--card-bg); border: 1px solid var(--border); }
+  .metric-value { font-size: 1.75rem; font-weight: 800; }
+  .metric-label { font-size: .8rem; color: var(--text-muted); }
+</style>
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-chat-quote me-2" style="color:var(--primary)"></i>วิเคราะห์รีวิวด้วย AI</h4>
+</div>
+
+{% if analysis %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="forecast-card text-center">
+      <div class="metric-value" style="color:{% if analysis.sentiment == 'positive' %}#22C55E{% elif analysis.sentiment == 'negative' %}#EF4444{% else %}#F59E0B{% endif %}">
+        {% if analysis.sentiment == 'positive' %}😊{% elif analysis.sentiment == 'negative' %}😡{% else %}😐{% endif %}
+        {{ analysis.sentiment }}
+      </div>
+      <div class="metric-label">อารมณ์โดยรวม</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="forecast-card text-center">
+      <div class="metric-value" style="color:#3B82F6;">{{ analysis.rating_avg|floatformat:1 }}</div>
+      <div class="metric-label">คะแนนเฉลี่ย</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="forecast-card">
+      <div class="d-flex justify-content-between mb-2">
+        <span class="small">Positive</span>
+        <span class="small fw-bold" style="color:#22C55E;">{{ analysis.positive_pct }}%</span>
+      </div>
+      <div class="progress" style="height:6px;border-radius:3px;">
+        <div class="progress-bar bg-success" style="width:{{ analysis.positive_pct }}%"></div>
+      </div>
+      <div class="d-flex justify-content-between mt-2">
+        <span class="small">Negative</span>
+        <span class="small fw-bold" style="color:#EF4444;">{{ analysis.negative_pct }}%</span>
+      </div>
+      <div class="progress" style="height:6px;border-radius:3px;">
+        <div class="progress-bar bg-danger" style="width:{{ analysis.negative_pct }}%"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="forecast-card">
+      <h6 class="fw-bold mb-3"><i class="bi bi-megaphone me-2" style="color:#22C55E;"></i>สิ่งที่ลูกค้าชม</h6>
+      {% if analysis.praise %}
+      <ul class="mb-0" style="padding-left:1.2rem;">
+        {% for p in analysis.praise %}
+        <li class="mb-1">{{ p }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted mb-0">ไม่มีข้อมูล</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="forecast-card">
+      <h6 class="fw-bold mb-3"><i class="bi bi-exclamation-triangle me-2" style="color:#EF4444;"></i>ปัญหาที่ลูกค้าบอก</h6>
+      {% if analysis.issues %}
+      <ul class="mb-0" style="padding-left:1.2rem;">
+        {% for issue in analysis.issues %}
+        <li class="mb-1">{{ issue }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted mb-0">ไม่มีปัญหา — ยอดเยี่ยม!</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="forecast-card mb-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-lightbulb me-2" style="color:#F59E0B;"></i>ข้อเสนอแนะจาก AI</h6>
+  {% if analysis.suggestions %}
+  <ul class="mb-0" style="padding-left:1.2rem;">
+    {% for s in analysis.suggestions %}
+    <li class="mb-1">{{ s }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-muted mb-0">ไม่มีข้อเสนอแนะ</p>
+  {% endif %}
+</div>
+
+<div class="forecast-card">
+  <h6 class="fw-bold mb-3"><i class="bi bi-journal me-2" style="color:var(--primary);"></i>สรุปภาพรวม</h6>
+  <p class="mb-0" style="font-size:.95rem;">{{ analysis.summary }}</p>
+</div>
+{% else %}
+<div class="forecast-card">
+  <p class="text-muted mb-0">⚠️ ยังไม่มีรีวิว หรือ AI API key ยังไม่ตั้งค่า</p>
+</div>
+{% endif %}
+
+<!-- Review List -->
+<div class="forecast-card mt-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-list-ul me-2" style="color:var(--primary);"></i>รีวิวทั้งหมด ({{ reviews|length }})</h6>
+  <div class="table-responsive" style="max-height:400px;overflow-y:auto;">
+    <table class="table table-custom table-sm mb-0">
+      <thead>
+        <tr>
+          <th>สินค้า</th>
+          <th>ผู้ใช้</th>
+          <th class="text-center">เรต</th>
+          <th>ข้อความ</th>
+          <th>วันที่</th>
+          <th class="text-center">จัดการ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reviews %}
+        <tr>
+          <td class="fw-semibold">{{ r.product.name }}</td>
+          <td>{{ r.user.username }}</td>
+          <td class="text-center">{% for i in "12345"|make_list %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</td>
+          <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ r.comment|default:'—' }}</td>
+          <td><small class="text-muted">{{ r.created_at|date:"d/m/Y" }}</small></td>
+          <td class="text-center">
+            <form method="POST" action="{% url 'admin_review_delete' r.pk %}" style="display:inline;"
+                  onsubmit="return confirm('ลบรีวิวของ {{ r.user.username }} (สินค้า {{ r.product.name }})?')">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger">🗑️</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-3">ยังไม่มีรีวิว</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

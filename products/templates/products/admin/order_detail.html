@@ -1,0 +1,191 @@
+{% extends "products/admin/base_admin.html" %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0"><i class="bi bi-box-seam me-2" style="color:var(--primary)"></i>ออเดอร์ #PX{{ order.id }}</h4>
+  <div class="d-flex gap-2">
+    <a href="{% url 'admin_order_list' %}" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left me-1"></i>กลับ</a>
+    <form method="POST" action="{% url 'admin_order_delete' order.pk %}" onsubmit="return confirm('ลบออเดอร์ #PX{{ order.id }}?')">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-custom btn-sm"><i class="bi bi-trash3 me-1"></i>ลบ</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Main -->
+  <div class="col-lg-8">
+    <div class="card-custom-static p-4 mb-3">
+      <h6 class="fw-bold mb-3"><i class="bi bi-info-circle me-2" style="color:var(--primary)"></i>ข้อมูลออเดอร์</h6>
+      <div class="row g-3">
+        <div class="col-md-4"><small class="text-muted d-block">ชื่อลูกค้า</small><strong>{{ order.customer_name }}</strong></div>
+        <div class="col-md-4"><small class="text-muted d-block">เบอร์โทร</small><strong>{{ order.customer_phone }}</strong></div>
+        <div class="col-md-4"><small class="text-muted d-block">อีเมล</small><strong>{{ order.user.email|default:"-" }}</strong></div>
+        <div class="col-md-4"><small class="text-muted d-block">วันที่สั่ง</small><strong>{{ order.created_at|date:"d/m/Y H:i" }}</strong></div>
+        <div class="col-md-4"><small class="text-muted d-block">คิวผลิต</small><strong>{{ order.queue_date|date:"d/m/Y"|default:"-" }}</strong></div>
+        <div class="col-md-4"><small class="text-muted d-block">ชำระเมื่อ</small><strong>{{ order.paid_at|date:"d/m/Y H:i"|default:"-" }}</strong></div>
+        <div class="col-md-4"><small class="text-muted d-block">สถานะ</small><strong><span class="status-badge
+          {% if order.status == 'pending' %}" style="background:#FEF3C7;color:#D97706;
+          {% elif order.status == 'paid' %}" style="background:#DBEAFE;color:#2563EB;
+          {% elif order.status == 'shipping' %}" style="background:#E0E7FF;color:#4F46E5;
+          {% elif order.status == 'completed' %}" style="background:#DCFCE7;color:#16A34A;
+          {% elif order.status == 'cancelled' %}" style="background:#FEE2E2;color:#EF4444;
+          {% endif %}">{{ order.get_status_display }}</span></strong></div>
+        <div class="col-md-4"><small class="text-muted d-block">วิธีชำระ</small><strong>
+          {% if order.payment_method == "promptpay" %}📱 พร้อมเพย์
+          {% elif order.payment_method == "cod" %}💰 เก็บปลายทาง
+          {% elif order.payment_method == "pickup" %}🛵 รับที่ร้าน
+          {% else %}-{% endif %}
+        </strong></div>
+        {% if order.payment_method == "pickup" and order.pickup_time %}
+        <div class="col-md-4"><small class="text-muted d-block">เวลานัดรับ</small><strong>{{ order.pickup_time|time:"H:i" }} น.</strong></div>
+        {% endif %}
+        <div class="col-12"><small class="text-muted d-block">ที่อยู่</small><strong>{{ order.customer_address|linebreaksbr }}</strong></div>
+      </div>
+    </div>
+
+    <div class="card-custom-static p-4 mb-3">
+      <h6 class="fw-bold mb-3"><i class="bi bi-receipt me-2" style="color:var(--primary)"></i>สินค้า</h6>
+      <table class="table table-custom mb-0">
+        <thead>
+          <tr><th>สินค้า</th><th>จำนวน</th><th>ราคา</th><th>รวม</th></tr>
+        </thead>
+        <tbody>
+          {% for item in order.items.all %}
+          <tr>
+            <td>{{ item.product.name }}{% if item.with_box %} 📦{% endif %}</td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.price }}{% if item.with_box %} +{{ item.box_fee }}{% endif %} บ.</td>
+            <td class="fw-semibold">{{ item.subtotal }} บ.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr><td colspan="3" class="text-end fw-bold">รวม</td><td class="fw-bold price-tag">{{ order.total_price }} บ.</td></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    {% if order.payment_method == "promptpay" %}
+    <div class="card-custom-static p-4 mb-3">
+      <h6 class="fw-bold mb-3"><i class="bi bi-camera me-2" style="color:var(--primary)"></i>สลิปการชำระ</h6>
+      {% if order.payment_slip %}
+        <div class="text-center">
+          <img src="{{ order.payment_slip.url }}" alt="Slip" class="img-fluid rounded-3 border" style="max-height:400px">
+          {% if order.slip_verified_at %}
+          <p class="text-success mt-2 mb-0 fw-semibold"><i class="bi bi-check-circle me-1"></i>ตรวจสอบสลิปแล้ว ({{ order.slip_verified_at|date:"d/m/Y H:i" }})</p>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">ยังไม่ได้อัปโหลดสลิป</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card-custom-static p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-clock-history me-2" style="color:var(--primary)"></i>ประวัติสถานะ</h6>
+      <div>
+        {% for log in order.logs.all %}
+        <div class="d-flex gap-3 mb-2 align-items-center">
+          <div class="text-nowrap text-muted small" style="min-width:80px">{{ log.created_at|date:"H:i" }}</div>
+          <div>
+            <span class="badge bg-light text-muted">{{ log.status_from|default:"-" }}</span>
+            <i class="bi bi-arrow-right mx-1 text-muted small"></i>
+            <span class="badge" style="background:var(--primary);color:#fff;">{{ log.status_to }}</span>
+            {% if log.note %}<br><small class="text-muted">{{ log.note }}</small>{% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-muted mb-0">ไม่มีประวัติ</p>
+        {% endfor %}
+        {% if not order.logs.exists %}
+        <div class="d-flex gap-3 mb-2 align-items-center">
+          <div class="text-nowrap text-muted small" style="min-width:80px">เริ่มต้น</div>
+          <div><span class="badge bg-light text-muted">รอชำระ</span></div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="col-lg-4">
+    <div class="card-custom-static p-4 mb-3 text-center">
+      <div class="mb-2">
+        <span class="status-badge fs-6 px-4 py-2
+          {% if order.status == 'pending' %}" style="background:#FEF3C7;color:#D97706;
+          {% elif order.status == 'paid' %}" style="background:#DBEAFE;color:#2563EB;
+          {% elif order.status == 'shipping' %}" style="background:#E0E7FF;color:#4F46E5;
+          {% elif order.status == 'completed' %}" style="background:#DCFCE7;color:#16A34A;
+          {% elif order.status == 'cancelled' %}" style="background:#FEE2E2;color:#EF4444;
+          {% endif %}">{{ order.get_status_display }}</span>
+      </div>
+      <p class="fw-bold fs-5 mt-2">{{ order.total_price }} บาท</p>
+      <p class="text-muted small mb-0">{{ order.created_at|date:"d/m/Y H:i" }}</p>
+      {% if order.tracking_number %}
+      <hr class="divider-custom">
+      <div>
+        <small class="text-muted d-block fw-semibold">📦 เลขแทร็ก</small>
+        <div class="d-flex align-items-center justify-content-center gap-1">
+          <strong style="color:var(--primary);" id="tracking-text">{{ order.tracking_number }}</strong>
+          <button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3" onclick="copyTracking()" title="คัดลอก"><i class="bi bi-clipboard"></i></button>
+        </div>
+        {% if order.carrier %}
+        <small class="text-muted">{{ order.carrier_label }}</small>
+        {% endif %}
+        {% if order.tracking_url %}
+        <div class="mt-1">
+          <a href="{{ order.tracking_url }}" target="_blank" class="btn btn-outline-custom btn-sm"><i class="bi bi-box-arrow-up-right me-1"></i>ตรวจสอบพัสดุ</a>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card-custom-static p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-calendar me-2" style="color:var(--primary)"></i>คิวผลิต</h6>
+      <form method="POST" action="{% url 'admin_order_update_status' order.pk %}" class="mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="status" value="{{ order.status }}">
+        <input type="date" name="queue_date" class="form-control-custom w-100 mb-2" value="{{ order.queue_date|date:'Y-m-d' }}">
+        <button type="submit" class="btn btn-outline-custom w-100 btn-sm btn-ripple"><i class="bi bi-floppy me-1"></i>บันทึกคิวผลิต</button>
+      </form>
+    </div>
+
+    <div class="card-custom-static p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-lightning me-2" style="color:var(--primary)"></i>เปลี่ยนสถานะ</h6>
+      {% for key, label in order_statuses %}
+        {% if key != order.status %}
+        <form method="POST" action="{% url 'admin_order_update_status' order.pk %}" class="mb-2">
+          {% csrf_token %}
+          <input type="hidden" name="status" value="{{ key }}">
+          {% if key == 'shipping' %}
+          <div class="mb-2">
+            <input type="text" name="tracking_number" class="form-control-custom w-100 mb-1" placeholder="เลขแทร็กพัสดุ" value="{{ order.tracking_number }}">
+            <select name="carrier" class="form-select-custom w-100">
+              <option value="">เลือกขนส่ง</option>
+              <option value="thailandpost" {% if order.carrier == 'thailandpost' %}selected{% endif %}>ไปรษณีย์ไทย</option>
+              <option value="kerry" {% if order.carrier == 'kerry' %}selected{% endif %}>Kerry Express</option>
+              <option value="flash" {% if order.carrier == 'flash' %}selected{% endif %}>Flash Express</option>
+              <option value="jt" {% if order.carrier == 'jt' %}selected{% endif %}>J&T Express</option>
+              <option value="dhl" {% if order.carrier == 'dhl' %}selected{% endif %}>DHL</option>
+              <option value="ninjavan" {% if order.carrier == 'ninjavan' %}selected{% endif %}>Ninja Van</option>
+              <option value="best" {% if order.carrier == 'best' %}selected{% endif %}>BEST Express</option>
+            </select>
+          </div>
+          {% endif %}
+          <button type="submit" class="btn btn-outline-custom w-100 btn-ripple">
+            {% if key == 'paid' %}<i class="bi bi-check2-circle me-1"></i>ยืนยันชำระ
+            {% elif key == 'shipping' %}<i class="bi bi-truck me-1"></i>กำลังจัดส่ง
+            {% elif key == 'completed' %}<i class="bi bi-check-circle me-1"></i>สำเร็จ
+            {% elif key == 'cancelled' %}<i class="bi bi-x-circle me-1"></i>ยกเลิก
+            {% elif key == 'pending' %}<i class="bi bi-clock me-1"></i>รอชำระ
+            {% endif %}
+          </button>
+        </form>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

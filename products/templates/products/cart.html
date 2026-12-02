@@ -1,0 +1,217 @@
+{% extends "products/base.html" %}
+{% load static math_filters %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cart.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="cart-page container py-4">
+
+    {% if not user.is_authenticated %}
+    <div class="alert alert-info alert-custom text-center mb-4 shadow-sm">
+        <i class="bi bi-info-circle me-1"></i>
+        <a href="{% url 'login' %}?next={% url 'cart_detail' %}" class="alert-link fw-semibold">เข้าสู่ระบบ</a>
+        หรือ <a href="{% url 'register' %}" class="alert-link fw-semibold">สมัครสมาชิก</a>
+        เพื่อดำเนินการสั่งซื้อ
+    </div>
+    {% endif %}
+
+    <!-- Cart Header -->
+    <div class="cart-header-wrap">
+        <div>
+            <a href="{% url 'product_list' %}" class="btn text-white px-0 mb-1" style="opacity:0.8;font-size:0.9rem;">
+                <i class="bi bi-arrow-left me-1"></i> กลับไปสินค้า
+            </a>
+            <h2><i class="bi bi-cart3 me-2"></i>ตะกร้าสินค้า</h2>
+        </div>
+        <span class="cart-badge">
+            <i class="bi bi-box me-1"></i> {{ items|length }} รายการ
+        </span>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- LEFT: Cart Items -->
+        <div class="col-lg-8">
+
+            <div id="cart-items-wrapper">
+                {% if items %}
+                {% for item in items %}
+
+                <div class="cart-card" id="item-{{ item.id }}">
+                    <div class="card-inner">
+
+                        <!-- Image -->
+                        {% include "products/partials/product_image.html" with product=item.product img_class="item-img" alt_text=item.product.name loading="lazy" %}
+
+                        <!-- Info -->
+                        <div class="item-info">
+                            <div class="item-name">{{ item.product.name }}</div>
+                            <div class="item-price-label">ราคา {{ item.product.price|floatformat:2 }} บาท</div>
+                            {% if item.product.box_price > 0 %}
+                            <label class="d-flex align-items-center gap-1 mt-1" style="cursor:pointer;font-size:0.8rem;">
+                                <input type="checkbox" {% if item.with_box %}checked{% endif %} onchange="toggleBox({{ item.id }})" style="accent-color:var(--primary);">
+                                <span>📦 รับพร้อมกล่อง <span class="text-muted">(+{{ item.product.box_price|floatformat:0 }} บ./ชิ้น)</span></span>
+                            </label>
+                            <div class="mt-1" style="font-size:0.7rem;color:#D97706;background:#FEF3C7;border-radius:8px;padding:4px 8px;">
+                                <i class="bi bi-info-circle"></i> แป้งนุ่มมาก ถ้าไม่รับกล่องอาจเสียรูป
+                            </div>
+                            {% else %}
+                            <div class="mt-1" style="font-size:0.75rem;color:#16A34A;">
+                                <i class="bi bi-box-seam me-1"></i>ราคานี้รวมกล่องแล้ว
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="item-controls">
+
+                            <!-- Qty -->
+                            <div class="qty-selector-modern">
+                                <button type="button" class="qty-btn" data-qty-item="{{ item.id }}" data-qty-dir="-1" title="ลดจำนวน (กดค้างเพื่อลดต่อเนื่อง)" aria-label="ลดจำนวน">−</button>
+                                <input type="number"
+                                       class="qty-value qty-input"
+                                       id="qty-{{ item.id }}"
+                                       value="{{ item.quantity }}"
+                                       min="{{ item.product.min_order_qty|default:1 }}"
+                                       max="999"
+                                       step="1"
+                                       inputmode="numeric"
+                                       pattern="[0-9]*"
+                                       data-min="{{ item.product.min_order_qty|default:1 }}"
+                                       data-max="999"
+                                       data-item-id="{{ item.id }}"
+                                       aria-label="จำนวนสินค้า">
+                                <button type="button" class="qty-btn" data-qty-item="{{ item.id }}" data-qty-dir="1" title="เพิ่มจำนวน (กดค้างเพื่อเพิ่มต่อเนื่อง)" aria-label="เพิ่มจำนวน">+</button>
+                            </div>
+
+                            <!-- Subtotal -->
+                            <div class="item-total">
+                                <span id="subtotal-{{ item.id }}">{{ item.subtotal|floatformat:2 }}</span>
+                                <span style="font-size:0.8rem;color:#6B7280;font-weight:400;"> บาท</span>
+                            </div>
+
+                            <!-- Remove -->
+                            <button class="btn-remove-item" onclick="removeItem({{ item.id }})" title="ลบสินค้า">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-cart-section" class="empty-state" {% if items %}style="display:none;"{% endif %}>
+                <div class="empty-icon-wrap">
+                    <i class="bi bi-cart-x"></i>
+                </div>
+                <h4>ยังไม่มีสินค้าในตะกร้า</h4>
+                <p>เลือกสินค้าที่คุณชื่นชอบ แล้วกลับมาที่นี่อีกครั้ง</p>
+                <a href="{% url 'product_list' %}" class="btn btn-primary-custom px-5 btn-ripple">
+                    <i class="bi bi-grid me-2"></i>ดูสินค้าทั้งหมด
+                </a>
+            </div>
+
+            <div class="text-center mt-3" id="browse-more-section" {% if not items %}style="display:none;"{% endif %}>
+                <a href="{% url 'product_list' %}" class="btn btn-outline-custom px-4 btn-ripple">
+                    <i class="bi bi-plus-circle me-2"></i>เพิ่มสินค้า ดูสินค้าทั้งหมด
+                </a>
+            </div>
+
+        </div>
+
+        <!-- RIGHT: Summary -->
+        <div class="col-lg-4">
+            <div class="summary-card">
+                <div class="summary-head">
+                    <i class="bi bi-receipt"></i> สรุปคำสั่งซื้อ
+                </div>
+                <div class="summary-body">
+
+                    <div id="summary-items-list">
+                    {% if items %}
+                    {% for item in items %}
+                    <div class="s-row" id="summary-row-{{ item.id }}" style="border:none;padding-bottom:0;">
+                        <span>{{ item.product.name }} <span class="text-muted">×<span id="summary-qty-{{ item.id }}">{{ item.quantity }}</span></span></span>
+                        <strong style="color:var(--text);"><span id="summary-linetotal-{{ item.id }}">{{ item.product.price|mul:item.quantity|floatformat:2 }}</span> บาท</strong>
+                    </div>
+                    {% if item.product.box_price > 0 %}
+                    <div class="s-row" id="boxfee-row-{{ item.id }}" style="padding-top:2px;padding-bottom:12px;border-bottom:1px solid #E5E7EB;margin-bottom:8px;{% if item.with_box %}color:#16A34A;{% else %}color:#9CA3AF;{% endif %}">
+                        <span style="font-size:0.8rem;" id="boxfee-label-{{ item.id }}">
+                            {% if item.with_box %}
+                            <i class="bi bi-box-seam"></i> รับกล่อง <span class="text-muted" style="font-size:0.7rem;">({{ item.product.box_price|floatformat:0 }} บ./ชิ้น)</span>
+                            {% else %}
+                            <i class="bi bi-box"></i> ไม่รับกล่อง
+                            {% endif %}
+                        </span>
+                        <strong style="font-size:0.8rem;">
+                            {% if item.with_box %}
+                            <span id="boxfee-qty-{{ item.id }}">{{ item.quantity }}</span> × <span id="boxfee-unit-{{ item.id }}">{{ item.product.box_price|floatformat:2 }}</span>
+                            = <span id="boxfee-total-{{ item.id }}">{{ item.product.box_price|mul:item.quantity|floatformat:2 }}</span> บาท
+                            {% else %}
+                            <span style="color:#9CA3AF;">—</span>
+                            {% endif %}
+                        </strong>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    </div>
+
+                    <div class="cart-summary-highlight d-flex align-items-center gap-2" style="margin-top:8px;">
+                        <i class="bi bi-truck fs-5" style="color:#FF9800;"></i>
+                        <span class="free-ship">สั่งครบ {{ free_shipping_min_trays }} ถาดขึ้นไป <span style="color:#E53935;">จัดส่งฟรี</span></span>
+                    </div>
+
+                    <div class="s-row total-row">
+                        <span>ยอดรวมทั้งหมด</span>
+                        <strong class="total-amount">
+                            <span id="total-price">{{ total|floatformat:2 }}</span> บาท
+                        </strong>
+                    </div>
+
+                    <div class="d-grid mt-4">
+                        <a href="{% url 'checkout' %}"
+                           class="btn-proceed {% if not items %}disabled{% endif %}"
+                           id="checkoutBtn">
+                            <i class="bi bi-bag-check"></i> ดำเนินการสั่งซื้อ
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('checkoutBtn')?.addEventListener('click', async function(e) {
+  if (_togglePending > 0) {
+    e.preventDefault();
+    this.innerHTML = '<i class="bi bi-hourglass-split"></i> กำลังบันทึก...';
+    this.style.pointerEvents = 'none';
+    await new Promise(function(resolve) {
+      var check = setInterval(function() {
+        if (_togglePending === 0) {
+          clearInterval(check);
+          resolve();
+        }
+      }, 50);
+    });
+    window.location.href = this.href;
+  }
+});
+</script>
+{% endblock %}

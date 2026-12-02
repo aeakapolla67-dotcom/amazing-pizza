@@ -1,0 +1,86 @@
+{% extends "products/admin/base_admin.html" %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0"><i class="bi bi-person me-2" style="color:var(--primary)"></i>{{ profile_user.username }}</h4>
+  <a href="{% url 'admin_user_list' %}" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left me-1"></i>กลับ</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card-custom-static p-4 text-center">
+      <i class="bi bi-person-circle" style="font-size:4rem;color:var(--text-muted);"></i>
+      <h5 class="fw-bold mt-2">{{ profile_user.get_full_name|default:profile_user.username }}</h5>
+      <p class="text-muted small">@{{ profile_user.username }}</p>
+      <hr class="divider-custom">
+      <div class="text-start">
+        <p class="mb-1"><small class="text-muted">อีเมล:</small> <strong>{{ profile_user.email|default:"-" }}</strong></p>
+        <p class="mb-1"><small class="text-muted">สมัครเมื่อ:</small> <strong>{{ profile_user.date_joined|date:"d/m/Y" }}</strong></p>
+        <p class="mb-1"><small class="text-muted">สถานะ:</small>
+          {% if profile_user.is_active %}<span class="badge badge-success-custom">Active</span>{% else %}<span class="badge badge-secondary-custom">Inactive</span>{% endif %}
+          {% if profile_user.is_staff %}<span class="badge badge-info-custom">Admin</span>{% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card-custom-static p-4 mb-3">
+      <h6 class="fw-bold mb-3"><i class="bi bi-info-circle me-2" style="color:var(--primary)"></i>ข้อมูลส่วนตัว</h6>
+      {% with profile=profile_user.profile %}
+      <div class="row g-2">
+        <div class="col-md-6"><small class="text-muted d-block">เบอร์โทร</small><strong>{{ profile.phone|default:"-" }}</strong></div>
+        <div class="col-md-6"><small class="text-muted d-block">อีเมลแจ้งเตือน</small><strong>{{ profile.notification_email|default:"-" }}</strong></div>
+      </div>
+      {% endwith %}
+    </div>
+
+    <div class="card-custom-static p-4 mb-3">
+      <h6 class="fw-bold mb-3"><i class="bi bi-geo-alt me-2" style="color:var(--primary)"></i>ที่อยู่</h6>
+      {% with addresses=profile_user.address_set.all %}
+      {% if addresses %}
+        {% for addr in addresses %}
+        <div class="border rounded-4 p-3 mb-2">
+          <div class="d-flex justify-content-between">
+            <strong>{{ addr.name }}</strong>
+            {% if addr.is_default %}<span class="badge bg-danger rounded-pill">ค่าเริ่มต้น</span>{% endif %}
+          </div>
+          <small class="text-muted d-block"><i class="bi bi-telephone me-1"></i>{{ addr.phone }}</small>
+          <small class="text-muted d-block"><i class="bi bi-geo-alt me-1"></i>{{ addr.full_address }}</small>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted mb-0">ไม่มีที่อยู่</p>
+      {% endif %}
+      {% endwith %}
+    </div>
+
+    <div class="card-custom-static p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-box-seam me-2" style="color:var(--primary)"></i>ออเดอร์ล่าสุด</h6>
+      {% with orders=profile_user.order_set.all %}
+      {% if orders %}
+        {% for o in orders|slice:":5" %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <div>
+            <strong><span style="color:var(--text-muted);font-weight:400;">#</span>{{ o.id }}</strong>
+            <small class="text-muted ms-2">{{ o.created_at|date:"d/m/Y" }}</small>
+          </div>
+          <div>
+            <span class="fw-semibold">{{ o.total_price }} บ.</span>
+            <span class="status-badge ms-2
+              {% if o.status == 'pending' %}" style="background:#FEF3C7;color:#D97706;
+              {% elif o.status == 'paid' %}" style="background:#DBEAFE;color:#2563EB;
+              {% elif o.status == 'shipping' %}" style="background:#E0E7FF;color:#4F46E5;
+              {% elif o.status == 'completed' %}" style="background:#DCFCE7;color:#16A34A;
+              {% elif o.status == 'cancelled' %}" style="background:#FEE2E2;color:#EF4444;
+              {% endif %}">{{ o.get_status_display }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted mb-0">ยังไม่มีออเดอร์</p>
+      {% endif %}
+      {% endwith %}
+    </div>
+  </div>
+</div>
+{% endblock %}

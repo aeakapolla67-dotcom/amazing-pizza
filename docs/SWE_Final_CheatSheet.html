@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>SWE Final — ฉบับบรรยายเข้าใจง่าย</title>
+<style>
+  @page { size: A4; margin: 12mm 13mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "TH Sarabun New", "Sarabun", "Tahoma", sans-serif;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #000;
+  }
+  .title {
+    text-align: center; font-size: 17px; font-weight: bold;
+    border: 2px solid #000; padding: 5px; margin-bottom: 8px;
+  }
+  .title .sub { font-size: 10.5px; font-weight: normal; }
+  .sec {
+    background: #000; color: #fff; font-size: 13px; font-weight: bold;
+    padding: 4px 10px; margin: 12px 0 6px;
+  }
+  h2 { font-size: 12px; font-weight: bold; margin: 9px 0 3px; border-bottom: 1px solid #000; padding-bottom: 1px; }
+  h3 { font-size: 11.5px; font-weight: bold; margin: 7px 0 3px; }
+  p { margin-bottom: 4px; text-align: justify; }
+  ul, ol { margin: 3px 0 6px 20px; }
+  li { margin-bottom: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin: 5px 0 8px; }
+  th, td { border: 1px solid #000; padding: 2px 6px; vertical-align: top; text-align: left; }
+  th { font-weight: bold; }
+  pre {
+    font-family: "Consolas", "Courier New", monospace; font-size: 10px;
+    border: 1px solid #000; border-left: 3px solid #000;
+    padding: 4px 8px; margin: 4px 0 7px; white-space: pre-wrap; line-height: 1.3;
+  }
+  .analogy { border: 1px dashed #000; padding: 4px 9px; margin: 5px 0 8px; }
+  .analogy::before { content: "เปรียบเทียบให้เห็นภาพ: "; font-weight: bold; }
+  .why { border-left: 4px solid #000; padding: 3px 0 3px 8px; margin: 5px 0 8px; }
+  .why::before { content: "ทำไมต้องรู้: "; font-weight: bold; }
+  .recap { border: 1.5px solid #000; padding: 4px 9px; margin: 6px 0 8px; }
+  .recap::before { content: "สรุปจำง่าย: "; font-weight: bold; }
+  .dict { border: 1.5px solid #000; padding: 4px 9px; margin: 6px 0 8px; }
+  .dict .h { font-weight: bold; display: block; margin-bottom: 2px; }
+  b, strong { font-weight: bold; }
+  code { font-family: "Consolas", monospace; border: 0.5px solid #000; padding: 0 2px; }
+  .q { font-weight: bold; margin: 5px 0 2px; }
+  .a { margin: 1px 0 6px 12px; }
+  .a .lbl { font-weight: bold; }
+  .blank { border-bottom: 1px dotted #000; padding: 0 8px; font-weight: bold; }
+  .exam-q { border: 1px solid #000; padding: 4px 8px; margin: 6px 0; }
+  .note { font-size: 10px; font-style: italic; }
+</style>
+</head>
+<body>
+
+<div class="title">
+  ชีทบรรยายสรุป Software Engineering (35%) — อ่านเข้าใจได้ด้วยตัวเอง
+  <span class="sub">Effect · WBS · CMMI · Process Validation · 15 ต.ค. 2569 · Open Book</span>
+</div>
+
+<p>เอกสารนี้เขียนแบบ <b>เล่าให้ฟังทีละขั้น</b> ว่าแต่ละเรื่องคืออะไร ทำไมต้องมี และเอาไปใช้ยังไง พร้อมตัวอย่างคิดจริงและภาคผนวกข้อสอบจำลอง+เฉลยท้ายเล่ม อ่านจบแล้วตอบข้อสอบได้เลย</p>
+
+<!-- ==================== ข้อ 1 ==================== -->
+<div class="sec">ข้อ 1 — Effort Estimates (ประเมินแรงงาน): อธิบายทีละขั้น</div>
+
+<h2>1) Effort Estimation คืออะไร</h2>
+<p>เวลาเราจะทำโปรเจคซอฟต์แวร์ ก่อนเริ่มต้องตอบคำถาม 3 ข้อให้ได้ก่อนว่า <b>ต้องใช้คนกี่คน (effort)</b>, <b>ใช้เวลากี่เดือน (schedule)</b>, <b>งบเท่าไหร่ (cost)</b> การ "ประเมินแรงงาน" คือการคาดคะเนล่วงหน้าว่างานนี้จะกิน <b>แรงคน × เวลา</b> เท่าไหร่ หน่วยที่ใช้คือ <b>คน-เดือน (person-month, PM)</b> = คน 1 คนทำงาน 1 เดือน</p>
+<div class="analogy">เหมือนจะเปิดร้านพิซซ่าแล้วต้องตอบว่า "ทำพิซซ่า 100 ถาด ต้องใช้พนักงานกี่คน ใช้เวลากี่ชั่วโมง" — ถ้าประเมินต่ำไปก็ทำไม่ทัน ถ้าสูงไปก็เสียต้นทุนฟรี</div>
+
+<h2>2) มีวิธีประเมินหลายแบบ — เลือกตามข้อมูลที่มี</h2>
+<p>ไม่มีวิธีไหนดีที่สุด ขึ้นกับว่าเรารู้อะไรตอนนั้น:</p>
+<table>
+<tr><th>วิธี</th><th>หน่วย</th><th>ใช้ตอนไหน / ข้อดี-ข้อเสีย</th></tr>
+<tr><td>Expert Judgment / Delphi</td><td>คน-เดือน</td><td>ไม่มีข้อมูลเลย → ถามผู้เชี่ยวชาญหลายคน แล้วหาข้อยุติร่วม (Delphi = ถามวนหลายรอบจนความคิดเห็นตรงกัน)</td></tr>
+<tr><td>Estimation by Analogy</td><td>คน-เดือน</td><td>เคยทำโปรเจคคล้ายๆ มาก่อน → เทียบกับของเก่า</td></tr>
+<tr><td>LOC-based</td><td>KLOC</td><td>มีประวัติโปรเจคเก่าว่ามีกี่บรรทัดโค้ดต่อแรงคน</td></tr>
+<tr><td>Function Point (FP)</td><td>FP</td><td>ทำได้ตั้งแต่ต้นโปรเจค เพราะนับจาก "สิ่งที่ผู้ใช้เห็น" ไม่ใช่โค้ด</td></tr>
+<tr><td>Use Case Points (UCP)</td><td>UCP</td><td>มี use case diagram แล้ว</td></tr>
+<tr><td><b>COCOMO</b></td><td>คน-เดือน</td><td>รู้ขนาดงาน (KLOC หรือ FP) → แปลงเป็นแรงงานด้วยสูตร</td></tr>
+<tr><td>Putnam (Rayleigh)</td><td>คน-เดือน</td><td>โปรเจคใหญ่ ใช้ดู trade-off ระหว่างเพิ่มคนกับย่นเวลา</td></tr>
+</table>
+
+<h2>3) COCOMO — สูตรคลาสสิกที่ต้องจำ</h2>
+<p>COCOMO (Constructive Cost Model) ของ Barry Boehm เป็นวิธีที่ข้อสอบออกบ่อยที่สุด เพราะ<b>มีสูตรชัดเจน คิดเลขได้</b> แนวคิดคือ: "<b>งานยิ่งใหญ่ แรงงานยิ่งมากกว่าโปรพอร์ชัน</b>"</p>
+<pre>Effort (PM)  = a × (KLOC)^b        ← แรงงาน (คน-เดือน)
+Time  (TDEV) = c × (Effort)^d      ← เวลาที่ใช้ (เดือน)
+Avg Staff    = Effort ÷ TDEV        ← ต้องใช้คนเฉลี่ยกี่คน
+Productivity = KLOC ÷ Effort        ← 1 คน-เดือนได้กี่พันบรรทัด</pre>
+<p>ค่าคงที่ a, b, c, d ขึ้นกับ "ประเภทโปรเจค" เพราะงานยากง่ายต่างกัน:</p>
+<table>
+<tr><th>ประเภท</th><th>ความหมายที่เข้าใจง่าย</th><th>a</th><th>b</th><th>c</th><th>d</th></tr>
+<tr><td><b>Organic</b></td><td>งานเล็ก ทีมคุ้นเคย ไม่มีข้อจำกัดแปลกๆ (เช่นระบบหลังบ้านร้านค้า)</td><td>2.4</td><td>1.05</td><td>2.5</td><td>0.38</td></tr>
+<tr><td><b>Semi-detached</b></td><td>งานขนาดกลาง ทีมและโจทย์ความยากปานกลาง</td><td>3.0</td><td>1.12</td><td>2.5</td><td>0.35</td></tr>
+<tr><td><b>Embedded</b></td><td>งานที่มีข้อจำกัด hardware/กฎเกณฑ์เข้มงวด (เช่นซอฟต์แวร์ในเครื่องบิน)</td><td>3.6</td><td>1.20</td><td>2.5</td><td>0.32</td></tr>
+</table>
+<div class="why">สังเกตว่า b &gt; 1 เสมอ (1.05, 1.12, 1.20) ตัวเลขนี้ทำให้ <b>งานโตเท่าตัว แรงงานโตมากกว่าหนึ่งเท่าตัว</b> นี่คือเหตุผลที่ระบบใหญ่ๆ กินแรงคนมหาศาล และเป็นที่มาของ <b>Brooks's Law</b> ที่ว่า "โปรเจคที่ช้า ถ้าเพิ่มคนจะยิ่งช้า" เพราะงานมันไม่แบ่งตรงๆ</div>
+
+<h3>COCOMO มี 3 ระดับความละเอียด</h3>
+<ul>
+<li><b>Basic</b> — คิดจาก KLOC อย่างเดียว (หยาบ)</li>
+<li><b>Intermediate</b> — คูณเพิ่มด้วย <b>EAF</b> (Effort Adjustment Factor) = ผลคูณของ 15 ตัวแปร (cost drivers) ที่บอกว่าทีมเก่งไหม, เครื่องมือดีไหม, ข้อจำกัดเยอะไหม</li>
+<li><b>Detailed</b> — คิด EAF แยกรายโมดูล (ละเอียดสุด)</li>
+</ul>
+<p><b>15 cost drivers</b> แบ่ง 4 กลุ่ม: ตัวผลิตภัณฑ์ (RELY, DATA, CPLX) · ฮาร์ดแวร์ (TIME, STOR, VIRT, TURN) · บุคลากร (ACAP, AEXP, PCAP, PEXP, LTEX) · โครงการ (MODP, TOOL, SCED)</p>
+
+<h3>ตัวอย่างคิดจริง: โปรเจค Organic ขนาด 33.6 KLOC</h3>
+<pre>Effort = 2.4 × (33.6)^1.05
+       33.6^1.05 ≈ 40.05
+     Effort ≈ 2.4 × 40.05 = 96.1 PM
+TDEV   = 2.5 × (96.1)^0.38 ≈ 2.5 × 5.66 ≈ 14.1 เดือน
+Avg staff = 96.1 ÷ 14.1 ≈ 6.8 → ต้องใช้ราว 7 คน</pre>
+<div class="recap">effort เป็น <b>คน-เดือน</b> · เวลาเป็น <b>เดือน</b> · คน = effort÷เวลา · b&gt;1 ทำให้งานใหญ่กินแรงเกินสัดส่วน</div>
+
+<h2>4) Function Point (FP) — นับจาก "มุมผู้ใช้"</h2>
+<p>บางทีตอนต้นโปรเจคยังไม่มีโค้ดให้ดู จะนับ LOC ก็ไม่ได้ FP แก้ปัญหานี้ด้วยการ<b>นับ "ฟังก์ชัน" ที่ระบบทำเพื่อผู้ใช้</b> แล้วแปลงเป็นคะแนน เราจะได้ค่าประมาณที่ไม่ขึ้นกับภาษาโปรแกรม</p>
+<div class="analogy">เหมือนประเมินราคาบ้านจาก "จำนวนห้องนอน ห้องน้ำ ห้องครัว" ไม่ใช่จาก "จำนวนอิฐ"</div>
+<p>นับ 5 องค์ประกอบนี้ (แต่ละอย่างมีน้ำหนัก ง่าย/ปานกลาง/ซับซ้อน):</p>
+<table>
+<tr><th>องค์ประกอบ</th><th>หมายถึง</th><th>Simple</th><th>Average</th><th>Complex</th></tr>
+<tr><td>External Inputs (EI)</td><td>ข้อมูลที่ผู้ใช้ "ป้อนเข้า"</td><td>3</td><td>4</td><td>6</td></tr>
+<tr><td>External Outputs (EO)</td><td>ข้อมูลที่ระบบ "ส่งออก" ให้ผู้ใช้</td><td>4</td><td>5</td><td>7</td></tr>
+<tr><td>External Inquiries (EQ)</td><td>การ "ค้นถาม" ข้อมูล</td><td>3</td><td>4</td><td>6</td></tr>
+<tr><td>Internal Logical Files (ILF)</td><td>ไฟล์ข้อมูลภายในที่ระบบดูแล</td><td>7</td><td>10</td><td>15</td></tr>
+<tr><td>External Interface Files (EIF)</td><td>ไฟล์ที่ระบบอื่นดูแล แต่เราเรียกใช้</td><td>5</td><td>7</td><td>10</td></tr>
+</table>
+<div class="why">ยังไม่จบ — ระบบที่ต้องการความแม่นยำสูง/เชื่อมต่อเยอะ จะทำงานยากขึ้น เราจึงปรับด้วย <b>14 ปัจจัย (GSC)</b> ให้คะแนน 0–5 ต่อปัจจัย แล้วรวมเป็น VAF เพื่อกันไม่ให้ประเมินต่ำเกินไป</div>
+<pre>UFP = Σ (จำนวน × น้ำหนัก)                 ← คะแนนดิบ
+VAF = 0.65 + (0.01 × ΣFi)   (ΣFi = รวม 14 GSC) → ได้ 0.65 ถึง 1.35
+AFP = UFP × VAF                            ← คะแนนสุทธิ
+LOC ต่อ FP (แปลงเป็นโค้ด): Asm320 · C128 · COBOL105 · C++64 · Java53 · Python30
+Effort = LOC ÷ Productivity (LOC/PM)</pre>
+<h3>ตัวอย่าง</h3>
+<p>EI 3 (avg), EO 2 (avg), ILF 2 (complex), รวม GSC = 35</p>
+<pre>UFP = (3×4)+(2×5)+(2×15) = 12+10+30 = 52
+VAF = 0.65 + 0.35 = 1.00 → AFP = 52 × 1.00 = 52 FP
+ถ้าเขียน Java (53 LOC/FP): LOC = 52 × 53 = 2,756 บรรทัด</pre>
+
+<h2>5) Use Case Points (UCP) — ประเมินจาก use case</h2>
+<p>ถ้ามี use case diagram แล้ว UCP ประเมินจาก <b>นักแสดง (actor)</b> ที่มาใช้งาน + <b>use case</b> ที่ระบบต้องรองรับ ยิ่งแต่ละอันซับซ้อน คะแนนยิ่งมาก</p>
+<pre>UUCP = UAW (คะแนน actor) + UUCW (คะแนน use case)
+UCP  = UUCP × TCF × ECF
+Effort = UCP × PF (productivity factor เช่น 20 ชม.ต่อ UCP)</pre>
+<ul>
+<li><b>คะแนน actor:</b> Simple = 1 (ระบบอื่นเรียกผ่าน API) · Average = 2 (ผ่านโปรโตคอล) · Complex = 3 (มนุษย์ใช้งานผ่านหน้าจอ GUI)</li>
+<li><b>คะแนน use case</b> (นับจำนวน transaction ในนั้น): ≤3 ครั้ง = Simple (5) · 4–7 = Average (10) · &gt;7 = Complex (15)</li>
+<li><b>TCF</b> (Technical Complexity Factor) = 0.6 + 0.01×TFactor (จาก 13 ปัจจัยทางเทคนิค)</li>
+<li><b>ECF</b> (Environmental Complexity Factor) = 1.4 − 0.03×EFactor (จาก 8 ปัจจัยด้านทีม/สภาพแวดล้อม)</li>
+</ul>
+<h3>ตัวอย่าง</h3>
+<pre>Actors: complex 3 ตัว (3 คะแนน), average 2 ตัว (2 คะแนน) → UAW = 3×3 + 2×2 = 13
+Use cases: average 4 ตัว (10), complex 1 ตัว (15) → UUCW = 4×10 + 1×15 = 55
+UUCP = 13 + 55 = 68
+TFactor = 45 → TCF = 0.6 + 0.45 = 1.05
+EFactor = 15 → ECF = 1.4 − 0.45 = 0.95
+UCP = 68 × 1.05 × 0.95 ≈ 67.8
+Effort = 67.8 × 20 = 1,356 ชม. ≈ 169.5 คน-วัน</pre>
+<div class="recap">FP/UCP/CMMI ทั้งหมดเป็นเพียง "การคาดคะเน" ไม่มีสูตรไหนแม่น 100% ให้ความสำคัญกับการ <b>แสดงวิธีคิด</b> มากกว่าคำตอบเป๊ะ</div>
+
+<!-- ==================== ข้อ 2 ==================== -->
+<div class="sec">ข้อ 2 — Work Breakdown Structure (WBS): อธิบายทีละขั้น</div>
+
+<h2>1) WBS คืออะไร และทำไมต้องมี</h2>
+<p>WBS คือการ <b>ย่อยงานใหญ่ออกเป็นงานย่อยๆ เป็นชั้นๆ (ต้นไม้)</b> จนถึงงานที่เล็กพอจะ ประเมิน และ มอบหมาย ให้ใครคนหนึ่งรับผิดชอบได้</p>
+<div class="analogy">เหมือนการทำกับข้าวจานใหญ่ ถ้าบอกว่า "ทำมื้อเย็น" ก็ทำไม่ถูก แต่ถ้าย่อยเป็น "ซื้อของ → เตรียมผัก → ผัด → จัดจาน" แต่ละขั้นก็ทำได้และรู้ว่าใครรับผิดชอบ</div>
+<div class="why">งานที่ไม่ย่อย = ประเมินเวลาไม่ได้ = ควบคุมโปรเจคไม่ได้ WBS จึงเป็นจุดเริ่มต้นของการวางแผนทั้งหมด</div>
+
+<h2>2) กฎที่ข้อสอบชอบถาม</h2>
+<ol>
+<li><b>100% Rule</b> — WBS ต้องครอบคลุมงานทั้งหมดของโปรเจคพอดี 100% ไม่ขาด (ทำงานไม่ครบ) และไม่เกิน (ทำงานนอกขอบเขต) และงานย่อยห้ามทับซ้อนกัน (เรียกว่า MECE)</li>
+<li><b>เน้นสิ่งที่ส่งมอบ (deliverable-oriented)</b> — ปลายแต่ละกิ่งคือ "ชิ้นงานที่ส่งมอบ" ไม่ใช่แค่ "กิจกรรม"</li>
+<li>แต่ละ parent ควรมีลูก <b>4–7 ± 2</b> กิ่ง (ถ้าเยอะเกินให้จัดกลุ่มใหม่)</li>
+<li>ทุกล่างสุด (<b>Work Package</b>) ต้องมีคำอธิบายใน <b>WBS Dictionary</b>: ขอบเขต, ทรัพยากร, ผู้รับผิดชอบ, เกณฑ์ว่าเสร็จ</li>
+<li><b>WBS ไม่ใช่ Gantt chart</b> — WBS ตอบว่า "ทำอะไรบ้าง" ส่วนตารางเวลา (Gantt) ตอบว่า "ทำเมื่อไหร่"</li>
+</ol>
+
+<h2>3) ตัวอย่าง WBS ของระบบเรา (Amazing Pizza E-commerce) — ละเอียด 3 ระดับ</h2>
+<p>นี่คือ WBS ของโปรเจคจริงของเรา แตกจนถึงระดับ <b>งานย่อยที่ระบบทำได้จริง</b> (ตรงกับแอป accounts / products ในโค้ด) ไม่ใช่คำกว้างๆ:</p>
+<pre>0. Amazing Pizza E-commerce System
+├─ 1. Project Management &amp; Planning
+│    1.1 Kick-off &amp; Scope   1.2 Effort/Schedule Estimate
+│    1.3 Risk &amp; Quality Plan
+├─ 2. Requirement Analysis
+│    2.1 Elicitation (สัมภาษณ์เจ้าของร้าน)
+│    2.2 Use Case Diagram (15 use cases)   2.3 ER Diagram
+│    2.4 SRS Document
+├─ 3. System Design
+│    3.1 Architecture (Django MVT)
+│    3.2 Database Design (PostgreSQL)
+│    3.3 UI/UX (Bootstrap 5.3, responsive 4 breakpoints)
+│    3.4 API Design (JSON endpoints)
+├─ 4. Implementation
+│   ├─ 4.1 Accounts Module
+│   │    4.1.1 Register + Email Verification
+│   │    4.1.2 Login (username/email) + Rate Limiting
+│   │    4.1.3 Google OAuth (django-allauth)
+│   │    4.1.4 Password Reset/Change (code-based)
+│   │    4.1.5 Profile &amp; Address CRUD
+│   │    4.1.6 Notification Settings + Districts API
+│   ├─ 4.2 Product Module
+│   │    4.2.1 Category &amp; Product CRUD (8 ขนาด)
+│   │    4.2.2 Product List / Thai Smart Search / Filter
+│   │    4.2.3 Product Detail + Reviews &amp; Rating
+│   │    4.2.4 Recommendations (Collaborative Filtering)
+│   ├─ 4.3 Cart Module
+│   │    4.3.1 Add/Remove/Qty (AJAX)   4.3.2 Box Toggle (box fee)
+│   │    4.3.3 Real-time Order Summary (session cart)
+│   ├─ 4.4 Checkout &amp; Order Module
+│   │    4.4.1 Address + Shipping Zone (4 zones)
+│   │    4.4.2 Coupon Apply   4.4.3 Payment (PromptPay QR/COD/Pickup)
+│   │    4.4.4 Order Success + Invoice
+│   │    4.4.5 My Orders / Order Detail / Cancel
+│   │    4.4.6 Slip Upload + OCR Auto-Verify (EasyOCR)
+│   │    4.4.7 Order Status Flow + Notifications
+│   ├─ 4.5 Admin Dashboard
+│   │    4.5.1 Sales Charts (daily/monthly/yearly)
+│   │    4.5.2 Order Management + CSV Export
+│   │    4.5.3 Product/Category/User/Ingredient CRUD
+│   │    4.5.4 Production Summary + Sales Forecast
+│   │    4.5.5 Review Analysis
+│   ├─ 4.6 AI Module
+│   │    4.6.1 Customer Chat (order lookup, cart, guide)
+│   │    4.6.2 Admin Chat (stats, orders, products)
+│   │    4.6.3 Review Sentiment Analysis (Gemini)
+│   └─ 4.7 Notification Module
+│        4.7.1 Email (SMTP)   4.7.2 LINE Messaging API
+├─ 5. Testing
+│    5.1 Unit Test (accounts, products)   5.2 Integration Test
+│    5.3 System &amp; UAT   5.4 Security (IDOR, rate limit, prompt injection)
+├─ 6. Deployment
+│    6.1 Server &amp; PostgreSQL Setup   6.2 collectstatic
+│    6.3 Slip Cleanup Scheduler   6.4 Go-Live
+└─ 7. Documentation &amp; Training
+     7.1 User Manual   7.2 Use Case / ER Diagrams   7.3 Training Shop Staff</pre>
+<p>การแตกแบบนี้เรียกว่า <b>Hybrid</b> — กิ่ง 1–3 กับ 5–7 แตกตามขั้นตอนการพัฒนา (Phase) ส่วนกิ่ง 4 แตกตาม "โมดูล/ฟีเจอร์" (ตรงกับแอปจริงในโค้ด) นี่คือวิธีที่ใช้จริงมากที่สุด</p>
+<div class="dict">
+<span class="h">WBS Dictionary ตัวอย่าง (Work Package 4.4.6 Slip Upload + OCR)</span>
+<b>ขอบเขต:</b> ลูกค้าอัปโหลดสลิปโอนเงิน → ระบบตรวจอัตโนมัติ (เช็คการใช้สลิปซ้ำด้วย SHA256, คำสำคัญธนาคาร/PromptPay, ยอดตรง ต่าง ≤ 1฿, วันที่สลิปเป็นวันนี้/เมื่อวาน)<br>
+<b>ทรัพยากร:</b> Python + EasyOCR + Django view + media/slips/<br>
+<b>ผู้รับผิดชอบ:</b> สมาชิกที่ดูแลโมดูล Order<br>
+<b>เกณฑ์เสร็จ (Definition of Done):</b> สลิปถูกต้อง → เปลี่ยนสถานะเป็น paid + ส่งแจ้งเตือน LINE/อีเมล ; สลิปผิด → แจ้งเหตุผลให้ลูกค้า
+</div>
+<div class="recap">ย่อยเป็นต้นไม้ · 100% Rule · work package อยู่ล่างสุด · ปลายทาง = สิ่งที่ส่งมอบ · WBS ≠ ตารางเวลา · แตกตาม "โมดูลจริง" ให้ตรงกับระบบเรา</div>
+
+<!-- ==================== ข้อ 3 ==================== -->
+<div class="sec">ข้อ 3 — CMMI: อธิบายทีละขั้น</div>
+
+<h2>1) CMMI คืออะไร</h2>
+<p>CMMI = <b>Capability Maturity Model Integration</b> พัฒนาโดย <b>SEI (Software Engineering Institute)</b> มหาวิทยาลัย <b>Carnegie Mellon</b> มันคือ <b>กรอบมาตรฐานสำหรับวัดว่า "กระบวนการทำงาน" ของบริษัทดีแค่ไหน</b> เพื่อให้ผลิตซอฟต์แวร์ได้คุณภาพสม่ำเสมอ</p>
+<div class="analogy">เหมือนวัด "วุฒิภาวะ" ของคนทำงาน — มือใหม่ทำมั่ว (Level 1) → มีระบบ/มีแผนงาน (Level 2) → มีมาตรฐานทั้งทีม (Level 3) → วัดผลด้วยตัวเลขได้ (Level 4) → พัฒนาตัวเองตลอดเวลา (Level 5)</div>
+
+<h2>2) CMMI วัดได้ 2 แบบ (2 representations)</h2>
+<ul>
+<li><b>Staged</b> — วัดเป็น <b>Maturity Levels 1–5</b> (ต้องผ่านครบทุกข้อของ level นั้นก่อนจะขึ้น level ถัดไป)</li>
+<li><b>Continuous</b> — วัดเป็น <b>Capability Levels 0–5</b> รายพื้นที่งาน (เลือกปรับปรุงเป็นเรื่องๆ ได้) — <b>สังเกตว่าเริ่มที่ 0 ไม่ใช่ 1</b></li>
+</ul>
+
+<h2>3) Maturity Levels 1–5 (ท่องว่า I-M-D-Q-O)</h2>
+<table>
+<tr><th>Level</th><th>ชื่อ</th><th>อธิบายให้เห็นภาพ</th></tr>
+<tr><td>1</td><td><b>Initial</b></td><td>ทำงานแบบ <b>ad hoc</b> ตามใจ ไม่มีแผน ทำได้หรือไม่ได้ขึ้นกับว่ามีคนเก่ง ("hero") ช่วยไว้ คาดเดาผลลัพธ์ไม่ได้</td></tr>
+<tr><td>2</td><td><b>Managed</b></td><td>เริ่ม <b>บริหารระดับโปรเจค</b> ได้ — มีแผน มีการติดตามงาน มีการจัดการ requirement ระดับโปรเจค</td></tr>
+<tr><td>3</td><td><b>Defined</b></td><td>มี <b>กระบวนการมาตรฐานใช้ร่วมกันทั้งองค์กร</b> (ไม่ใช่ต่างคนต่างทำ) และปรับ (tailor) ให้เข้ากับแต่ละโปรเจคได้</td></tr>
+<tr><td>4</td><td><b>Quantitatively Managed</b></td><td><b>ควบคุมด้วยตัวเลข/สถิติ</b> ตั้งเป้าเป็นปริมาณ เช่น defect rate แล้วติดตาม</td></tr>
+<tr><td>5</td><td><b>Optimizing</b></td><td><b>ปรับปรุงกระบวนการอย่างต่อเนื่อง</b> นำเทคโนโลยี/แนวคิดใหม่มาปรับ และวิเคราะห์หาสาเหตุรากของปัญหาเพื่อป้องกัน</td></tr>
+</table>
+<div class="recap">Initial → Managed → Defined → Quantitatively Managed → Optimizing = <b>I M D Q O</b> · ระดับที่ "ทั้งองค์กร" = Defined (3) · ระดับที่ "ใช้สถิติ" = 4 · ระดับ "ปรับปรุงตลอด" = 5</div>
+
+<h2>4) Process Areas (PA) — บอกว่าแต่ละระดับต้องดูแลเรื่องอะไร</h2>
+<p>ทุก Maturity Level จะประกอบด้วย "พื้นที่งาน (Process Area)" ที่ต้องทำให้ครบ ข้อสอบมักให้เติมชื่อย่อเหล่านี้:</p>
+<p><b>Level 2 (Managed) — 7 PAs</b></p>
+<table>
+<tr><th>ตัวย่อ</th><th>ชื่อเต็ม</th><th>ดูแลเรื่อง</th></tr>
+<tr><td><b>REQM</b></td><td>Requirements Management</td><td>ควบคุม requirement ให้ตรงกับที่ตกลงกันไว้</td></tr>
+<tr><td><b>PP</b></td><td>Project Planning</td><td>วางแผนโปรเจค (ประเมิน, จัดตาราง)</td></tr>
+<tr><td><b>PMC</b></td><td>Project Monitoring and Control</td><td>ติดตามงานเทียบกับแผน</td></tr>
+<tr><td><b>SAM</b></td><td>Supplier Agreement Management</td><td>จัดการผู้ส่งมอบ/ผู้รับเหมา</td></tr>
+<tr><td><b>MA</b></td><td>Measurement and Analysis</td><td>เก็บและวิเคราะห์ตัวชี้วัด</td></tr>
+<tr><td><b>PPQA</b></td><td>Process and Product Quality Assurance</td><td>ตรวจประกันคุณภาพกระบวนการและผลงาน</td></tr>
+<tr><td><b>CM</b></td><td>Configuration Management</td><td>จัดการเวอร์ชัน/การเปลี่ยนแปลง</td></tr>
+</table>
+<p><b>Level 3 (Defined) — 11 PAs</b></p>
+<table>
+<tr><th>ตัวย่อ</th><th>ชื่อเต็ม</th><th>ดูแลเรื่อง</th></tr>
+<tr><td><b>RD</b></td><td>Requirements Development</td><td>พัฒนา/รวบรวมความต้องการของผู้ใช้</td></tr>
+<tr><td><b>TS</b></td><td>Technical Solution</td><td>ออกแบบและสร้างโซลูชันทางเทคนิค</td></tr>
+<tr><td><b>PI</b></td><td>Product Integration</td><td>รวมส่วนประกอบย่อยเป็นผลิตภัณฑ์</td></tr>
+<tr><td><b>VER</b></td><td>Verification</td><td>ตรวจว่า "ทำได้ถูกต้องตามข้อกำหนด"</td></tr>
+<tr><td><b>VAL</b></td><td>Validation</td><td>ตรวจว่า "ผลิตภัณฑ์ตรงใจผู้ใช้"</td></tr>
+<tr><td><b>OPF</b></td><td>Organizational Process Focus</td><td>มุ่งปรับปรุงกระบวนการขององค์กร</td></tr>
+<tr><td><b>OPD</b></td><td>Organizational Process Definition</td><td>กำหนดมาตรฐาน/นิยามกระบวนการ</td></tr>
+<tr><td><b>OT</b></td><td>Organizational Training</td><td>ฝึกอบรม/พัฒนาทักษะบุคลากร</td></tr>
+<tr><td><b>IPM</b></td><td>Integrated Project Management</td><td>บริหารโปรเจคอิงมาตรฐานองค์กร</td></tr>
+<tr><td><b>RSKM</b></td><td>Risk Management</td><td>บริหารความเสี่ยง</td></tr>
+<tr><td><b>DAR</b></td><td>Decision Analysis and Resolution</td><td>วิเคราะห์และตัดสินใจอย่างเป็นทางการ</td></tr>
+</table>
+<p><b>Level 4 (Quantitatively Managed) — 2 PAs</b></p>
+<table>
+<tr><th>ตัวย่อ</th><th>ชื่อเต็ม</th><th>ดูแลเรื่อง</th></tr>
+<tr><td><b>OPP</b></td><td>Organizational Process Performance</td><td>วัดสมรรถนะกระบวนการขององค์กรด้วยสถิติ</td></tr>
+<tr><td><b>QPM</b></td><td>Quantitative Project Management</td><td>บริหารโปรเจคเชิงปริมาณ/ตัวเลข</td></tr>
+</table>
+<p><b>Level 5 (Optimizing) — 2 PAs</b></p>
+<table>
+<tr><th>ตัวย่อ</th><th>ชื่อเต็ม</th><th>ดูแลเรื่อง</th></tr>
+<tr><td><b>OID</b></td><td>Organizational Innovation and Deployment</td><td>นำนวัตกรรมใหม่มาปรับปรุงกระบวนการ</td></tr>
+<tr><td><b>CAR</b></td><td>Causal Analysis and Resolution</td><td>วิเคราะห์สาเหตุรากและป้องกันปัญหาเกิดซ้ำ</td></tr>
+</table>
+<p class="note">โครงสร้างภายใน PA: SG/SP (Specific Goal/Practice) = เฉพาะทาง · GG/GP (Generic Goal/Practice) = ทั่วไป ใช้กับทุก PA</p>
+
+<!-- ==================== ข้อ 4 ==================== -->
+<div class="sec">ข้อ 4 — Process Validation / Verification &amp; Validation: อธิบายทีละขั้น</div>
+
+<h2>1) Verification กับ Validation ต่างกันยังไง</h2>
+<p>สองคำนี้เสียงคล้ายกันแต่คนละเรื่อง:</p>
+<div class="analogy">สมมติทำ <b>เค้ก</b> ตามสูตร —
+<b>Verification</b> = ระหว่างทำ เราเช็คว่า "ทำตามสูตรถูกไหม" (ตีไข่ครบ ใส่แป้งถูกอัตราส่วนไหม) = <b>เราสร้างของได้ถูกต้องตามสเปกหรือยัง</b>
+<b>Validation</b> = พออบเสร็จ ชิมแล้ว "อร่อยถูกปากคนกินไหม" = <b>เราสร้างของที่ถูกต้องตรงใจผู้ใช้หรือยัง</b></div>
+<table>
+<tr><th></th><th>Verification</th><th>Validation</th></tr>
+<tr><td>คำถาม</td><td>สร้างได้ <b>ถูกต้องตามข้อกำหนด</b> หรือยัง</td><td>สร้าง <b>ของที่ถูกต้องตรงใจผู้ใช้</b> หรือยัง</td></tr>
+<tr><td>ลักษณะ</td><td><b>Static</b> — ตรวจโดยไม่รันโปรแกรม</td><td><b>Dynamic</b> — ต้องรัน/ทดสอบ</td></tr>
+<tr><td>ทำเมื่อ</td><td>ระหว่างพัฒนา</td><td>ช่วงปลาย + ตลอดทาง</td></tr>
+<tr><td>เครื่องมือ</td><td>Review, Walkthrough, Inspection</td><td>Testing ทุกระดับ</td></tr>
+</table>
+
+<h2>2) เทคนิค Verification (Static) — ตรวจโดยไม่รันโค้ด</h2>
+<ul>
+<li><b>Review</b> — ให้ทีมมานั่งพิจารณาเอกสาร/โค้ดอย่างเป็นทางการ</li>
+<li><b>Walkthrough</b> — <b>คนเขียน</b>เป็นคนอธิบายงานให้ทีมฟัง (ไม่เป็นทางการ เน้นเรียนรู้)</li>
+<li><b>Inspection</b> — <b>เป็นทางการที่สุด</b> มี moderator คอยคุม ใช้ checklist และบันทึก defect อย่างเป็นระบบ</li>
+<li><b>Static Analysis</b> — ใช้เครื่องมือ (เช่น linter) วิเคราะห์โค้ดหา bug โดยไม่รัน</li>
+</ul>
+<p>ความเข้มของวิธี: <b>Inspection &gt; Review &gt; Walkthrough</b></p>
+
+<h2>3) เทคนิค Validation (Dynamic) — ทดสอบทุกระดับ</h2>
+<table>
+<tr><th>ระดับ</th><th>ทดสอบอะไร</th></tr>
+<tr><td>Unit</td><td>ทดสอบชิ้นเล็กสุด (function/class) แยกตัว</td></tr>
+<tr><td>Integration</td><td>ทดสอบว่า module ต่างๆ ทำงานร่วมกันได้</td></tr>
+<tr><td>System</td><td>ทดสอบทั้งระบบเทียบกับ requirement ที่ตกลงกัน</td></tr>
+<tr><td>Acceptance (UAT)</td><td>ให้ผู้ใช้จริงทดสอบว่าใช้งานได้จริง (ตรง validation)</td></tr>
+</table>
+<p>มุมมองการดูโค้ด: <b>Black-box</b> = ดูแค่ input/output ไม่สนข้างใน · <b>White-box</b> = ดูโครงสร้างภายใน (statement/branch/path coverage) · <b>Gray-box</b> = ผสมกัน</p>
+
+<h2>4) Process Validation (เชิงกระบวนการ) คืออะไร</h2>
+<p>ที่ผ่านมาคือการตรวจ "ตัวสินค้า" แต่ <b>Process Validation</b> ตรวจ "กระบวนการ" ว่า <b>ให้ผลลัพธ์ที่สม่ำเสมอและมีคุณภาพอย่างต่อเนื่อง</b> หรือไม่ (เรียกว่า process capable/stable) ต่างจาก Product Validation ที่ตรวจชิ้นงาน</p>
+<p>เครื่องมือที่เกี่ยวข้อง: <b>SQA (Software Quality Assurance)</b>, การ audit, การวัดกระบวนการ, และ <b>SPI</b> (Software Process Improvement) และใน CMMI คำว่า <b>VER</b> กับ <b>VAL</b> เป็น Process Area ใน <b>Maturity Level 3</b></p>
+<div class="recap">Verification = ทำตามสเปก (static) · Validation = ตรงใจผู้ใช้ (dynamic) · Inspection = ทางการสุด · Process Validation = กระบวนการให้ผลสม่ำเสมอ</div>
+
+<!-- ==================== ภาคผนวก ==================== -->
+<div class="sec">ภาคผนวก — จำลองข้อสอบพร้อมเฉลย</div>
+
+<h2>ข้อ 1 — Effort Estimates (จงแสดงการคำนวณ)</h2>
+<div class="exam-q">
+<p class="q">1) ระบบ Organic ขนาด 40 KLOC — หา Effort, TDEV, จำนวนคนเฉลี่ย, Productivity</p>
+<div class="a"><span class="lbl">เฉลย:</span>
+<pre>40^1.05 ≈ 48.10
+Effort = 2.4 × 48.10 ≈ 115.4 PM
+TDEV   = 2.5 × 115.4^0.38 ≈ 2.5 × 6.075 ≈ 15.2 เดือน
+Avg staff = 115.4 ÷ 15.2 ≈ 7.6 → ~8 คน
+Productivity = 40 ÷ 115.4 ≈ 0.35 KLOC/PM</pre></div>
+<p class="q">2) FP: EI 4 (avg), EO 3 (complex), EQ 2 (simple), ILF 1 (avg), EIF 2 (simple), ΣFi = 42 — หา UFP, VAF, AFP, LOC (Java 53)</p>
+<div class="a"><span class="lbl">เฉลย:</span>
+<pre>UFP = (4×4)+(3×7)+(2×3)+(1×10)+(2×5) = 63
+VAF = 0.65 + 0.42 = 1.07 → AFP = 63×1.07 = 67.4 FP
+LOC = 67.4 × 53 ≈ 3,573 บรรทัด</pre></div>
+<p class="q">3) UCP: actor complex 3, avg 2 · UC avg 4, complex 1 · TFactor=45, EFactor=15, PF=20</p>
+<div class="a"><span class="lbl">เฉลย:</span>
+<pre>UAW = 13 ; UUCW = 55 ; UUCP = 68
+TCF = 1.05 ; ECF = 0.95
+UCP = 68 × 1.05 × 0.95 ≈ 67.8
+Effort = 67.8 × 20 = 1,356 ชม. ≈ 169.5 คน-วัน</pre></div>
+<p class="q">4) Semi-detached (Intermediate) 50 KLOC, EAF = 1.15 — หา Effort, TDEV</p>
+<div class="a"><span class="lbl">เฉลย:</span>
+<pre>50^1.12 ≈ 79.92
+Effort = 3.0 × 79.92 × 1.15 ≈ 275.7 PM
+TDEV   = 2.5 × 275.7^0.35 ≈ 2.5 × 7.147 ≈ 17.9 เดือน</pre></div>
+</div>
+
+<h2>ข้อ 2 — WBS (10 คะแนน): จงสร้าง WBS ของระบบ "ร้านพิซซ่าออนไลน์ของเรา"</h2>
+<div class="exam-q">
+<span class="lbl">เฉลย (ตัวอย่างคำตอบที่ควรเขียน):</span>
+<pre>0. Amazing Pizza E-commerce System
+├─1. Project Management &amp; Planning
+│   1.1 Kick-off/Scope  1.2 Estimate  1.3 Risk &amp; QA
+├─2. Requirement Analysis
+│   2.1 Elicitation  2.2 Use Case  2.3 ER Diagram  2.4 SRS
+├─3. System Design
+│   3.1 Architecture (MVT)  3.2 Database  3.3 UI/UX  3.4 API
+├─4. Implementation
+│   4.1 Accounts (auth, Google OAuth, address)
+│   4.2 Product (catalog, search, reviews)
+│   4.3 Cart (add/remove, box fee)
+│   4.4 Order &amp; Payment (shipping, coupon, PromptPay, OCR slip)
+│   4.5 Admin Dashboard (charts, CRUD, forecast)
+│   4.6 AI Chat (customer/admin, review analysis)
+│   4.7 Notifications (Email/LINE)
+├─5. Testing
+│   5.1 Unit  5.2 Integration  5.3 System &amp; UAT  5.4 Security
+├─6. Deployment
+│   6.1 Server &amp; DB  6.2 collectstatic  6.3 Go-Live
+└─7. Documentation &amp; Training
+    7.1 User Manual  7.2 Diagrams  7.3 Training</pre>
+<p class="note">ต้องแสดง: deliverable-oriented · 100% Rule · work package ล่างสุด · 4–7±2 ลูก/parent · แตกกิ่ง 4 ตาม "โมดูลจริง" ของระบบ</p>
+</div>
+
+<h2>ข้อ 3 — CMMI: เติมคำในช่องว่าง</h2>
+<div class="exam-q">
+<p>1) CMMI ย่อมาจาก <span class="blank">Capability Maturity Model Integration</span></p>
+<p>2) พัฒนาโดยสถาบัน <span class="blank">SEI (Software Engineering Institute)</span></p>
+<p>3) 2 representations คือ <span class="blank">Staged</span> และ <span class="blank">Continuous</span></p>
+<p>4) Staged ใช้ <span class="blank">Maturity Levels (1–5)</span> · Continuous ใช้ <span class="blank">Capability Levels (0–5)</span></p>
+<p>5) Maturity Level 2 มีชื่อว่า <span class="blank">Managed</span></p>
+<p>6) ระดับที่กระบวนการเป็นมาตรฐานทั้งองค์กร = <span class="blank">Defined (Level 3)</span></p>
+<p>7) ระดับที่ควบคุมเชิงปริมาณ/สถิติ = <span class="blank">Quantitatively Managed (Level 4)</span></p>
+<p>8) ระดับสูงสุดที่ปรับปรุงต่อเนื่อง = <span class="blank">Optimizing (Level 5)</span></p>
+<p>9) PA <b>REQM</b> ย่อมาจาก <span class="blank">Requirements Management</span></p>
+<p>10) PA การวางแผนโปรเจค = <span class="blank">PP (Project Planning)</span></p>
+<p>11) PA ติดตามควบคุมเทียบแผน = <span class="blank">PMC (Project Monitoring and Control)</span></p>
+<p>12) PA จัดการเวอร์ชัน = <span class="blank">CM (Configuration Management)</span></p>
+<p>13) VER และ VAL เป็น PA ของ Level <span class="blank">3 (Defined)</span></p>
+<p>14) OPP และ QPM เป็น PA ของ Level <span class="blank">4</span></p>
+<p>15) OID และ CAR เป็น PA ของ Level <span class="blank">5</span></p>
+</div>
+
+<h2>ข้อ 4 — Process Validation / V&amp;V: เติมคำในช่องว่าง</h2>
+<div class="exam-q">
+<p>1) การตรวจสอบว่าเราสร้างผลิตภัณฑ์ "ได้ถูกต้องตามข้อกำหนด" (building the product right) = <span class="blank">Verification</span></p>
+<p>2) การตรวจสอบว่าเราสร้าง "ผลิตภัณฑ์ที่ถูกต้อง" (building the right product) = <span class="blank">Validation</span></p>
+<p>3) Verification เป็นกิจกรรมแบบ <span class="blank">Static (ไม่รันโค้ด)</span></p>
+<p>4) Validation เป็นกิจกรรมแบบ <span class="blank">Dynamic (รัน/ทดสอบ)</span></p>
+<p>5) เทคนิค static ที่เป็นทางการที่สุด = <span class="blank">Inspection</span></p>
+<p>6) ผู้เขียนอธิบายงานให้ทีมฟัง = <span class="blank">Walkthrough</span></p>
+<p>7) ทดสอบหน่วยย่อย (function/class) = <span class="blank">Unit Testing</span></p>
+<p>8) ทดสอบการเชื่อมต่อระหว่าง module = <span class="blank">Integration Testing</span></p>
+<p>9) ทดสอบทั้งระบบเทียบ requirement = <span class="blank">System Testing</span></p>
+<p>10) ทดสอบโดย/เพื่อผู้ใช้จริง = <span class="blank">Acceptance Testing (UAT)</span></p>
+<p>11) ทดสอบจาก input/output โดยไม่ดูโค้ด = <span class="blank">Black-box Testing</span></p>
+<p>12) ทดสอบโดยดูโครงสร้างภายใน = <span class="blank">White-box Testing</span></p>
+<p>13) ยืนยันว่ากระบวนการให้ผลสม่ำเสมอ/มีคุณภาพ = <span class="blank">Process Validation</span></p>
+<p>14) หน่วยงานประกันคุณภาพซอฟต์แวร์ = <span class="blank">SQA</span></p>
+<p>15) VER/VAL เป็น Process Area ระดับ = <span class="blank">Maturity Level 3</span></p>
+</div>
+
+<div class="sec">ภาคผนวกท้ายเล่ม — สรุปสูตร &amp; คำศัพท์พกด่วน</div>
+
+<h2>ก) สรุปสูตรทั้งหมด (เปิดดูเร็ว)</h2>
+<pre>COCOMO Basic     : Effort = a × KLOC^b        TDEV = c × Effort^d
+                   Staff = Effort ÷ TDEV       Productivity = KLOC ÷ Effort
+   Organic (a2.4 b1.05 c2.5 d0.38) · Semi (3.0 1.12 2.5 0.35) · Embedded (3.6 1.20 2.5 0.32)
+COCOMO Intermediate : Effort = a × KLOC^b × EAF
+Function Point   : UFP = Σ(จำนวน×น้ำหนัก)   VAF = 0.65 + 0.01×ΣFi   AFP = UFP × VAF
+                   LOC/FP: Asm320 · C128 · COBOL105 · C++64 · Java53 · Python30
+Use Case Point   : UCP = (UAW + UUCW) × TCF × ECF    Effort = UCP × PF
+                   TCF = 0.6 + 0.01×TF   ECF = 1.4 − 0.03×EF   1 person-month ≈ 152 ชม.</pre>
+
+<h2>ข) คำศัพท์ต้องจำ (ENG → ความหมาย)</h2>
+<table>
+<tr><th>ศัพท์</th><th>ความหมาย</th></tr>
+<tr><td>Effort / Person-month</td><td>แรงงาน (คน-เดือน) = คน 1 คนทำ 1 เดือน</td></tr>
+<tr><td>KLOC</td><td>พันบรรทัดโค้ด (ใช้ใน COCOMO)</td></tr>
+<tr><td>Organic / Semi / Embedded</td><td>ประเภทโปรเจค ง่าย / กลาง / ยาก-ข้อจำกัดสูง</td></tr>
+<tr><td>EAF</td><td>Effort Adjustment Factor (ตัวปรับจาก 15 cost drivers)</td></tr>
+<tr><td>Function Point</td><td>คะแนนฟังก์ชันมองจากมุมผู้ใช้ (5 องค์ประกอบ)</td></tr>
+<tr><td>Use Case Point</td><td>คะแนนจาก actor + use case</td></tr>
+<tr><td>WBS / Work Package</td><td>โครงสร้างแตกงาน / งานย่อยล่างสุดที่มอบหมายได้</td></tr>
+<tr><td>Deliverable</td><td>สิ่งที่ต้องส่งมอบ</td></tr>
+<tr><td>100% Rule</td><td>WBS ต้องครอบคลุมงานครบพอดี ไม่ขาดไม่เกิน</td></tr>
+<tr><td>Maturity / Capability Level</td><td>ระดับวุฒิภาวะ (1–5) / ระดับความสามารถ (0–5)</td></tr>
+<tr><td>Process Area (PA)</td><td>พื้นที่งานที่ต้องทำในแต่ละ level</td></tr>
+<tr><td>SEI</td><td>Software Engineering Institute (ผู้พัฒนา CMMI)</td></tr>
+<tr><td>Verification / Validation</td><td>ตรวจ "ทำถูกตามข้อกำหนด" / "ตรงใจผู้ใช้"</td></tr>
+<tr><td>Inspection / Walkthrough</td><td>static ที่ทางการสุด / ผู้เขียนอธิบายให้ทีม</td></tr>
+<tr><td>Black-box / White-box</td><td>ทดสอบจาก input-output / ดูโครงสร้างภายใน</td></tr>
+<tr><td>SQA / SPI</td><td>ประกันคุณภาพซอฟต์แวร์ / ปรับปรุงกระบวนการ</td></tr>
+<tr><td>SRS / SCM</td><td>เอกสารข้อกำหนดความต้องการ / บริหารเวอร์ชัน-การเปลี่ยนแปลง</td></tr>
+<tr><td>Baseline</td><td>เส้นฐานที่อนุมัติแล้ว ใช้อ้างอิงเมื่อมีการเปลี่ยนแปลง</td></tr>
+<tr><td>Defect Density</td><td>จำนวนบั๊กต่อ KLOC หรือต่อ Function Point</td></tr>
+<tr><td>Review</td><td>ตรวจทานโดยบุคคลอื่น (ทางการน้อยกว่า Inspection)</td></tr>
+<tr><td>COCOMO II</td><td>เวอร์ชันใหม่ของ COCOMO รองรับกระบวนการพัฒนาสมัยใหม่</td></tr>
+</table>
+
+<h2>ค) ทริคตอนสอบ (Open book)</h2>
+<ul>
+<li><b>ข้อ 1 (คำนวณ):</b> เขียนสูตรก่อน → แทนเลขทีละขั้น → คะแนนอยู่ที่ "วิธี" ไม่ใช่คำตอบสุดท้าย</li>
+<li><b>ข้อ 2 (WBS):</b> เริ่มจาก 7 กิ่งหลัก (Planning / Requirement / Design / Impl / Test / Deploy / Doc) แล้วแตกกิ่ง Impl ตาม "โมดูลจริง"</li>
+<li><b>ข้อ 3–4 (เติมคำ):</b> ตอบเป็น <b>คำอังกฤษ/ตัวย่อ</b> ระวังตัวพิมพ์ให้ตรง (REQM, Verification, Inspection…)</li>
+<li><b>เวลา:</b> 3 ชั่วโมง 4 ข้อ → ข้อ 3-4 (ทฤษฎี) ควรเก็บให้เร็ว เพราะหาคำตอบในชีทได้ทันที ทิ้งเวลาไว้ทำข้อ 1-2</li>
+</ul>
+
+<h2>ง) โจทย์ฝึกเพิ่มเติม ข้อ 1 (Effort) — พร้อมเฉลย</h2>
+<div class="exam-q">
+<p><b>โจทย์ A (COCOMO Basic):</b> ระบบขนาด 20 KLOC แบบ Organic จงหา Effort, TDEV, จำนวนพนักงาน และ Productivity</p>
+<p>1) Effort = 2.4 × 20<sup>1.05</sup> = 2.4 × 23.23 = <span class="blank">55.8 PM</span></p>
+<p>2) TDEV = 2.5 × Effort<sup>0.38</sup> = 2.5 × 55.8<sup>0.38</sup> = 2.5 × 4.61 = <span class="blank">11.5 เดือน</span></p>
+<p>3) Staff = Effort ÷ TDEV = 55.8 ÷ 11.5 = <span class="blank">4.8 ≈ 5 คน</span></p>
+<p>4) Productivity = KLOC ÷ Effort = 20 ÷ 55.8 = <span class="blank">0.36 KLOC/PM</span></p>
+<p><b>โจทย์ B (Function Point):</b> EI=10, EO=5, EQ=4, ILF=6, EIF=2 และ ΣFi = 45 จงหา UFP, VAF, AFP</p>
+<p>1) UFP = (10×4) + (5×5) + (4×4) + (6×10) + (2×7) = 40+25+16+60+14 = <span class="blank">155</span></p>
+<p>2) VAF = 0.65 + (0.01 × 45) = <span class="blank">1.10</span></p>
+<p>3) AFP = UFP × VAF = 155 × 1.10 = <span class="blank">170.5 FP</span></p>
+<p><b>โจทย์ C (Use Case Point):</b> UAW=18, UUCW=45, TCF=1.02, ECF=0.86, PF=20 จงหา UCP และ Effort</p>
+<p>1) UCP = (18 + 45) × 1.02 × 0.86 = 63 × 0.8772 = <span class="blank">55.3</span></p>
+<p>2) Effort = UCP × PF = 55.3 × 20 = <span class="blank">1,106 ชม. ≈ 7.3 PM</span></p>
+</div>
+
+<h2>จ) เปรียบเทียบวิธีประเมิน Effort อื่นๆ (ออกเป็นทฤษฎีสั้นๆ)</h2>
+<ul>
+<li><b>Expert Judgment / Delphi:</b> ผู้เชี่ยวชาญหลายคนประเมิน <b>แบบไม่เปิดเผยชื่อ</b> แล้วทำซ้ำจนได้ข้อสรุปตรงกัน (consensus) — ใช้ตอนข้อมูลน้อย</li>
+<li><b>Analogy (เปรียบเทียบ):</b> เทียบกับโปรเจคในอดีตที่<b>คล้ายกัน</b> แล้วปรับตามความต่าง — ต้องมีฐานข้อมูลโปรเจคเก่า</li>
+<li><b>Algorithmic (COCOMO / FP / UCP):</b> ใช้สูตรคณิตศาสตร์จากตัวแปรนำเข้า — เสถียร ทำซ้ำได้ ตรวจสอบได้</li>
+<li><b>Parkinson / Price-to-Win:</b> ตั้งงบ/เวลา <b>ตามกำลังคนที่มี</b> หรือตามราคาที่ลูกค้ายอมจ่าย — ไม่ใช่การประเมินจริง (ควรเลี่ยง)</li>
+<li><b>Putnam (SLIM):</b> ใช้สมการเส้นโค้ง Rayleigh ต้องทราบขนาดโปรเจคและเวลาที่ต้องการ</li>
+</ul>
+
+<h2>ฉ) จุดที่มักสับสน — ระวังพลาดคะแนน</h2>
+<ul>
+<li><b>Verification vs Validation:</b> "สร้างให้ถูกต้อง" (ตาม spec, static) vs "สร้างสิ่งที่ถูกต้อง" (ตรงใจผู้ใช้, dynamic)</li>
+<li><b>COCOMO Basic vs Intermediate:</b> Basic ใช้แค่ ขนาด+ประเภท · Intermediate คูณ <b>EAF</b> เพิ่ม</li>
+<li><b>Function Point vs Use Case Point:</b> FP นับจากมุมข้อมูล/ธุรกรรม · UCP นับจาก actor + use case</li>
+<li><b>Maturity vs Capability Level:</b> Staged ใช้ Maturity (1–5) · Continuous ใช้ Capability (0–5)</li>
+<li><b>Inspection vs Walkthrough vs Review:</b> Inspection เป็นทางการสุด (มี moderator/checklist) · Walkthrough ผู้เขียนอธิบาย · Review ตรวจทั่วไป</li>
+<li><b>Black-box vs White-box:</b> Black-box ไม่ดูโค้ด (มอง input→output) · White-box ดูโครงสร้าง/เส้นทางภายใน</li>
+<li><b>Static vs Dynamic:</b> Static = ไม่รันโค้ด (review/inspection) · Dynamic = รันโค้ด (test ทุกชนิด)</li>
+<li><b>WBS แตกเป็น "งาน" ไม่ใช่ "แผนก/ตำแหน่ง":</b> เช่นแตกเป็น "Development" ไม่ควร แต่ควรแตกเป็น "โมดูล A / โมดูล B"</li>
+</ul>
+
+<h2>ช) เช็คลิสต์ก่อนส่งข้อสอบ</h2>
+<ul>
+<li>ข้อ 1: เขียน <b>สูตร</b> ทุกขั้น + หน่วยให้ครบ (PM, เดือน, คน, KLOC/FP) ก่อนปัดเศษ</li>
+<li>ข้อ 2: ตรวจ <b>100% Rule</b> — ลูกทุกกิ่งรวมกัน = งานทั้งหมดพอดี ไม่ซ้ำ ไม่ขาด</li>
+<li>ข้อ 3: เติมคำเป็น <b>ตัวย่ออังกฤษ</b> (REQM, PP, PMC, CM) และระดับ (Level 2/3/4/5) ให้ตรง</li>
+<li>ข้อ 4: แยกให้ออก <b>Verification vs Validation</b> และ <b>static vs dynamic</b></li>
+<li>ตรวจว่า <b>ตอบครบทุกข้อย่อย</b> และไม่ลืมเขียน "ข้อ" กำกับคำตอบ</li>
+</ul>
+
+</body>
+</html>

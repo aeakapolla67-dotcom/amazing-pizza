@@ -1,0 +1,72 @@
+{% extends "products/base.html" %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card-custom-static text-center p-5">
+        <div style="font-size:4rem;margin-bottom:1rem;">
+          {% if order.payment_method == "promptpay" %}📱{% elif order.payment_method == "cod" %}💰{% elif order.payment_method == "pickup" %}🛵{% endif %}
+        </div>
+        <h2 class="fw-bold mb-2">สั่งซื้อสำเร็จแล้ว</h2>
+        <p class="text-muted">ขอบคุณที่สั่งซื้อแป้งพิซซ่ากับ {{ shop_name }} 🍕</p>
+        <p class="fw-bold fs-5 mt-3">Order <span style="color:var(--text-muted);font-weight:400;">#</span>{{ order.id }}</p>
+        <p>ยอดชำระ: <span class="price-tag fs-3 fw-bold">{{ order.total_price }} บาท</span></p>
+
+        <hr class="divider-custom">
+
+        {% if order.queue_date %}
+        <div class="alert alert-warning rounded-4 border-0 py-2 mx-auto mb-3" style="max-width:400px;background:#FEF3C7;">
+          <i class="bi bi-calendar-check me-1"></i> คิวผลิต: <strong>{{ order.queue_date|date:"d/m/Y" }}</strong>
+          {% if order.payment_method == "pickup" %}
+          <br><small>มารับได้หลัง 15:00 น. ของวันคิวผลิต</small>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if order.payment_method == "promptpay" %}
+          <h6 class="fw-bold"><i class="bi bi-credit-card me-2" style="color:var(--primary)"></i>ชำระเงิน via พร้อมเพย์</h6>
+          <p class="text-muted small">สแกน QR Code ด้านล่างเพื่อชำระเงิน<br>จากนั้นอัปโหลดสลิปด้านล่าง</p>
+          <img src="data:image/png;base64,{{ qr_b64 }}" alt="PromptPay QR" class="img-fluid" style="max-width:220px">
+
+          <hr class="divider-custom">
+          {% if order.payment_slip %}
+          <div class="alert alert-info rounded-4 border-0">
+            <i class="bi bi-info-circle me-1"></i> แจ้งสลิปแล้ว — ระบบใช้หลักฐานที่ส่งครั้งแรกเท่านั้น (ไม่ต้องกดซ้ำ)
+          </div>
+          {% else %}
+          <form method="post" enctype="multipart/form-data" action="{% url 'notify_payment' order.pk %}"
+                onsubmit="var b=this.querySelector('button[type=submit]'); if(window.__slipSubmitting){return false;} window.__slipSubmitting=true; if(b){b.disabled=true;b.innerHTML='<i class=\'bi bi-hourglass-split me-1\'></i>กำลังส่งสลิป...';} return true;">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">อัปโหลดสลิปการโอน</label>
+              <input type="file" name="slip" class="form-control-custom w-100" accept="image/*" required>
+            </div>
+            <button type="submit" class="btn btn-success-custom btn-ripple w-100"><i class="bi bi-upload me-1"></i>แจ้งชำระเงิน</button>
+          </form>
+          {% endif %}
+        {% elif order.payment_method == "cod" %}
+          <h6 class="fw-bold"><i class="bi bi-cash me-2" style="color:var(--primary)"></i>ชำระปลายทาง</h6>
+          <p class="text-muted small">ชำระเงินเมื่อได้รับสินค้า<br>พนักงานจัดส่งจะเก็บเงินสดปลายทาง</p>
+          <div class="alert alert-info rounded-4 border-0 py-3 mx-auto" style="max-width:400px;">
+            <i class="bi bi-truck me-1"></i> เตรียมจัดส่งเร็วๆ นี้
+          </div>
+        {% elif order.payment_method == "pickup" %}
+          <h6 class="fw-bold"><i class="bi bi-shop me-2" style="color:var(--primary)"></i>รับที่ร้าน</h6>
+          <p class="text-muted small">มารับสินค้าที่ร้านด้วยตนเอง</p>
+          <div class="alert alert-info rounded-4 border-0 py-3 mx-auto" style="max-width:400px;">
+            <i class="bi bi-geo-alt me-1"></i> <strong><a href="{{ shop_map_url }}" target="_blank" rel="noopener noreferrer">{{ shop_address }}</a></strong><br>
+            <i class="bi bi-clock me-1"></i> เวลาที่นัดหมาย: <strong>{{ order.pickup_time|time:"H:i" }} น.</strong>
+          </div>
+        {% endif %}
+
+        <div class="mt-4 d-flex justify-content-center gap-3">
+          <a href="{% url 'order_detail' order.pk %}" class="btn btn-primary-custom btn-ripple"><i class="bi bi-file-text me-2"></i>รายละเอียดคำสั่งซื้อ</a>
+          <a href="{% url 'order_invoice' order.pk %}" target="_blank" class="btn btn-outline-custom"><i class="bi bi-receipt me-2"></i>ใบเสร็จ</a>
+          <a href="{% url 'home' %}" class="btn btn-ghost">กลับหน้าแรก</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

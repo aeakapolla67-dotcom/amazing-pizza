@@ -1,0 +1,251 @@
+{% extends "products/base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  .ap-franchise {
+    background: #fff; border: 1px solid var(--ap-border); border-radius: 24px;
+    overflow: hidden; box-shadow: var(--ap-shadow);
+  }
+  .ap-franchise-intro {
+    background: linear-gradient(150deg, var(--ap-ink), #34302C);
+    color: #fff; padding: 2rem;
+  }
+  .ap-franchise-badge {
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: rgba(246,196,69,.14); border: 1px solid rgba(246,196,69,.45);
+    color: var(--ap-yellow); border-radius: 999px;
+    padding: .3rem .8rem; font-size: .75rem; font-weight: 600;
+  }
+  .ap-franchise-intro h3 { font-family: 'Kanit', sans-serif; font-weight: 600; margin: 1rem 0 .5rem; color: #fff; }
+  .ap-franchise-intro p { color: #D8D2CA; font-size: .85rem; line-height: 1.75; }
+  .ap-franchise-price-label {
+    display: inline-flex; align-items: center; gap: .35rem;
+    color: var(--ap-yellow); font-size: .78rem; font-weight: 700; letter-spacing: .06em;
+  }
+  .ap-franchise-price {
+    display: inline-flex; align-items: baseline; gap: .4rem;
+    background: var(--ap-yellow); color: var(--ap-ink);
+    border: 2px solid #FFF0C2; border-radius: 18px; padding: .55rem 1.1rem;
+    margin: .45rem 0 .2rem;
+    font-family: 'Kanit', sans-serif; font-size: 2.6rem; font-weight: 700; line-height: 1;
+    box-shadow: 0 6px 0 #C99520, 0 14px 26px rgba(246,196,69,.32);
+  }
+  .ap-franchise-price small { font-family: 'Prompt', sans-serif; font-size: .8rem; font-weight: 600; }
+  .ap-hero-shipping {
+    display: inline-flex; align-items: center; gap: .5rem;
+    margin-top: 1.3rem; padding: .55rem 1.05rem;
+    background: var(--ap-yellow); color: var(--ap-ink);
+    border-radius: 999px; font-size: .95rem; font-weight: 600;
+    box-shadow: 0 5px 16px rgba(246,196,69,.32);
+  }
+  .ap-hero-shipping i { font-size: 1.15rem; }
+  .ap-hero-shipping strong { font-family: 'Kanit', sans-serif; font-size: 1.05rem; }
+  .ap-franchise-detail { padding: 1.7rem 2rem; }
+  .ap-franchise-subtitle { font-family: 'Kanit', sans-serif; font-weight: 600; margin-bottom: 1rem; color: var(--ap-red); }
+  .ap-franchise-list {
+    list-style: none; padding: 0; margin: 0 0 1.2rem;
+    display: grid; grid-template-columns: 1fr 1fr; gap: .55rem 1.2rem;
+  }
+  .ap-franchise-list li { font-size: .85rem; color: var(--ap-ink); display: flex; gap: .5rem; align-items: flex-start; line-height: 1.6; }
+  .ap-franchise-list li i { color: var(--ap-red); margin-top: .2rem; }
+  .ap-franchise-note { font-size: .85rem; color: var(--ap-muted); }
+  .ap-franchise-note a { color: var(--ap-red); font-weight: 600; }
+  @media (max-width: 767px) {
+    .ap-franchise-intro, .ap-franchise-detail { padding: 1.4rem; }
+    .ap-franchise-list { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero Banner -->
+<section class="ap-hero mb-4">
+  <div class="ap-hero-image d-none d-lg-block">
+    <img src="{% static 'images/hero-pizza.svg' %}" alt="พิซซ่าสดใหม่จาก {{ shop_name }}">
+  </div>
+  <div class="row g-0">
+    <div class="col-lg-7">
+      <div class="ap-hero-copy">
+        <span class="ap-eyebrow"><i class="bi bi-patch-check-fill"></i> จาก {{ shop_name }} · อุบลราชธานี</span>
+        <h1>แป้งพิซซ่า<br><em>พร้อมอบ พร้อมขาย</em></h1>
+        <p class="ap-hero-lead">
+          แป้งพิซซ่าสำเร็จรูปผลิตสดใหม่ มีให้เลือกตั้งแต่ 3–12 นิ้ว
+          รองรับทั้งร้านอาหารและครัวบ้าน สั่งง่าย จัดส่งตรงถึงมือคุณ
+        </p>
+        <div class="ap-hero-shipping">
+          <i class="bi bi-truck"></i> สั่ง 50 ถาดขึ้นไป <strong>ส่งฟรี!</strong>
+        </div>
+        <div class="ap-hero-points">
+          <span class="ap-point"><i class="bi bi-check-circle-fill"></i> ผลิตสดใหม่</span>
+          <span class="ap-point"><i class="bi bi-rulers"></i> 3–12 นิ้ว</span>
+          <span class="ap-point"><i class="bi bi-truck"></i> ส่งทั่วประเทศ</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- โปรโมชั่น -->
+    {% if featured %}
+    <section class="ap-section">
+      <div class="ap-section-head">
+        <div>
+          <div class="ap-kicker">Special Offers</div>
+          <h2 class="ap-section-title">โปรโมชั่น <small>สินค้าแนะนำจากร้าน</small></h2>
+        </div>
+        <a href="{% url 'product_list' %}?promo=1" class="ap-see-all">ดูทั้งหมด <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="row g-3">
+        {% for p in featured %}
+        <div class="col-xl-3 col-lg-4 col-md-6">{% include "products/partials/product_card.html" with p=p badge="แนะนำ" %}</div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- ขายดี -->
+    {% if popular %}
+    <section class="ap-section">
+      <div class="ap-section-head">
+        <div>
+          <div class="ap-kicker">Best Sellers</div>
+          <h2 class="ap-section-title">สินค้าขายดี <small>ยอดสั่งจริงจากลูกค้า</small></h2>
+        </div>
+        <a href="{% url 'product_list' %}?sort=popular" class="ap-see-all">ดูทั้งหมด <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="row g-3">
+        {% for p in popular %}
+        <div class="col-xl-3 col-lg-4 col-md-6">{% include "products/partials/product_card.html" with p=p badge="ขายดี" %}</div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- มาใหม่ -->
+    <section class="ap-section">
+      <div class="ap-section-head">
+        <div>
+          <div class="ap-kicker">New Arrivals</div>
+          <h2 class="ap-section-title">สินค้ามาใหม่ <small>เพิ่มเข้าสู่ร้านล่าสุด</small></h2>
+        </div>
+        <a href="{% url 'product_list' %}" class="ap-see-all">ดูทั้งหมด <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="row g-3">
+        {% for p in latest %}
+        <div class="col-xl-3 col-lg-4 col-md-6">{% include "products/partials/product_card.html" with p=p %}</div>
+        {% empty %}
+        <div class="col-12">
+          <div class="ap-card p-4 text-center">
+            <div style="font-size:2.5rem">🫓</div>
+            <h5 class="mt-2 mb-1">ยังไม่มีสินค้าในระบบ</h5>
+            <p class="text-muted mb-3">รอการเพิ่มสินค้าจากเจ้าของร้าน — กลับมาใหม่เร็ว ๆ นะครับ</p>
+            <a href="{% url 'product_list' %}" class="btn btn-outline-custom btn-sm">ไปหน้าสินค้า</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Promo strip -->
+    <section class="ap-promo mb-4">
+      <div>
+        <h3><i class="bi bi-truck me-2"></i> สั่ง 50 ถาดขึ้นไป ส่งฟรี!</h3>
+        <p>ค่าส่งคิดตามจำนวนถาด 1–10 ถาด 75 บาท · 11–29 ถาด 95 บาท · 30–49 ถาด 120 บาท</p>
+      </div>
+      <a href="{% url 'product_list' %}" class="btn btn-ghost"><i class="bi bi-bag me-1"></i> เริ่มสั่งซื้อ</a>
+    </section>
+
+    <!-- แฟรนไชส์ -->
+    <section class="ap-section" id="franchise">
+      <div class="ap-section-head">
+        <div>
+          <div class="ap-kicker">Franchise</div>
+          <h2 class="ap-section-title">แฟรนไชส์ Amazing <small>เปิดร้านพิซซ่าของคุณเอง</small></h2>
+        </div>
+      </div>
+      <div class="ap-franchise">
+        <div class="row g-0">
+          <div class="col-lg-4 ap-franchise-intro">
+            <span class="ap-franchise-badge"><i class="bi bi-stars"></i> แพ็กเกจเริ่มต้น</span>
+            <h3>แฟรนไชส์ Amazing</h3>
+            <div class="ap-franchise-price-label"><i class="bi bi-tag-fill"></i> ราคาเริ่มต้น</div>
+            <div class="ap-franchise-price">15,900 <small>บาท / แพ็กเกจ</small></div>
+            <p class="mt-3">ขายภายใต้แบรนด์ Amazing ตั้งชื่อร้านเองได้ พร้อมสูตรและอุปกรณ์เริ่มต้นสำหรับเปิดร้าน</p>
+            <a href="#contact" class="btn btn-primary-custom mt-2">
+              สนใจติดต่อสอบถาม <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          </div>
+          <div class="col-lg-8 ap-franchise-detail">
+            <div class="ap-franchise-subtitle"><i class="bi bi-box-seam me-2"></i> สิ่งที่ได้รับในแพ็กเกจ</div>
+            <ul class="ap-franchise-list">
+              <li><i class="bi bi-check-circle-fill"></i><span>ขายในแบรนด์ Amazing และตั้งชื่อร้านเองได้</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>สูตรการทำพิซซ่าพร้อมใช้งาน</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>เตาอบ 1 ตัว</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>ขวดซอส 3 ขวด · ผงอริกาโน่ 2 ขวด</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>ไม้พาย · ตะหลิว</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>แป้ง 5 นิ้ว 20 แผ่น · ไซส์ M (7 นิ้ว) 20 แผ่น · ไซส์เอว (9 นิ้ว) 20 แผ่น</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>ชีส 1 ก้อน</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>ป้ายไวนิล 1 แผ่น</span></li>
+            </ul>
+            <p class="ap-franchise-note mb-0">
+              สนใจติดต่อสอบถามได้ที่ <a href="#contact">ติดต่อเจ้าของร้าน</a> หรือโทร
+              <a href="tel:{{ shop_owner_contact|cut:'-' }}">{{ shop_owner_contact }}</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="ap-section">
+      <div class="ap-section-head">
+        <div>
+          <div class="ap-kicker">Why Us</div>
+          <h2 class="ap-section-title">ทำไมต้องสั่งกับเรา</h2>
+        </div>
+      </div>
+      <div class="ap-feature-grid">
+        <div class="ap-feature">
+          <div class="ap-feature-icon"><i class="bi bi-rulers"></i></div>
+          <h6>เลือกไซส์ได้ตามใจ</h6>
+          <p>แป้งพิซซ่าหลากหลายขนาด ตั้งแต่ 3–12 นิ้ว มีทั้งแบบกลมและสี่เหลี่ยม</p>
+        </div>
+        <div class="ap-feature">
+          <div class="ap-feature-icon"><i class="bi bi-egg-fried"></i></div>
+          <h6>ผลิตสดใหม่</h6>
+          <p>ผลิตตามรอบการสั่ง ส่งมอบแป้งพร้อมอบถึงมือคุณ</p>
+        </div>
+        <div class="ap-feature">
+          <div class="ap-feature-icon"><i class="bi bi-truck"></i></div>
+          <h6>จัดส่งทั่วประเทศ</h6>
+          <p>คิดค่าส่งตามจำนวนถาด เริ่มต้น 75 บาท ฟรีที่ 50 ถาด</p>
+        </div>
+        <div class="ap-feature">
+          <div class="ap-feature-icon"><i class="bi bi-headset"></i></div>
+          <h6>บริการหลังการขาย</h6>
+          <p>มีคำถามเรื่องออเดอร์ สอบถามได้ผ่านแชทหรือโทรหาเรา</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ติดต่อร้าน -->
+    <section class="ap-card p-4" id="contact">
+      <div class="row align-items-center gy-3">
+        <div class="col-md-8">
+          <h5 class="ap-section-title mb-2"><i class="bi bi-telephone me-2" style="color:var(--ap-red)"></i> ติดต่อ {{ shop_name }}</h5>
+          <p class="ap-footer-text mb-1"><i class="bi bi-geo-alt me-2" style="color:var(--ap-red)"></i><a href="{{ shop_map_url }}" target="_blank" rel="noopener noreferrer">{{ shop_address }}</a></p>
+          <p class="ap-footer-text mb-1"><i class="bi bi-telephone me-2" style="color:var(--ap-red)"></i><a href="tel:{{ shop_phone|cut:'-' }}">{{ shop_phone }}</a></p>
+          <p class="ap-footer-text mb-1"><i class="bi bi-person-badge me-2" style="color:var(--ap-red)"></i> ติดต่อเจ้าของร้าน (สอบถามแฟรนไชส์): <a href="tel:{{ shop_owner_contact|cut:'-' }}">{{ shop_owner_contact }}</a></p>
+          <p class="ap-footer-text mb-0"><i class="bi bi-clock me-2" style="color:var(--ap-red)"></i> เปิดบริการ {{ shop_hours }} · รับที่ร้าน {{ shop_pickup_hours }}</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+          <a href="{{ shop_map_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary-custom">
+            <i class="bi bi-map me-1"></i> เปิดแผนที่ร้าน <i class="bi bi-arrow-up-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </section>
+
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "products/base.html" %}
+{% load socialaccount %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card-custom-static p-4">
+                <div class="text-center mb-4">
+                  <a href="{% url 'login' %}" class="btn btn-ghost btn-sm mb-3"><i class="bi bi-arrow-left"></i> กลับไปเข้าสู่ระบบ</a>
+                  <h4 class="fw-bold"><i class="bi bi-person-plus me-2" style="color:var(--primary)"></i>สมัครสมาชิก</h4>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">ชื่อผู้ใช้</label>
+                        <input type="text" name="username" class="form-control-custom w-100 {% if form.username.errors %}is-invalid{% endif %}"
+                               value="{{ form.username.value|default:'' }}" required>
+                        {% for error in form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                        <div class="form-text small">ใช้ตัวอักษร ตัวเลข และ @/./+/-/_ เท่านั้น</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">อีเมล</label>
+                        <input type="email" name="email" class="form-control-custom w-100 {% if form.email.errors %}is-invalid{% endif %}"
+                               value="{{ form.email.value|default:'' }}" placeholder="example@email.com" required>
+                        {% for error in form.email.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">รหัสผ่าน</label>
+                        <input type="password" name="password1" id="pw1" class="form-control-custom w-100 {% if form.password1.errors or form.password2.errors %}is-invalid{% endif %}" required>
+                        {% for error in form.password1.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                        {% for error in form.password2.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                        <div class="form-text small">ต้องมีความยาวอย่างน้อย 8 ตัวอักษร</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">ยืนยันรหัสผ่าน</label>
+                        <input type="password" name="password2" id="pw2" class="form-control-custom w-100" required>
+                    </div>
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary-custom btn-lg btn-ripple"><i class="bi bi-person-plus me-2"></i>สมัครสมาชิก</button>
+                    </div>
+                </form>
+
+                {% get_providers as socialaccount_providers %}
+                {% if socialaccount_providers %}
+                <div class="d-flex align-items-center my-3">
+                    <hr class="flex-grow-1">
+                    <span class="text-muted small px-2">หรือ</span>
+                    <hr class="flex-grow-1">
+                </div>
+                <div class="d-grid">
+                    <a href="{% provider_login_url 'google' process='signup' %}" class="btn btn-outline-secondary btn-lg d-flex align-items-center justify-content-center gap-2">
+                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="20" height="20">
+                        สมัครสมาชิกด้วย Google
+                    </a>
+                </div>
+                {% endif %}
+
+                <div class="text-center mt-3">
+                    <span class="text-muted small">มีบัญชีอยู่แล้ว? </span>
+                    <a href="{% url 'login' %}" class="text-decoration-none fw-semibold small" style="color:var(--primary);">เข้าสู่ระบบ</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Database
+*.sqlite3
+*.db
+
+# Media files
+media/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Django
+*.mo
+
+# Environment variables
+.env
+
+# Backups / artifacts
+image_staging/
+staticfiles/
+logs/
+*.dump
+*.bak
+backup_*/
+backups/
+*.pem
+*.key
+*.crt
+!.env.example
+

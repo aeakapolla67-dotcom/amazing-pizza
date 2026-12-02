@@ -1,0 +1,66 @@
+﻿# VCS / tooling
+.git
+.gitignore
+.claude
+__pycache__
+*.py[cod]
+*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Python venv
+.venv
+venv
+env
+
+# secrets — NEVER bake into image ; ส่งตอน runtime ผ่าน env_file/volume
+.env
+.env.*
+!.env.example
+
+# runtime data — mount as volumes instead
+staticfiles
+media
+image_staging
+logs
+*.sqlite3
+*.db
+
+# easyocr / torch caches
+.easyocr
+.torch
+/root/.EasyOCR
+
+# docs / tests artifacts / packaging
+docs
+tests
+test_*.py
+test_run_phase1*.log
+*.log
+*.pdf
+*.docx
+*.pptx
+*.xlsx
+*.zip
+WBS_Gantt*
+README.md
+CHANGELOG.md
+node_modules
+
+# local scratch
+checkpoint-summary.md
+testai
+http_check.py
+http_dashboard_snippet.txt
+reset_website.py
+trello_create.log
+image_staging
+*.dump
+*.bak
+backup_*/
+backups/
+*.pem
+*.key
+*.crt
+

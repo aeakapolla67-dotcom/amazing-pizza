@@ -1,0 +1,41 @@
+Stats Cards ─── -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <a href="/admin-dashboard/orders/" class="stat-card-modern ap-stat-link" style="background:linear-gradient(135deg,#E53935,#D32F2F);color:#fff;" title="ดูออเดอร์ทั้งหมด">
+      <div class="text-center">
+        <i class="bi bi-box-seam" style="font-size:1.5rem;"></i>
+        <h3 class="fw-bold mb-0 mt-2">0</h3>
+        <small>ออเดอร์วันนี้</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3 col-6">
+    <a href="#chartCard" onclick="switchChart('revenue');return true;" class="stat-card-modern ap-stat-link" style="background:linear-gradient(135deg,#22C55E,#16A34A);color:#fff;" title="ดูกราฟรายได้">
+      <div class="text-center">
+        <i class="bi bi-currency-dollar" style="font-size:1.5rem;"></i>
+        <h3 class="fw-bold mb-0 mt-2">0</h3>
+        <small>รายได้วันนี้ (บาท)</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3 col-6">
+    <a href="/admin-dashboard/orders/?status=pending" class="stat-card-modern ap-stat-link" style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;" title="ดูออเดอร์ที่รอชำระ/รอตรวจสลิป">
+      <div class="text-center">
+        <i class="bi bi-clock-history" style="font-size:1.5rem;"></i>
+        <h3 class="fw-bold mb-0 mt-2">0</h3>
+        <small>รอตรวจสลิป</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3 col-6">
+    <a href="/admin-dashboard/products/" class="stat-card-modern ap-stat-link" style="background:linear-gradient(135deg,#3B82F6,#2563EB);color:#fff;" title="ดูสินค้าทั้งหมด">
+      <div class="text-center">
+        <i class="bi bi-shop" style="font-size:1.5rem;"></i>
+        <h3 class="fw-bold mb-0 mt-2">11</h3>
+        <small>สินค้าทั้งหมด</small>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- ─── 

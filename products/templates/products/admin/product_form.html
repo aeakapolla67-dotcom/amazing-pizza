@@ -1,0 +1,81 @@
+{% extends "products/admin/base_admin.html" %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0"><i class="bi bi-{% if product %}pencil{% else %}plus-circle{% endif %} me-2" style="color:var(--primary)"></i>{% if product %}แก้ไขสินค้า{% else %}เพิ่มสินค้า{% endif %}</h4>
+  <a href="{% url 'admin_product_list' %}" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left me-1"></i>กลับ</a>
+</div>
+
+<div class="card-custom-static p-4">
+  <form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">ชื่อสินค้า *</label>
+        <input type="text" name="name" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.name }}{% elif product %}{{ product.name }}{% endif %}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">ราคา *</label>
+        <input type="number" step="0.01" name="price" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.price }}{% elif product %}{{ product.price }}{% endif %}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">ขนาด (นิ้ว)</label>
+        <input type="number" name="size" min="1" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.size }}{% elif product %}{{ product.size|default_if_none:'' }}{% endif %}" placeholder="เช่น 10">
+        <div class="form-text small">เว้นว่างได้ถ้าไม่ใช่สินค้าตามขนาด</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">ค่ากล่อง/ชิ้น</label>
+        <input type="number" step="0.01" min="0" name="box_price" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.box_price }}{% elif product %}{{ product.box_price }}{% else %}5{% endif %}" required>
+        <div class="form-text small">ใส่ 0 ถ้าราคารวมกล่องแล้ว</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">ขั้นต่ำ (แผ่น)</label>
+        <input type="number" min="1" name="min_order_qty" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.min_order_qty }}{% elif product %}{{ product.min_order_qty }}{% else %}1{% endif %}" required>
+        <div class="form-text small">เช่น มินิ 3 นิ้ว = 100</div>
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-semibold small">รายละเอียด</label>
+        <div class="d-flex gap-2">
+          <textarea name="description" id="descField" class="form-control-custom w-100" rows="3">{% if form_data %}{{ form_data.description }}{% elif product %}{{ product.description }}{% endif %}</textarea>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">รูปภาพ</label>
+        <input type="file" name="image" class="form-control-custom w-100" accept="image/*">
+        {% if product %}
+        <div class="mt-2 d-flex align-items-center gap-3">
+          {% include "products/partials/product_image.html" with product=product img_class="ap-product-img ap-product-img--form" alt_text=product.name loading="lazy" %}
+          {% if product.image %}
+          <div class="form-check">
+            <input type="checkbox" name="clear_image" id="clear_image" class="form-check-input">
+            <label class="form-check-label small text-muted" for="clear_image">ลบรูป</label>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="col-md-3">
+        <div class="form-check form-switch mt-4">
+          <input type="checkbox" name="is_active" id="is_active" class="form-check-input"
+                 {% if form_data.is_active %}checked{% elif not product or product.is_active %}checked{% endif %}>
+          <label class="form-check-label fw-semibold small" for="is_active">เปิดใช้งาน</label>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="form-check form-switch mt-4">
+          <input type="checkbox" name="is_featured" id="is_featured" class="form-check-input"
+                 {% if form_data.is_featured %}checked{% elif product and product.is_featured %}checked{% endif %}>
+          <label class="form-check-label fw-semibold small" for="is_featured">🔥 แนะนำ</label>
+        </div>
+      </div>
+    </div>
+    <div class="mt-4">
+      <button type="submit" class="btn btn-primary-custom px-5 btn-ripple"><i class="bi bi-floppy me-2"></i>บันทึก</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+{% endblock %}

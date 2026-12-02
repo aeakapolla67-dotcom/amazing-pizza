@@ -1,0 +1,47 @@
+{% extends "products/admin/base_admin.html" %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0"><i class="bi bi-shop me-2" style="color:var(--primary)"></i>จัดการสินค้า</h4>
+  <a href="{% url 'admin_product_create' %}" class="btn btn-primary-custom btn-sm btn-ripple"><i class="bi bi-plus-lg me-1"></i>เพิ่มสินค้า</a>
+</div>
+
+<div class="card-custom-static p-0">
+  <div class="table-responsive">
+    <table class="table table-custom mb-0">
+      <thead>
+        <tr>
+          <th>รูป</th>
+          <th>ชื่อสินค้า</th>
+          <th>ราคา</th>
+          <th>Featured</th>
+          <th>Active</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>
+            {% include "products/partials/product_image.html" with product=p img_class="ap-product-img ap-product-img--tiny" alt_text=p.name loading="lazy" %}
+          </td>
+          <td class="fw-bold">{{ p.name }}</td>
+          <td class="fw-semibold">{{ p.price }} บ.<br><small class="text-muted">กล่อง {{ p.box_price|floatformat:0 }}{% if p.min_order_qty > 1 %} · ขั้นต่ำ {{ p.min_order_qty }}{% endif %}</small></td>
+          <td>{% if p.is_featured %}<i class="bi bi-fire text-danger"></i>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+          <td>{% if p.is_active %}<span class="badge badge-success-custom">เปิด</span>{% else %}<span class="badge badge-secondary-custom">ปิด</span>{% endif %}</td>
+          <td class="text-end">
+            <a href="{% url 'admin_product_edit' p.pk %}" class="btn btn-sm btn-outline-custom py-0 px-3">แก้ไข</a>
+            <form method="POST" action="{% url 'admin_product_delete' p.pk %}" class="d-inline" onsubmit="return confirm('ลบ {{ p.name }}?')">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-3" style="border-radius:12px;">ลบ</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">ยังไม่มีสินค้า</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,865 @@
+{% extends "products/base.html" %}
+{% load static math_filters %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cart.css' %}">
+
+
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+  <!-- Back -->
+  <div class="mb-4">
+    <a href="{% url 'cart_detail' %}" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left me-1"></i>กลับไปตะกร้า</a>
+  </div>
+
+  <!-- Header -->
+  <div class="cart-header-wrap mb-4">
+    <div>
+      <h2 class="d-flex align-items-center gap-2"><i class="bi bi-truck"></i> ข้อมูลการจัดส่ง</h2>
+      <p class="mb-0 text-white" style="opacity:0.85;font-size:0.9rem;">เลือกวิธีรับสินค้าและกรอกข้อมูลให้ถูกต้อง</p>
+    </div>
+    <span class="cart-badge">
+      <i class="bi bi-box me-1"></i> {{ items|length }} รายการ
+    </span>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- LEFT -->
+    <div class="col-lg-7">
+
+      <!-- Address Section (hide for pickup) -->
+      <div id="addressSection">
+        {% if addresses %}
+        <div class="card-custom-static p-4 mb-4">
+          <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-bookmark-check" style="color:var(--primary);"></i> ที่อยู่ที่บันทึกไว้
+          </h6>
+          <div class="d-flex flex-column gap-2">
+            {% for addr in addresses %}
+            <label class="address-radio-card {% if addr.is_default %}selected{% endif %}"
+                   data-province="{{ addr.province }}"
+                   onclick="document.getElementById('addr{{ addr.pk }}').click()">
+              <input class="form-check-input d-none" type="radio" name="address_radio" id="addr{{ addr.pk }}"
+                     value="{{ addr.pk }}" {% if addr.is_default %}checked{% endif %}
+                     onchange="selectAddress(this.value)">
+              <div class="d-flex justify-content-between w-100">
+                <div class="flex-grow-1">
+                  <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-person-circle" style="color:var(--primary);"></i>
+                    <span class="fw-bold">{{ addr.name }}</span>
+                    {% if addr.is_default %}<span class="default-badge">ค่าเริ่มต้น</span>{% endif %}
+                  </div>
+                  <small class="d-block text-muted mt-1"><i class="bi bi-telephone me-1"></i>{{ addr.phone }}</small>
+                  <small class="d-block text-muted"><i class="bi bi-geo-alt me-1"></i>{{ addr.full_address }}</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <a href="{% url 'address_edit' addr.pk %}?next={{ request.path }}" class="btn btn-ghost btn-sm py-0 px-2" title="แก้ไข">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <div class="radio-circle">
+                    <div class="radio-inner"></div>
+                  </div>
+                </div>
+              </div>
+            </label>
+            {% endfor %}
+            <button type="button" class="btn btn-outline-custom btn-sm mt-2 align-self-start" onclick="showNewAddressForm()">
+              <i class="bi bi-plus-lg me-1"></i>ใช้ที่อยู่ใหม่
+            </button>
+          </div>
+        </div>
+        {% endif %}
+
+        <div id="newAddressForm" class="card-custom-static p-4 {% if addresses and not form_data %}d-none{% endif %}">
+          <h6 class="fw-bold mb-4 d-flex align-items-center gap-2">
+            <i class="bi bi-pencil-square" style="color:var(--primary);"></i>
+            {% if addresses %}ที่อยู่ใหม่{% else %}ที่อยู่จัดส่ง{% endif %}
+          </h6>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">ชื่อผู้รับ</label>
+              <input type="text" name="name" class="form-control-custom w-100 {% if field_errors.name %}is-invalid{% endif %}" placeholder="ชื่อ - นามสกุล"
+                     value="{{ form_data.name|default:'' }}" required>
+              {% if field_errors.name %}<div class="invalid-feedback">{{ field_errors.name }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">เบอร์โทรศัพท์</label>
+              <input type="text" name="phone" class="form-control-custom w-100 {% if field_errors.phone %}is-invalid{% endif %}" placeholder="08xxxxxxxx"
+                     value="{{ form_data.phone|default:'' }}" required
+                     inputmode="numeric" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                     pattern="[0-9]{9,10}" title="เบอร์โทรศัพท์ต้องเป็นตัวเลข 9-10 หลัก">
+              {% if field_errors.phone %}<div class="invalid-feedback">{{ field_errors.phone }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">จังหวัด</label>
+              <select name="province" id="checkoutProvince" class="form-select-custom w-100 {% if field_errors.province %}is-invalid{% endif %}" onchange="loadCheckoutDistricts(); loadCheckoutSubdistricts(); updateShippingDisplay();" required>
+                <option value="">เลือกจังหวัด</option>
+                {% for p in provinces %}
+                <option value="{{ p }}" {% if form_data.province == p %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+              </select>
+              {% if field_errors.province %}<div class="invalid-feedback">{{ field_errors.province }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">อำเภอ/เขต</label>
+              <select name="district" id="checkoutDistrict" class="form-select-custom w-100" onchange="loadCheckoutSubdistricts()">
+                <option value="">เลือกอำเภอ</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">ตำบล/แขวง</label>
+              <select name="subdistrict" id="checkoutSubdistrict" class="form-select-custom w-100" onchange="onCheckoutSubdistrictChange()">
+                <option value="">เลือกตำบล</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">รหัสไปรษณีย์</label>
+              <input type="text" name="postal_code" id="checkoutPostalCode" class="form-control-custom w-100 {% if field_errors.postal_code %}is-invalid{% endif %}" placeholder="รหัสไปรษณีย์"
+                     value="{{ form_data.postal_code|default:'' }}"
+                     pattern="[0-9]{5}" title="รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก">
+              {% if field_errors.postal_code %}<div class="invalid-feedback">{{ field_errors.postal_code }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold small">บ้านเลขที่/ถนน/หมู่บ้าน</label>
+              <textarea name="detail" rows="2" class="form-control-custom w-100 {% if field_errors.detail %}is-invalid{% endif %}" placeholder="บ้านเลขที่ ถนน หมู่บ้าน" required>{{ form_data.detail|default:'' }}</textarea>
+              {% if field_errors.detail %}<div class="invalid-feedback">{{ field_errors.detail }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex flex-column gap-1 mt-3">
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-custom btn-sm" onclick="showCheckoutMapPicker()">
+                <i class="bi bi-map me-1"></i>เลือกบนแผนที่
+              </button>
+              <button type="button" class="btn btn-outline-custom btn-sm" onclick="getLocation()">
+                <i class="bi bi-geo-alt me-1"></i>ใช้ตำแหน่งปัจจุบัน
+              </button>
+            </div>
+            <small id="checkoutGpsStatus" class="text-muted" style="min-height:1.1em;"></small>
+            <div id="checkoutMapContainer" class="mt-2 d-none">
+              <div id="checkoutAddressMap" style="height: 300px; border-radius: 12px;"></div>
+              <small class="text-muted mt-1 d-block">ลากหมุดหรือคลิกบนแผนที่เพื่อเปลี่ยนตำแหน่ง (วงกลมฟ้าคือความแม่นยำของ GPS ถ้าวงใหญ่ควรลากหมุดปรับเอง)</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+
+      <!-- Payment Method -->
+      <div class="card-custom-static p-4 mb-4">
+        <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+          <i class="bi bi-credit-card" style="color:var(--primary);"></i> วิธีชำระเงิน
+        </h6>
+        <div class="d-flex flex-column gap-2" id="paymentMethodGroup">
+          {% for key, label in payment_methods %}
+          <label class="payment-radio-card {% if form_data.payment_method == key or not form_data and key == 'promptpay' %}selected{% endif %}"
+                 onclick="selectPayment('{{ key }}')">
+            <input class="form-check-input d-none" type="radio" name="payment_method" value="{{ key }}"
+                   {% if form_data.payment_method == key or not form_data and key == 'promptpay' %}checked{% endif %}>
+            <div class="d-flex align-items-center gap-3 w-100">
+              <div class="payment-icon">
+                {% if key == "promptpay" %}<i class="bi bi-phone"></i>
+                {% elif key == "cod" %}<i class="bi bi-cash"></i>
+                {% elif key == "pickup" %}<i class="bi bi-shop"></i>{% endif %}
+              </div>
+              <div class="flex-grow-1">
+                <div class="fw-bold">{{ label }}</div>
+                <small class="text-muted">
+                  {% if key == "promptpay" %}โอนเงินผ่านพร้อมเพย์ แล้วอัปโหลดสลิป
+                  {% elif key == "cod" %}ชำระเงินปลายทางเมื่อได้รับสินค้า
+                  {% elif key == "pickup" %}มารับที่ร้านด้วยตนเอง{% endif %}
+                </small>
+              </div>
+              <div class="radio-circle">
+                <div class="radio-inner"></div>
+              </div>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Pickup Section (show for pickup) -->
+      <div id="pickupSection" class="d-none">
+        <div class="card-custom-static p-4">
+          <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-clock" style="color:var(--primary);"></i> กำหนดเวลามารับสินค้า
+          </h6>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">ชื่อ-นามสกุล</label>
+            <input type="text" name="name" class="form-control-custom w-100 {% if field_errors.name %}is-invalid{% endif %}" placeholder="ชื่อ - นามสกุล"
+                   value="{{ form_data.name|default:'' }}" required>
+            {% if field_errors.name %}<div class="invalid-feedback">{{ field_errors.name }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">เบอร์โทรศัพท์</label>
+            <input type="text" name="phone" class="form-control-custom w-100 {% if field_errors.phone %}is-invalid{% endif %}" placeholder="08xxxxxxxx"
+                   value="{{ form_data.phone|default:'' }}" required
+                   inputmode="numeric" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                   pattern="[0-9]{9,10}" title="เบอร์โทรศัพท์ต้องเป็นตัวเลข 9-10 หลัก">
+            {% if field_errors.phone %}<div class="invalid-feedback">{{ field_errors.phone }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">เวลาที่ต้องการมารับ <span class="text-danger">*</span></label>
+            <select name="pickup_time" class="form-select-custom w-100 {% if field_errors.pickup_time %}is-invalid{% endif %}">
+              <option value="">เลือกเวลา</option>
+              <option value="15:00" {% if form_data.pickup_time == "15:00" %}selected{% endif %}>15:00 น.</option>
+              <option value="15:30" {% if form_data.pickup_time == "15:30" %}selected{% endif %}>15:30 น.</option>
+              <option value="16:00" {% if form_data.pickup_time == "16:00" %}selected{% endif %}>16:00 น.</option>
+              <option value="16:30" {% if form_data.pickup_time == "16:30" %}selected{% endif %}>16:30 น.</option>
+              <option value="17:00" {% if form_data.pickup_time == "17:00" %}selected{% endif %}>17:00 น.</option>
+              <option value="17:30" {% if form_data.pickup_time == "17:30" %}selected{% endif %}>17:30 น.</option>
+              <option value="18:00" {% if form_data.pickup_time == "18:00" %}selected{% endif %}>18:00 น.</option>
+              <option value="18:30" {% if form_data.pickup_time == "18:30" %}selected{% endif %}>18:30 น.</option>
+              <option value="19:00" {% if form_data.pickup_time == "19:00" %}selected{% endif %}>19:00 น.</option>
+              <option value="19:30" {% if form_data.pickup_time == "19:30" %}selected{% endif %}>19:30 น.</option>
+              <option value="20:00" {% if form_data.pickup_time == "20:00" %}selected{% endif %}>20:00 น.</option>
+            </select>
+            {% if field_errors.pickup_time %}<div class="invalid-feedback">{{ field_errors.pickup_time }}</div>{% endif %}
+            <small class="text-muted mt-1 d-block"><i class="bi bi-info-circle me-1"></i>ร้านเปิด {{ shop_hours }} — สามารถมารับได้ตั้งแต่ {{ shop_pickup_hours }}</small>
+          </div>
+          <div class="alert alert-info rounded-4 border-0 py-2 mb-0">
+            <i class="bi bi-geo-alt me-1"></i> <strong>ที่อยู่ {{ shop_name }}:</strong>
+            <a href="{{ shop_map_url }}" target="_blank" rel="noopener noreferrer">{{ shop_address }}</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Order Summary -->
+    <div class="col-lg-5">
+      <div class="summary-card">
+        <div class="summary-head">
+          <i class="bi bi-receipt"></i> สรุปรายการสั่งซื้อ
+        </div>
+        <div class="summary-body">
+
+          {% for item in items %}
+          <div class="s-row" style="border:none;padding-bottom:0;">
+            <span>{{ item.product.name }} <span class="text-muted">×{{ item.quantity }}</span></span>
+            <strong style="color:var(--text);">{{ item.product.price|mul:item.quantity|floatformat:2 }} บาท</strong>
+          </div>
+          {% if item.product.box_price > 0 %}
+          <div class="s-row" id="boxfee-row-{{ item.id }}" style="padding-top:2px;padding-bottom:12px;border-bottom:1px solid #E5E7EB;margin-bottom:8px;{% if item.with_box %}color:#16A34A;{% else %}color:#9CA3AF;{% endif %}">
+            <span style="font-size:0.8rem;">
+              {% if item.with_box %}
+              <i class="bi bi-box-seam"></i> รับกล่อง <span class="text-muted" style="font-size:0.7rem;">({{ item.product.box_price|floatformat:0 }} บ./ชิ้น)</span>
+              {% else %}
+              <i class="bi bi-box"></i> ไม่รับกล่อง
+              {% endif %}
+            </span>
+            <strong style="font-size:0.8rem;">
+              {% if item.with_box %}
+              <span id="boxfee-qty-{{ item.id }}">{{ item.quantity }}</span> × <span id="boxfee-unit-{{ item.id }}">{{ item.product.box_price|floatformat:2 }}</span>
+              = <span id="boxfee-total-{{ item.id }}">{{ item.product.box_price|mul:item.quantity|floatformat:2 }}</span> บาท
+              {% else %}
+              <span style="color:#9CA3AF;">—</span>
+              {% endif %}
+            </strong>
+          </div>
+          {% endif %}
+          {% endfor %}
+
+          <div class="s-row" id="shippingRow">
+            <span>ค่าส่ง</span>
+            <strong style="color:var(--text);">
+              <span id="shippingFee" style="color:#E53935;">{% if shipping_fee > 0 %}{{ shipping_fee|floatformat:2 }} บาท{% else %}ฟรี{% endif %}</span>
+            </strong>
+          </div>
+          <div class="px-1 pb-2" style="font-size:0.72rem;color:#6B7280;">
+            <i class="bi bi-clock me-1"></i>รอบส่ง 14:30-15:30 น. (Flash มารับ) · ตัดรอบ 09:00 น.
+          </div>
+
+          <div class="s-row total-row">
+            <span>ยอดรวมทั้งหมด</span>
+            <strong class="total-amount" id="grandTotal">{{ grand_total }} บาท</strong>
+          </div>
+
+          <div class="d-grid mt-4">
+            <button type="button" class="btn-proceed" id="confirmOrderBtn" onclick="submitCheckout()">
+              <i class="bi bi-check2-circle"></i> <span id="confirmOrderLabel">ยืนยันคำสั่งซื้อ</span>
+            </button>
+          </div>
+
+          <div class="text-center mt-2">
+            <small class="text-muted" style="font-size:0.78rem;">
+              หากหน้าเว็บค้าง กรุณาอย่ากดซ้ำ — เช็คสถานะออเดอร์ได้ที่
+              <a href="{% url 'my_orders' %}">ออเดอร์ของฉัน</a>
+            </small>
+          </div>
+
+          <div class="text-center mt-3">
+            <small class="text-muted">
+              <i class="bi bi-shield-check me-1" style="color:var(--success);"></i>
+              ข้อมูลของคุณจะถูกเก็บเป็นความลับ
+            </small>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<form method="post" id="checkoutForm" novalidate class="d-none">
+  {% csrf_token %}
+  <input type="hidden" name="payment_method" id="paymentMethodInput" value="promptpay">
+  <input type="hidden" name="address_id" id="addressIdInput" value="{{ form_data.address_id|default:'' }}">
+  <input type="hidden" name="pickup_time" id="pickupTimeInput" value="{{ form_data.pickup_time|default:'' }}">
+  <input type="hidden" name="lat" id="checkoutLat" value="{{ form_data.lat|default:'' }}">
+  <input type="hidden" name="lng" id="checkoutLng" value="{{ form_data.lng|default:'' }}">
+  <input type="hidden" name="request_token" id="checkoutRequestToken" value="{{ form_data.request_token|default:'' }}">
+</form>
+
+<style>
+.payment-radio-card {
+  display: flex;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: #fff;
+}
+.payment-radio-card:hover {
+  border-color: #E53935;
+  box-shadow: 0 4px 12px rgba(229,57,53,0.08);
+}
+.payment-radio-card.selected {
+  border-color: #E53935;
+  background: #FFF5F5;
+  box-shadow: 0 0 0 3px rgba(229,57,53,0.08);
+}
+.payment-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #FFF5F5;
+  color: #E53935;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+.address-radio-card {
+  display: flex;
+  align-items: flex-start;
+  padding: 1rem 1.25rem;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: #fff;
+}
+.address-radio-card:hover {
+  border-color: #E53935;
+  box-shadow: 0 4px 12px rgba(229,57,53,0.08);
+}
+.address-radio-card.selected {
+  border-color: #E53935;
+  background: #FFF5F5;
+  box-shadow: 0 0 0 3px rgba(229,57,53,0.08);
+}
+.radio-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #D1D5DB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.25s ease;
+  margin-top: 2px;
+}
+.payment-radio-card.selected .radio-circle,
+.address-radio-card.selected .radio-circle {
+  border-color: #E53935;
+  background: #E53935;
+}
+.radio-inner {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.payment-radio-card.selected .radio-inner,
+.address-radio-card.selected .radio-inner {
+  opacity: 1;
+}
+.default-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: #FFEBEE;
+  color: #E53935;
+  padding: 0.15rem 0.6rem;
+  border-radius: 50px;
+}
+.is-invalid {
+  border-color: #EF4444 !important;
+  box-shadow: 0 0 0 3px rgba(239,68,68,0.1) !important;
+}
+.invalid-feedback {
+  display: block !important;
+  color: #EF4444;
+  font-size: 0.85rem;
+  margin-top: 0.3rem;
+  font-weight: 500;
+}
+@media (max-width: 576px) {
+  .address-radio-card, .payment-radio-card {
+    padding: 0.75rem;
+  }
+  .payment-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+  .address-radio-card .d-flex.gap-2 .btn-ghost {
+    display: none;
+  }
+  .card-custom-static.p-4 {
+    padding: 1rem !important;
+  }
+  .cart-header-wrap h2 {
+    font-size: 1.1rem;
+  }
+  .summary-card .summary-head {
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+  }
+  .summary-card .summary-body {
+    padding: 0.75rem 1rem;
+  }
+}
+@media (max-width: 768px) {
+  .address-radio-card, .payment-radio-card {
+    padding: 0.85rem 1rem;
+  }
+}
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+{{ all_districts|json_script:"all-districts" }}
+<script>
+const CART_SUBTOTAL = {{ cart_subtotal|default:0 }};
+const CART_QUANTITY = {{ cart_quantity|default:0 }};
+const FREE_SHIPPING_MIN_TRAYS = {{ free_shipping_min_trays|default:50 }};
+
+function shippingFeeForQuantity(qty) {
+  const n = Number(qty) || 0;
+  if (n <= 0) return 0;
+  if (n >= FREE_SHIPPING_MIN_TRAYS) return 0;
+  if (n >= 30) return 120;
+  if (n >= 11) return 95;
+  return 75;
+}
+
+function updateShippingDisplay() {
+  const shippingFeeEl = document.getElementById('shippingFee');
+  const grandTotalEl = document.getElementById('grandTotal');
+  if (!shippingFeeEl || !grandTotalEl) return;
+  const isPickup = document.getElementById('paymentMethodInput').value === 'pickup';
+  const fee = isPickup ? 0 : shippingFeeForQuantity(CART_QUANTITY);
+  shippingFeeEl.textContent = fee > 0 ? fee.toFixed(2) + ' บาท' : 'ฟรี';
+  grandTotalEl.textContent = (CART_SUBTOTAL + fee).toFixed(2) + ' บาท';
+}
+</script>
+<script>
+// Server ออก idempotency key ไว้ใน hidden input แล้ว (เก็บใน session → 2 tab ได้ตัวเดียวกัน)
+// fallback นี้มีไว้เฉพาะกรณี render ผิดปกติเท่านั้น
+(function initCheckoutToken() {
+  const input = document.getElementById('checkoutRequestToken');
+  if (!input || input.value) return;
+  const random = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : 'rt-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  input.value = random.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+})();
+
+// กันส่งซ้ำทุกช่องทาง (กดปุ่ม, กด Enter, submit() จากสคริปต์อื่น)
+document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+  if (window.__checkoutSubmitting) {
+    e.preventDefault();
+  } else {
+    window.__checkoutSubmitting = true;
+  }
+});
+
+function selectPayment(key) {
+  document.querySelectorAll('.payment-radio-card').forEach(function(el) {
+    el.classList.toggle('selected', el.querySelector('input').value === key);
+    el.querySelector('.radio-inner').style.opacity = el.querySelector('input').value === key ? '1' : '0';
+  });
+  document.getElementById('paymentMethodInput').value = key;
+
+  const addrSection = document.getElementById('addressSection');
+  const pickupSection = document.getElementById('pickupSection');
+  const shippingRow = document.getElementById('shippingRow');
+  const shippingFee = document.getElementById('shippingFee');
+  const grandTotal = document.getElementById('grandTotal');
+
+  if (key === 'pickup') {
+    addrSection.classList.add('d-none');
+    pickupSection.classList.remove('d-none');
+    if (shippingRow) shippingRow.style.display = 'none';
+  } else {
+    addrSection.classList.remove('d-none');
+    pickupSection.classList.add('d-none');
+    if (shippingRow) shippingRow.style.display = 'flex';
+  }
+  updateShippingDisplay();
+}
+
+function selectAddress(id) {
+  document.querySelectorAll('.address-radio-card').forEach(function(el) {
+    el.classList.remove('selected');
+    el.querySelector('.radio-inner').style.opacity = '0';
+  });
+  var parent = document.getElementById('addr' + id).closest('.address-radio-card');
+  if (parent) { parent.classList.add('selected'); parent.querySelector('.radio-inner').style.opacity = '1'; }
+  document.getElementById('newAddressForm').classList.add('d-none');
+  document.getElementById('addressIdInput').value = id;
+  updateShippingDisplay();
+}
+
+function showNewAddressForm() {
+  document.querySelectorAll('input[name="address_radio"]').forEach(function(r) { r.checked = false; });
+  document.querySelectorAll('.address-radio-card').forEach(function(el) {
+    el.classList.remove('selected');
+    el.querySelector('.radio-inner').style.opacity = '0';
+  });
+  document.getElementById('addressIdInput').value = '';
+  document.getElementById('newAddressForm').classList.remove('d-none');
+  updateShippingDisplay();
+}
+
+function loadCheckoutDistricts() {
+  const prov = document.getElementById('checkoutProvince').value;
+  const sel = document.getElementById('checkoutDistrict');
+  sel.innerHTML = '<option value="">เลือกอำเภอ</option>';
+  var _districts = JSON.parse(document.getElementById('all-districts').textContent);
+  const districts = _districts[prov] || [];
+  districts.forEach(function(d) {
+    const opt = document.createElement('option');
+    opt.value = d;
+    opt.textContent = d;
+    sel.appendChild(opt);
+  });
+}
+
+// โหลดรายชื่อตำบล/แขวงจากข้อมูลของระบบเราเอง (products/thai_subdistricts.py) ผ่าน API เล็ก ๆ
+// ของเราเอง ไม่ใช่จากบริการภายนอก
+async function loadCheckoutSubdistricts() {
+  const prov = document.getElementById('checkoutProvince').value;
+  const dist = document.getElementById('checkoutDistrict').value;
+  const sel = document.getElementById('checkoutSubdistrict');
+  const currentVal = sel.dataset.restoreValue || '';
+  sel.innerHTML = '<option value="">เลือกตำบล</option>';
+  if (!prov || !dist) return;
+  try {
+    const resp = await fetch(`{% url 'api_subdistricts' %}?province=${encodeURIComponent(prov)}&district=${encodeURIComponent(dist)}`);
+    const data = await resp.json();
+    (data.subdistricts || []).forEach(function(pair) {
+      const name = pair[0], zip = pair[1];
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      opt.dataset.zip = zip;
+      if (name === currentVal) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.dataset.restoreValue = '';
+  } catch (e) {
+    console.warn('โหลดรายชื่อตำบลไม่สำเร็จ:', e);
+  }
+}
+
+function onCheckoutSubdistrictChange() {
+  const sel = document.getElementById('checkoutSubdistrict');
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.dataset.zip) {
+    document.getElementById('checkoutPostalCode').value = opt.dataset.zip;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const checked = document.querySelector('input[name="address_radio"]:checked');
+  if (checked) selectAddress(checked.value);
+  const payChecked = document.querySelector('.payment-radio-card.selected');
+  if (payChecked) selectPayment(payChecked.querySelector('input').value);
+  restoreDistrict();
+
+  const lat = parseFloat(document.getElementById('checkoutLat').value);
+  const lng = parseFloat(document.getElementById('checkoutLng').value);
+  if (lat && lng) {
+    document.getElementById('checkoutMapContainer').classList.remove('d-none');
+    setTimeout(function() { initCheckoutMap(lat, lng); }, 500);
+  }
+});
+
+function restoreDistrict() {
+  {% if form_data.province %}
+  loadCheckoutDistricts();
+  document.getElementById('checkoutDistrict').value = '{{ form_data.district|escapejs }}';
+  document.getElementById('checkoutSubdistrict').dataset.restoreValue = '{{ form_data.subdistrict|escapejs }}';
+  loadCheckoutSubdistricts();
+  {% endif %}
+}
+
+let checkoutMapInstance = null;
+let checkoutMapMarker = null;
+let checkoutMapAccuracyCircle = null;
+
+function initCheckoutMap(lat, lng, accuracy) {
+  const container = document.getElementById('checkoutAddressMap');
+  if (!container) return;
+  if (checkoutMapInstance) checkoutMapInstance.remove();
+  checkoutMapAccuracyCircle = null;
+  checkoutMapInstance = L.map(container).setView([lat, lng], accuracy && accuracy < 100 ? 17 : 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(checkoutMapInstance);
+  if (accuracy) drawCheckoutAccuracyCircle(lat, lng, accuracy);
+  checkoutMapMarker = L.marker([lat, lng], { draggable: true }).addTo(checkoutMapInstance);
+  checkoutMapMarker.on('dragend', function() {
+    const pos = checkoutMapMarker.getLatLng();
+    clearCheckoutAccuracyCircle(); // ผู้ใช้ปรับเองแล้ว ถือว่าแม่นยำ ไม่ต้องโชว์วงความคลาดเคลื่อนอีก
+    applyCheckoutGeocodedAddress(pos.lat, pos.lng);
+  });
+  checkoutMapInstance.on('click', function(e) {
+    if (checkoutMapMarker) checkoutMapMarker.setLatLng(e.latlng);
+    clearCheckoutAccuracyCircle();
+    applyCheckoutGeocodedAddress(e.latlng.lat, e.latlng.lng);
+  });
+  setTimeout(function() { checkoutMapInstance.invalidateSize(); }, 300);
+}
+
+function drawCheckoutAccuracyCircle(lat, lng, accuracy) {
+  if (!checkoutMapInstance) return;
+  if (checkoutMapAccuracyCircle) checkoutMapInstance.removeLayer(checkoutMapAccuracyCircle);
+  checkoutMapAccuracyCircle = L.circle([lat, lng], {
+    radius: accuracy,
+    color: '#4285F4',
+    weight: 1,
+    fillColor: '#4285F4',
+    fillOpacity: 0.15
+  }).addTo(checkoutMapInstance);
+}
+
+function clearCheckoutAccuracyCircle() {
+  if (checkoutMapAccuracyCircle && checkoutMapInstance) {
+    checkoutMapInstance.removeLayer(checkoutMapAccuracyCircle);
+    checkoutMapAccuracyCircle = null;
+  }
+}
+
+function showCheckoutMapPicker() {
+  showNewAddressForm();
+  const container = document.getElementById('checkoutMapContainer');
+  container.classList.remove('d-none');
+  const lat = parseFloat(document.getElementById('checkoutLat').value);
+  const lng = parseFloat(document.getElementById('checkoutLng').value);
+  if (lat && lng) {
+    initCheckoutMap(lat, lng);
+  } else {
+    getLocation(function() {
+      const lat2 = parseFloat(document.getElementById('checkoutLat').value);
+      const lng2 = parseFloat(document.getElementById('checkoutLng').value);
+      if (lat2 && lng2) initCheckoutMap(lat2, lng2);
+      else initCheckoutMap(13.736717, 100.523186);
+    });
+  }
+}
+
+// หาตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์ จากพิกัด GPS ด้วยข้อมูลของระบบเราเอง (ดูจุดตำบลที่ใกล้
+// ที่สุดจาก products/thai_geo_coords.py) ไม่ใช้ reverse-geocoding service ของภายนอก (Nominatim/
+// OpenStreetMap) อีกต่อไป เพราะข้อมูลขอบเขตตำบลใน OSM ไม่ครบและเดาผิดได้ในหลายพื้นที่ของไทย
+// ค่าที่ได้กลับมาเป็นชื่อที่ตรงกับตัวเลือกใน dropdown ของเราเป๊ะอยู่แล้ว จึงเลือกตรง ๆ ได้เลย
+async function applyCheckoutGeocodedAddress(lat, lng) {
+  document.getElementById('checkoutLat').value = lat.toFixed(6);
+  document.getElementById('checkoutLng').value = lng.toFixed(6);
+  try {
+    const resp = await fetch(`{% url 'api_nearest_subdistrict' %}?lat=${lat}&lng=${lng}`);
+    if (!resp.ok) return;
+    const geo = await resp.json();
+    if (!geo || geo.error) return;
+
+    const provSel = document.getElementById('checkoutProvince');
+    provSel.value = geo.province;
+
+    loadCheckoutDistricts();
+    document.getElementById('checkoutDistrict').value = geo.district;
+
+    await loadCheckoutSubdistricts();
+    document.getElementById('checkoutSubdistrict').value = geo.subdistrict;
+    onCheckoutSubdistrictChange();
+    if (geo.zip_code) {
+      document.getElementById('checkoutPostalCode').value = geo.zip_code;
+    }
+  } catch (e) { console.warn('หาตำบลจากพิกัดไม่สำเร็จ:', e); }
+}
+
+// เบราว์เซอร์ทั่วไปไม่มีฐานข้อมูล WiFi/cell แบบแอป Google Maps จึงมักได้พิกัดแรกที่หยาบกว่า
+// จึงบังคับใช้ GPS จริงด้วย enableHighAccuracy แล้วรอรับหลายค่าเลือกค่าที่แม่นที่สุด (เหมือน GPS
+// ทยอยล็อกตำแหน่งให้แม่นขึ้น) แทนที่จะใช้ค่าแรกที่ได้ทันที
+function getLocation(callback) {
+  if (!navigator.geolocation) { alert('เบราว์เซอร์ของคุณไม่รองรับการระบุตำแหน่ง'); return; }
+  showNewAddressForm();
+  const statusEl = document.getElementById('checkoutGpsStatus');
+  const REQUIRED_ACCURACY = 25; // เมตร ถือว่าแม่นพอแล้วให้หยุดรอ
+  const MAX_WAIT_MS = 8000;
+  let best = null;
+  let watchId = null;
+  let settled = false;
+
+  function setStatus(text) {
+    if (statusEl) statusEl.textContent = text;
+  }
+
+  async function finish() {
+    if (settled) return;
+    settled = true;
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    if (!best) {
+      setStatus('');
+      alert('กรุณาอนุญาตให้เข้าถึงตำแหน่งที่ตั้ง');
+      if (callback) callback();
+      return;
+    }
+    setStatus('ความแม่นยำ GPS: ±' + Math.round(best.accuracy) + ' ม.');
+    await applyCheckoutGeocodedAddress(best.lat, best.lng);
+    document.getElementById('checkoutMapContainer').classList.remove('d-none');
+    initCheckoutMap(best.lat, best.lng, best.accuracy);
+    if (callback) callback();
+  }
+
+  setStatus('กำลังค้นหาตำแหน่งที่แม่นยำ...');
+  watchId = navigator.geolocation.watchPosition(function(pos) {
+    const { latitude, longitude, accuracy } = pos.coords;
+    if (!best || accuracy < best.accuracy) {
+      best = { lat: latitude, lng: longitude, accuracy };
+      setStatus('กำลังค้นหาตำแหน่งที่แม่นยำ... (±' + Math.round(accuracy) + ' ม.)');
+      if (checkoutMapInstance) drawCheckoutAccuracyCircle(latitude, longitude, accuracy);
+    }
+    if (accuracy <= REQUIRED_ACCURACY) finish();
+  }, function() {
+    if (!best) finish();
+  }, { enableHighAccuracy: true, timeout: MAX_WAIT_MS, maximumAge: 0 });
+
+  setTimeout(finish, MAX_WAIT_MS);
+}
+
+function _confirmOrderSummary(method) {
+  const lines = [];
+  lines.push('=== ยืนยันคำสั่งซื้อ ===');
+  lines.push('');
+  lines.push('รายการสินค้า:');
+  document.querySelectorAll('.summary-body .s-row').forEach(function(row){
+    var txt = row.innerText.replace(/\s+/g, ' ').trim();
+    if (txt) lines.push('  - ' + txt);
+  });
+  lines.push('');
+  var ship = document.getElementById('shippingFee'); var total = document.getElementById('grandTotal');
+  lines.push('ค่าส่ง: ' + (ship ? ship.textContent.trim() : '-'));
+  lines.push('ยอดรวมทั้งหมด: ' + (total ? total.textContent.trim() : '-'));
+  lines.push('');
+  var payLabel = { promptpay: 'PromptPay QR + สลิป', cod: 'เก็บเงินปลายทาง (COD)', pickup: 'รับเองที่ร้าน' }[method] || method;
+  lines.push('ชำระเงิน: ' + payLabel);
+  if (method === 'pickup') {
+    var nm = document.querySelector('#pickupSection input[name="name"]'); var ph = document.querySelector('#pickupSection input[name="phone"]'); var pt = document.querySelector('#pickupSection select[name="pickup_time"]');
+    lines.push('ผู้รับ: ' + (nm?nm.value.trim():'-') + ' · ' + (ph?ph.value.trim():'-'));
+    lines.push('เวลารับ: ' + (pt&&pt.value?pt.value:'-') + ' · ที่อยู่ร้าน (ดูในหน้า)');
+  } else {
+    var addrSel = document.querySelector('input[name="address_radio"]:checked');
+    var addrTxt = '-';
+    if (addrSel) { var card = addrSel.closest('.address-radio-card'); if (card) addrTxt = card.innerText.replace(/\s+/g,' ').trim(); }
+    else { var n2 = document.querySelector('#newAddressForm input[name="name"]'); var a2 = document.querySelector('#newAddressForm textarea[name="detail"]'); addrTxt = ((n2?n2.value:'') + ' ' + (a2?a2.value:'')).trim() || '-'; }
+    lines.push('ผู้รับ/ที่อยู่จัดส่ง: ' + addrTxt);
+  }
+  lines.push('');
+  lines.push('กด OK เพื่อยืนยันสั่งซื้อ / Cancel เพื่อแก้ไข');
+  return window.confirm(lines.join('\n'));
+}
+
+function submitCheckout() {
+  if (window.__checkoutSubmitting) return;
+  const method = document.getElementById('paymentMethodInput').value;
+  const form = document.getElementById('checkoutForm');
+
+  // ขั้นตอนยืนยันซ้ำ: แสดงสรุปทั้งหมดให้ลูกค้าตรวจก่อนสั่งซื้อ
+  if (!_confirmOrderSummary(method)) return;
+
+  // Collect address fields into hidden form
+  if (method === 'pickup') {
+    const name = document.querySelector('#pickupSection input[name="name"]').value;
+    const phone = document.querySelector('#pickupSection input[name="phone"]').value;
+    const time = document.querySelector('#pickupSection select[name="pickup_time"]').value;
+    if (!name) { alert('กรุณากรอกชื่อ-นามสกุล'); return; }
+    if (!phone || !/^[0-9]{9,10}$/.test(phone)) { alert('กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง'); return; }
+    if (!time) { alert('กรุณาเลือกเวลามารับสินค้า'); return; }
+    var input = document.createElement('input');
+    input.type = 'hidden'; input.name = 'name'; input.value = name; form.appendChild(input);
+    var input2 = document.createElement('input');
+    input2.type = 'hidden'; input2.name = 'phone'; input2.value = phone; form.appendChild(input2);
+    document.getElementById('pickupTimeInput').value = time;
+  } else {
+    const addressId = document.getElementById('addressIdInput').value;
+    if (addressId) {
+      form.querySelector('[name="name"]')?.remove();
+      form.querySelector('[name="phone"]')?.remove();
+    } else {
+      const name = document.querySelector('#checkoutForm input[name="name"]')?.value
+                  || document.querySelector('#newAddressForm input[name="name"]')?.value;
+      const phone = document.querySelector('#checkoutForm input[name="phone"]')?.value
+                   || document.querySelector('#newAddressForm input[name="phone"]')?.value;
+      var input = document.createElement('input');
+      input.type = 'hidden'; input.name = 'name'; input.value = name; form.appendChild(input);
+      var input2 = document.createElement('input');
+      input2.type = 'hidden'; input2.name = 'phone'; input2.value = phone; form.appendChild(input2);
+    }
+    // Copy address fields
+    document.querySelectorAll('#newAddressForm input, #newAddressForm textarea, #newAddressForm select').forEach(function(el) {
+      if (el.name) {
+        var inp = document.createElement('input');
+        inp.type = 'hidden'; inp.name = el.name; inp.value = el.value;
+        form.appendChild(inp);
+      }
+    });
+  }
+
+  // กันกดซ้ำขณะที่ browser กำลังส่ง request อยู่
+  window.__checkoutSubmitting = true;
+  const btn = document.getElementById('confirmOrderBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+  }
+  const label = document.getElementById('confirmOrderLabel');
+  if (label) label.textContent = 'กำลังสร้างคำสั่งซื้อ...';
+  form.submit();
+}
+</script>
+{% endblock %}

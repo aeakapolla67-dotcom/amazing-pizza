@@ -1,0 +1,85 @@
+{% extends "products/admin/base_admin.html" %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0"><i class="bi bi-people me-2" style="color:var(--primary)"></i>สมาชิกทั้งหมด</h4>
+</div>
+
+<div class="card-custom-static p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-8">
+      <label class="form-label small fw-semibold">ค้นหา</label>
+      <input type="text" name="q" class="form-control-custom w-100" placeholder="ชื่อ, อีเมล..." value="{{ q }}">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary-custom w-100 btn-ripple"><i class="bi bi-search me-1"></i>ค้นหา</button>
+    </div>
+    <div class="col-md-2">
+      <a href="{% url 'admin_user_list' %}" class="btn btn-ghost w-100">รีเซ็ต</a>
+    </div>
+  </form>
+</div>
+
+<div class="card-custom-static p-0">
+  <div class="table-responsive">
+    <table class="table table-custom mb-0">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>ชื่อ</th>
+          <th>อีเมล</th>
+          <th>วันที่สมัคร</th>
+          <th>ออเดอร์</th>
+          <th>สถานะ</th>
+          <th>Staff</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="fw-bold"><a href="{% url 'admin_user_detail' u.pk %}" class="text-decoration-none" style="color:var(--primary);">{{ u.username }} <i class="bi bi-box-arrow-up-right small"></i></a></td>
+          <td>{{ u.get_full_name|default:"-" }}</td>
+          <td>{{ u.email|default:"-" }}</td>
+          <td><small class="text-muted">{{ u.date_joined|date:"d/m/Y" }}</small></td>
+          <td><span class="badge badge-primary-custom">{{ u.order_count }}</span></td>
+          <td>{% if u.is_active %}<span class="badge badge-success-custom"><i class="bi bi-check-circle me-1"></i>Active</span>{% else %}<span class="badge badge-secondary-custom">Inactive</span>{% endif %}</td>
+          <td>{% if u.is_staff %}<span class="badge badge-info-custom"><i class="bi bi-shield me-1"></i>Admin</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+          <td class="text-end">
+            <form method="POST" action="{% url 'admin_user_toggle_active' u.pk %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm py-0 px-3 {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" style="border-radius:12px;"
+                {% if u == request.user %}disabled{% endif %}>
+                {% if u.is_active %}ปิด{% else %}เปิด{% endif %}
+              </button>
+            </form>
+            <form method="POST" action="{% url 'admin_user_delete' u.pk %}" class="d-inline"
+              onsubmit="return confirm('ลบสมาชิก {{ u.username }} และข้อมูลทั้งหมด?')">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-3" style="border-radius:12px;" {% if u == request.user %}disabled{% endif %}>ลบ</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">ไม่พบสมาชิก</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if users.paginator.num_pages > 1 %}
+  <div class="p-3 border-top">
+    <nav>
+      <ul class="pagination pagination-sm mb-0 justify-content-center">
+        {% if users.has_previous %}
+        <li class="page-item"><a class="page-link rounded-3" href="?page={{ users.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">←</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link rounded-3">หน้า {{ users.number }} / {{ users.paginator.num_pages }}</span></li>
+        {% if users.has_next %}
+        <li class="page-item"><a class="page-link rounded-3" href="?page={{ users.next_page_number }}{% if q %}&q={{ q }}{% endif %}">→</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

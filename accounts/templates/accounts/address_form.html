@@ -1,0 +1,319 @@
+{% extends "products/base.html" %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7">
+      <div class="card-custom-static p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <a href="#" onclick="history.back(); return false;" class="btn btn-ghost btn-sm mb-2"><i class="bi bi-arrow-left"></i> กลับ</a>
+            <h4 class="fw-bold mb-0">{{ title }}</h4>
+          </div>
+          <div class="d-flex flex-column align-items-end gap-1">
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-custom btn-sm" onclick="showMapPicker()"><i class="bi bi-map me-1"></i>เลือกบนแผนที่</button>
+              <button type="button" id="gpsBtn" class="btn btn-success-custom btn-sm" onclick="getLocation()"><i class="bi bi-geo-alt me-1"></i>ใช้ตำแหน่งปัจจุบัน</button>
+            </div>
+            <small id="gpsStatus" class="text-muted" style="min-height:1.1em;"></small>
+          </div>
+        </div>
+
+        <div id="mapContainer" class="mb-3 d-none">
+          <div id="addressMap" style="height: 300px; border-radius: 12px;"></div>
+          <small class="text-muted mt-1 d-block">ลากหมุดหรือคลิกบนแผนที่เพื่อเปลี่ยนตำแหน่ง (วงกลมฟ้าคือความแม่นยำของ GPS ถ้าวงใหญ่ควรลากหมุดปรับเอง)</small>
+        </div>
+
+        <form method="post" id="addressForm">
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">ชื่อผู้รับ</label>
+            <input type="text" name="name" class="form-control-custom w-100" value="{{ form.name.value|default:'' }}" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">เบอร์โทรศัพท์</label>
+            <input type="text" name="phone" class="form-control-custom w-100" value="{{ form.phone.value|default:'' }}"
+              inputmode="numeric" pattern="[0-9]*" maxlength="10" placeholder="08xxxxxxxx"
+              oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">จังหวัด</label>
+              <select name="province" id="provinceSelect" class="form-select-custom w-100" onchange="loadDistricts(); loadSubdistricts();">
+                <option value="">เลือกจังหวัด</option>
+                {% for p in provinces %}
+                <option value="{{ p }}" {% if form.province.value == p %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">อำเภอ/เขต</label>
+              <select name="district" id="districtSelect" class="form-select-custom w-100" onchange="loadSubdistricts()">
+                <option value="">เลือกอำเภอ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">ตำบล/แขวง</label>
+              <select name="subdistrict" id="subdistrictSelect" class="form-select-custom w-100" onchange="onSubdistrictChange()">
+                <option value="">เลือกตำบล</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">รหัสไปรษณีย์</label>
+              <input type="text" name="postal_code" id="postalCodeInput" class="form-control-custom w-100" value="{{ form.postal_code.value|default:'' }}" placeholder="รหัสไปรษณีย์">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">บ้านเลขที่/ถนน/หมู่บ้าน</label>
+            <textarea name="detail" rows="2" class="form-control-custom w-100" placeholder="บ้านเลขที่ ถนน หมู่บ้าน">{{ form.detail.value|default:'' }}</textarea>
+          </div>
+
+          <div class="form-check mb-3">
+            <input type="checkbox" name="is_default" class="form-check-input" id="defaultCheck"
+              {% if form.is_default.value %}checked{% endif %}>
+            <label class="form-check-label small fw-semibold" for="defaultCheck">ตั้งเป็นที่อยู่ค่าเริ่มต้น</label>
+          </div>
+
+          <input type="hidden" name="lat" id="latInput" value="{{ form.lat.value|default:'' }}">
+          <input type="hidden" name="lng" id="lngInput" value="{{ form.lng.value|default:'' }}">
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary-custom btn-lg btn-ripple"><i class="bi bi-floppy me-2"></i>บันทึก</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ all_districts|json_script:"all-districts" }}
+<script>
+let mapInstance = null;
+let mapMarker = null;
+let mapAccuracyCircle = null;
+
+function loadDistricts() {
+  const prov = document.getElementById('provinceSelect').value;
+  const sel = document.getElementById('districtSelect');
+  sel.innerHTML = '<option value="">เลือกอำเภอ</option>';
+  var _districts = JSON.parse(document.getElementById('all-districts').textContent);
+  const districts = _districts[prov] || [];
+  const currentVal = '{{ form.district.value|default:""|escapejs }}';
+  districts.forEach(function(d) {
+    const opt = document.createElement('option');
+    opt.value = d;
+    opt.textContent = d;
+    if (d === currentVal) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+// โหลดรายชื่อตำบล/แขวงจากข้อมูลของระบบเราเอง (products/thai_subdistricts.py) ไม่ใช่จาก
+// บริการภายนอก ดึงเฉพาะของอำเภอที่เลือกผ่าน API เล็ก ๆ ของเราเอง (แทนที่จะฝังทั้งประเทศ
+// ~7,000 ตำบลไว้ในหน้าเว็บทุกครั้ง)
+async function loadSubdistricts() {
+  const prov = document.getElementById('provinceSelect').value;
+  const dist = document.getElementById('districtSelect').value;
+  const sel = document.getElementById('subdistrictSelect');
+  const currentVal = '{{ form.subdistrict.value|default:""|escapejs }}';
+  sel.innerHTML = '<option value="">เลือกตำบล</option>';
+  if (!prov || !dist) return;
+  try {
+    const resp = await fetch(`{% url 'api_subdistricts' %}?province=${encodeURIComponent(prov)}&district=${encodeURIComponent(dist)}`);
+    const data = await resp.json();
+    (data.subdistricts || []).forEach(function(pair) {
+      const name = pair[0], zip = pair[1];
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      opt.dataset.zip = zip;
+      if (name === currentVal) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  } catch (e) {
+    console.warn('โหลดรายชื่อตำบลไม่สำเร็จ:', e);
+  }
+}
+
+function onSubdistrictChange() {
+  const sel = document.getElementById('subdistrictSelect');
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.dataset.zip) {
+    document.getElementById('postalCodeInput').value = opt.dataset.zip;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (document.getElementById('provinceSelect').value) {
+    loadDistricts();
+    loadSubdistricts();
+  }
+  const lat = parseFloat(document.getElementById('latInput').value);
+  const lng = parseFloat(document.getElementById('lngInput').value);
+  if (lat && lng) {
+    setTimeout(function() { initMap(lat, lng); }, 500);
+    document.getElementById('mapContainer').classList.remove('d-none');
+  }
+});
+
+function initMap(lat, lng, accuracy) {
+  const container = document.getElementById('addressMap');
+  if (!container) return;
+  if (mapInstance) mapInstance.remove();
+  mapAccuracyCircle = null;
+  mapInstance = L.map(container).setView([lat, lng], accuracy && accuracy < 100 ? 17 : 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(mapInstance);
+  if (accuracy) drawAccuracyCircle(lat, lng, accuracy);
+  mapMarker = L.marker([lat, lng], { draggable: true }).addTo(mapInstance);
+  mapMarker.on('dragend', function() {
+    const pos = mapMarker.getLatLng();
+    document.getElementById('latInput').value = pos.lat.toFixed(6);
+    document.getElementById('lngInput').value = pos.lng.toFixed(6);
+    clearAccuracyCircle(); // ผู้ใช้ปรับเองแล้ว ถือว่าแม่นยำ ไม่ต้องโชว์วงความคลาดเคลื่อนอีก
+    applyNearestSubdistrict(pos.lat, pos.lng);
+  });
+  mapInstance.on('click', function(e) {
+    if (mapMarker) mapMarker.setLatLng(e.latlng);
+    document.getElementById('latInput').value = e.latlng.lat.toFixed(6);
+    document.getElementById('lngInput').value = e.latlng.lng.toFixed(6);
+    clearAccuracyCircle();
+    applyNearestSubdistrict(e.latlng.lat, e.latlng.lng);
+  });
+  setTimeout(function() { mapInstance.invalidateSize(); }, 300);
+}
+
+function drawAccuracyCircle(lat, lng, accuracy) {
+  if (!mapInstance) return;
+  if (mapAccuracyCircle) mapInstance.removeLayer(mapAccuracyCircle);
+  mapAccuracyCircle = L.circle([lat, lng], {
+    radius: accuracy,
+    color: '#4285F4',
+    weight: 1,
+    fillColor: '#4285F4',
+    fillOpacity: 0.15
+  }).addTo(mapInstance);
+}
+
+function clearAccuracyCircle() {
+  if (mapAccuracyCircle && mapInstance) {
+    mapInstance.removeLayer(mapAccuracyCircle);
+    mapAccuracyCircle = null;
+  }
+}
+
+function showMapPicker() {
+  const container = document.getElementById('mapContainer');
+  container.classList.remove('d-none');
+  const lat = parseFloat(document.getElementById('latInput').value);
+  const lng = parseFloat(document.getElementById('lngInput').value);
+  if (lat && lng) {
+    initMap(lat, lng);
+  } else {
+    getLocation(function() {
+      const lat2 = parseFloat(document.getElementById('latInput').value);
+      const lng2 = parseFloat(document.getElementById('lngInput').value);
+      if (lat2 && lng2) initMap(lat2, lng2);
+      else initMap(13.736717, 100.523186);
+    });
+  }
+}
+
+// เบราว์เซอร์ทั่วไป (ผ่าน navigator.geolocation) ไม่มีฐานข้อมูล WiFi/cell ของตัวเองแบบแอป
+// Google Maps จึงมักได้พิกัดแรกที่หยาบกว่า วิธีที่ทำให้แม่นยำใกล้เคียงกันโดยไม่ต้องพึ่ง API
+// เสียเงินคือ (1) บังคับใช้ GPS จริงด้วย enableHighAccuracy แทนการอิง WiFi/IP อย่างเดียว
+// (2) รอรับหลายค่าแล้วเลือกค่าที่ accuracy ดีที่สุด (เหมือน GPS ทยอย "ล็อก" ตำแหน่งให้แม่นขึ้น)
+// (3) วาดวงกลมความแม่นยำบนแผนที่ให้เห็นเหมือน Google Maps เพื่อให้ผู้ใช้ลากหมุดปรับเองได้ถ้าวงใหญ่
+function getLocation(callback) {
+  if (!navigator.geolocation) {
+    alert('เบราว์เซอร์ของคุณไม่รองรับการระบุตำแหน่ง');
+    return;
+  }
+  const statusEl = document.getElementById('gpsStatus');
+  const REQUIRED_ACCURACY = 25; // เมตร ถือว่าแม่นพอแล้วให้หยุดรอ
+  const MAX_WAIT_MS = 8000; // รอ GPS ล็อกตำแหน่งสูงสุด ~8 วิ เหมือนแอปแผนที่ทั่วไป
+  let best = null;
+  let watchId = null;
+  let settled = false;
+
+  function setStatus(text) {
+    if (statusEl) statusEl.textContent = text;
+  }
+
+  async function finish() {
+    if (settled) return;
+    settled = true;
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    if (!best) {
+      setStatus('');
+      alert('กรุณาอนุญาตให้เข้าถึงตำแหน่งที่ตั้ง');
+      if (callback) callback();
+      return;
+    }
+    setStatus('ความแม่นยำ GPS: ±' + Math.round(best.accuracy) + ' ม.');
+    document.getElementById('latInput').value = best.lat.toFixed(6);
+    document.getElementById('lngInput').value = best.lng.toFixed(6);
+    await applyNearestSubdistrict(best.lat, best.lng);
+    document.getElementById('mapContainer').classList.remove('d-none');
+    initMap(best.lat, best.lng, best.accuracy);
+    if (callback) callback();
+  }
+
+  setStatus('กำลังค้นหาตำแหน่งที่แม่นยำ...');
+  watchId = navigator.geolocation.watchPosition(function(pos) {
+    const { latitude, longitude, accuracy } = pos.coords;
+    if (!best || accuracy < best.accuracy) {
+      best = { lat: latitude, lng: longitude, accuracy };
+      setStatus('กำลังค้นหาตำแหน่งที่แม่นยำ... (±' + Math.round(accuracy) + ' ม.)');
+      if (mapInstance) drawAccuracyCircle(latitude, longitude, accuracy);
+    }
+    if (accuracy <= REQUIRED_ACCURACY) finish();
+  }, function() {
+    if (!best) finish();
+  }, { enableHighAccuracy: true, timeout: MAX_WAIT_MS, maximumAge: 0 });
+
+  setTimeout(finish, MAX_WAIT_MS);
+}
+
+// หาตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์ จากพิกัด GPS ด้วยข้อมูลของระบบเราเอง (ดูจุดตำบลที่ใกล้
+// ที่สุดจาก products/thai_geo_coords.py) ไม่ใช้ reverse-geocoding service ของภายนอก (Nominatim/
+// OpenStreetMap) อีกต่อไป เพราะข้อมูลขอบเขตตำบลใน OSM ไม่ครบและเดาผิดได้ในหลายพื้นที่ของไทย
+// ค่าที่ได้กลับมาเป็นชื่อที่ตรงกับตัวเลือกใน dropdown ของเราเป๊ะอยู่แล้ว จึงเลือกตรง ๆ ได้เลย
+// ไม่ต้องมี logic เดา/จับคู่ชื่อแบบเดิม
+async function applyNearestSubdistrict(lat, lng) {
+  try {
+    const resp = await fetch(`{% url 'api_nearest_subdistrict' %}?lat=${lat}&lng=${lng}`);
+    if (!resp.ok) return;
+    const geo = await resp.json();
+    if (!geo || geo.error) return;
+
+    const provSel = document.getElementById('provinceSelect');
+    provSel.value = geo.province;
+
+    loadDistricts();
+    const distSel = document.getElementById('districtSelect');
+    distSel.value = geo.district;
+
+    await loadSubdistricts();
+    const subSel = document.getElementById('subdistrictSelect');
+    subSel.value = geo.subdistrict;
+    onSubdistrictChange();
+    if (geo.zip_code) {
+      document.getElementById('postalCodeInput').value = geo.zip_code;
+    }
+  } catch (e) {
+    console.warn('หาตำบลจากพิกัดไม่สำเร็จ:', e);
+  }
+}
+</script>
+{% endblock %}

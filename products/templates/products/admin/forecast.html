@@ -1,0 +1,191 @@
+{% extends "products/admin/base_admin.html" %}
+{% load static %}
+
+{% block extra_css %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  .forecast-card { border-radius: 16px; padding: 1.25rem; background: var(--card-bg); border: 1px solid var(--border); }
+  .metric-value { font-size: 1.75rem; font-weight: 800; }
+  .metric-label { font-size: .8rem; color: var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <h4 class="fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2" style="color:var(--primary)"></i>พยากรณ์ยอดขาย</h4>
+  <form method="get" class="d-flex align-items-center gap-2">
+    <label class="small text-muted">พยากรณ์ล่วงหน้า</label>
+    <select name="days" class="form-control-custom" style="width:auto;" onchange="this.form.submit()">
+      <option value="3" {% if days_ahead == 3 %}selected{% endif %}>3 วัน</option>
+      <option value="7" {% if days_ahead == 7 %}selected{% endif %}>7 วัน</option>
+      <option value="14" {% if days_ahead == 14 %}selected{% endif %}>14 วัน</option>
+      <option value="30" {% if days_ahead == 30 %}selected{% endif %}>30 วัน</option>
+    </select>
+    <label class="small text-muted">ใช้ประวัติ</label>
+    <select name="history" class="form-control-custom" style="width:auto;" onchange="this.form.submit()">
+      <option value="30" {% if history_days == 30 %}selected{% endif %}>30 วัน</option>
+      <option value="60" {% if history_days == 60 %}selected{% endif %}>60 วัน</option>
+      <option value="90" {% if history_days == 90 %}selected{% endif %}>90 วัน</option>
+      <option value="180" {% if history_days == 180 %}selected{% endif %}>180 วัน</option>
+    </select>
+  </form>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="forecast-card text-center">
+      <div class="metric-value" style="color:#3B82F6;">{{ forecast.total_forecast_orders }}</div>
+      <div class="metric-label">พยากรณ์ออเดอร์รวม ({{ days_ahead }} วัน)</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="forecast-card text-center">
+      <div class="metric-value" style="color:#22C55E;">{{ forecast.total_forecast_revenue|floatformat:0 }}</div>
+      <div class="metric-label">พยากรณ์รายได้รวม (บาท)</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="forecast-card text-center">
+      <div class="metric-value" style="color:#F59E0B;">{{ forecast.products|length }}</div>
+      <div class="metric-label">สินค้าที่มีข้อมูลพยากรณ์</div>
+    </div>
+  </div>
+</div>
+
+<!-- Product Forecast Table -->
+<div class="forecast-card mt-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-table me-2" style="color:var(--primary)"></i>พยากรณ์แยกตามสินค้า ({{ days_ahead }} วัน)</h6>
+  <div class="table-responsive">
+    <table class="table table-custom mb-0">
+      <thead>
+        <tr>
+          <th>สินค้า</th>
+          <th class="text-end">เฉลี่ย/วัน</th>
+          {% for i in ""|ljust:days_ahead %}
+          <th class="text-end">วัน{{ forloop.counter }}</th>
+          {% endfor %}
+          <th class="text-end">รวม</th>
+          <th class="text-end">รายได้ประมาณการ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fp in forecast.products %}
+        <tr>
+          <td class="fw-semibold">{{ fp.product.name }}</td>
+          <td class="text-end">{{ fp.avg_daily|floatformat:1 }}</td>
+          {% for val in fp.forecast %}
+          <td class="text-end">{{ val }}</td>
+          {% endfor %}
+          <td class="text-end fw-bold">{{ fp.total_forecast }}</td>
+          <td class="text-end" style="color:var(--success);">{{ fp.revenue_forecast|floatformat:0 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ days_ahead|add:5 }}" class="text-center text-muted py-4">ยังไม่มีข้อมูลออเดอร์ที่ชำระแล้วสำหรับพยากรณ์</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Historical Overview Chart -->
+<div class="forecast-card mt-4" id="historyChartCard">
+  <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart me-2" style="color:var(--primary)"></i>ยอดขายย้อนหลัง {{ history_days }} วัน</h6>
+  <div style="position:relative;height:280px;">
+    <canvas id="historyChart"></canvas>
+  </div>
+</div>
+
+{% for pc in product_charts %}
+<div class="forecast-card mt-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-graph-up me-2" style="color:var(--primary)"></i>{{ pc.product.name }} — ย้อนหลัง + พยากรณ์</h6>
+  <div class="row align-items-center">
+    <div class="col-md-9">
+      <div style="position:relative;height:200px;">
+        <canvas id="prodChart{{ forloop.counter }}"></canvas>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="text-center p-3">
+        <div class="metric-value" style="color:var(--primary);font-size:1.25rem;">{{ pc.avg_daily|floatformat:1 }}</div>
+        <div class="metric-label">เฉลี่ย/วัน</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+{% if historical %}
+new Chart(document.getElementById('historyChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ historical.labels|safe }},
+    datasets: [{
+      label: 'จำนวน',
+      data: {{ historical.quantities|safe }},
+      backgroundColor: 'rgba(59,130,246,0.6)',
+      borderRadius: 4,
+      yAxisID: 'y',
+    }, {
+      label: 'รายได้ (บาท)',
+      data: {{ historical.revenues|safe }},
+      borderColor: '#22C55E',
+      backgroundColor: 'rgba(34,197,94,0.1)',
+      fill: true, tension: 0.3, pointRadius: 2,
+      yAxisID: 'y1',
+      type: 'line',
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top', labels: { boxWidth: 12, padding: 12 } } },
+    scales: {
+      y: { beginAtZero: true, position: 'left', title: { display: true, text: 'จำนวน' } },
+      y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'บาท' } },
+    }
+  }
+});
+{% endif %}
+{% for pc in product_charts %}
+(function() {
+  var hist = {{ pc.historical.quantities|safe }};
+  var fc = {{ pc.forecast|safe }};
+  var labels = {{ pc.historical.labels|safe }};
+  var fcLabels = [];
+  {% for i in ""|ljust:days_ahead %}
+    fcLabels.push('พยากรณ์');
+  {% endfor %}
+  var allLabels = labels.concat(fcLabels);
+  var allData = hist.concat(fc);
+  new Chart(document.getElementById('prodChart{{ forloop.counter }}'), {
+    type: 'bar',
+    data: {
+      labels: allLabels,
+      datasets: [{
+        label: 'ย้อนหลัง',
+        data: hist.concat(new Array(fc.length).fill(null)),
+        backgroundColor: 'rgba(59,130,246,0.6)',
+        borderRadius: 4,
+      }, {
+        label: 'พยากรณ์',
+        data: new Array(hist.length).fill(null).concat(fc),
+        backgroundColor: 'rgba(239,68,68,0.7)',
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', labels: { boxWidth: 12, padding: 8 } } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+})();
+{% endfor %}
+</script>
+{% endblock %}

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="เพื่อนพิซซ่าตัวการ์ตูน">
+  <defs>
+    <radialGradient id="bg" cx="40%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#FFF9EC"/>
+      <stop offset="100%" stop-color="#FFE9C4"/>
+    </radialGradient>
+    <linearGradient id="cheese" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE082"/>
+      <stop offset="100%" stop-color="#F6C445"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="57" fill="url(#bg)" stroke="#C9252D" stroke-width="4"/>
+  <!-- ลูกศร/มือเล็ก ๆ โบกทักทาย -->
+  <g transform="translate(96 30) rotate(18)">
+    <path d="M0 14 Q6 2 12 10 Q18 0 22 12 Q28 6 28 18 Q26 30 14 30 Q2 28 0 14Z" fill="#F6C445" stroke="#D99A2B" stroke-width="2"/>
+  </g>
+  <!-- ชิ้นพิซซ่า -->
+  <path d="M32 38 L88 38 L60 98 Z" fill="url(#cheese)" stroke="#D99A2B" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M28 34 Q60 20 92 34 L88 43 Q60 31 32 43 Z" fill="#D99545" stroke="#A9632C" stroke-width="2"/>
+  <!-- ท็อปปิ้ง -->
+  <circle cx="44" cy="52" r="6" fill="#C9252D"/>
+  <circle cx="77" cy="54" r="5" fill="#C9252D"/>
+  <circle cx="60" cy="88" r="5" fill="#C9252D"/>
+  <ellipse cx="52" cy="48" rx="5" ry="2.5" fill="#7FA650" transform="rotate(-25 52 48)"/>
+  <ellipse cx="70" cy="72" rx="5" ry="2.5" fill="#7FA650" transform="rotate(20 70 72)"/>
+  <!-- หน้าตาน่ารัก -->
+  <ellipse cx="51" cy="65" rx="4.2" ry="5.2" fill="#252525"/>
+  <ellipse cx="69" cy="65" rx="4.2" ry="5.2" fill="#252525"/>
+  <circle cx="52.5" cy="63" r="1.6" fill="#FFFFFF"/>
+  <circle cx="70.5" cy="63" r="1.6" fill="#FFFFFF"/>
+  <circle cx="42" cy="73" r="4.5" fill="#F08A8A" opacity="0.65"/>
+  <circle cx="78" cy="73" r="4.5" fill="#F08A8A" opacity="0.65"/>
+  <path d="M52 77 Q60 85 68 77" stroke="#252525" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

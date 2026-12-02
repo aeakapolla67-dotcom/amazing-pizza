@@ -1,0 +1,315 @@
+{% extends "products/base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4 admin-dashboard" style="background:var(--bg);min-height:100vh;">
+  <div class="row">
+    <!-- Sidebar -->
+    <div class="col-lg-2 mb-4">
+      <div class="card-custom-static p-3">
+        <h6 class="fw-bold small text-uppercase mb-3" style="color:var(--text-muted);">
+          <i class="bi bi-speedometer2 me-1" style="color:var(--primary)"></i> Admin Panel
+        </h6>
+        <nav class="nav flex-column gap-1 sidebar-nav">
+          <a class="nav-link {% if section == 'dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}">
+            <i class="bi bi-bar-chart-fill me-2"></i>แดชบอร์ด
+          </a>
+          <a class="nav-link {% if section == 'orders' %}active{% endif %}" href="{% url 'admin_order_list' %}">
+            <i class="bi bi-box-seam me-2"></i>ออเดอร์
+          </a>
+          <a class="nav-link {% if section == 'products' %}active{% endif %}" href="{% url 'admin_product_list' %}">
+            <i class="bi bi-shop me-2"></i>สินค้า
+          </a>
+          <a class="nav-link {% if section == 'users' %}active{% endif %}" href="{% url 'admin_user_list' %}">
+            <i class="bi bi-people me-2"></i>สมาชิก
+          </a>
+          <hr class="divider-custom">
+          <a class="nav-link {% if section == 'ai_chat' %}active{% endif %}" href="{% url 'admin_chat' %}">
+            <i class="bi bi-robot me-2"></i>ผู้ช่วย AI
+          </a>
+          <a class="nav-link {% if section == 'reviews' %}active{% endif %}" href="{% url 'admin_review_analysis' %}">
+            <i class="bi bi-chat-quote me-2"></i>วิเคราะห์รีวิว AI
+          </a>
+          <a class="nav-link {% if section == 'production' %}active{% endif %}" href="{% url 'admin_production' %}">
+            <i class="bi bi-cpu me-2"></i>การผลิตแป้ง
+          </a>
+          {% if perms.products.can_edit_cost_assumptions %}
+          <a class="nav-link {% if section == 'cost' %}active{% endif %}" href="{% url 'admin_cost_assumptions' %}">
+            <i class="bi bi-calculator me-2"></i>ต้นทุน–กำไร (สมมติ)
+          </a>
+          {% endif %}
+          <a class="nav-link {% if section == 'forecast' %}active{% endif %}" href="{% url 'admin_forecast' %}">
+            <i class="bi bi-graph-up-arrow me-2"></i>พยากรณ์ยอดขาย
+          </a>
+          <a class="nav-link text-muted small" href="{% url 'home' %}">
+            <i class="bi bi-arrow-left me-1"></i>กลับหน้าร้าน
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="col-lg-10">
+      {% if messages %}
+        {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags }} alert-dismissible fade show rounded-4 border-0 shadow-sm py-2">{{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        {% endfor %}
+      {% endif %}
+      {% block admin_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+{% if '/admin-dashboard/' in request.path %}
+<style>
+.admin-chat-container { position:fixed; bottom:1.5rem; right:1.5rem; z-index:1060; display:flex; flex-direction:column; align-items:flex-end; gap:.5rem; }
+@media (max-width: 576px) { .admin-chat-container { right:0.75rem; bottom:0.75rem; } .admin-chat-widget { right:0.75rem; left:0.75rem; width:auto; } }
+.admin-chat-toggle { width:56px; height:56px; border-radius:50%; border:none; background:var(--primary,#E53935); color:#fff; font-size:1.5rem; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 16px rgba(229,57,53,.4); transition:transform .2s; }
+.admin-chat-toggle:hover { transform:scale(1.1); }
+.admin-chat-widget { width:360px; max-height:520px; background:var(--card-bg,#fff); border-radius:20px; box-shadow:0 8px 32px rgba(0,0,0,.15); display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--border,#eee); }
+.admin-chat-header { background:var(--primary,#E53935); color:#fff; padding:.75rem 1rem; display:flex; justify-content:space-between; align-items:center; }
+.admin-chat-close { background:none; border:none; color:#fff; font-size:1.25rem; cursor:pointer; opacity:.8; }
+.admin-chat-close:hover { opacity:1; }
+.admin-chat-header-btn { background:none; border:none; color:#fff; font-size:1rem; cursor:pointer; opacity:.7; padding:0 .3rem; }
+.admin-chat-header-btn:hover { opacity:1; }
+.admin-chat-messages { flex:1; overflow-y:auto; padding:.75rem; display:flex; flex-direction:column; gap:.5rem; max-height:340px; background:#f8f9fa; }
+.admin-chat-messages .message { display:flex; max-width:85%; }
+.admin-chat-messages .message.bot { align-self:flex-start; }
+.admin-chat-messages .message.user { align-self:flex-end; }
+.admin-chat-messages .msg-content { padding:.6rem .9rem; border-radius:16px; font-size:.85rem; line-height:1.45; }
+.admin-chat-messages .bot .msg-content { background:#fff; border:1px solid #e5e7eb; border-bottom-left-radius:4px; color:#1f2937; }
+.admin-chat-messages .user .msg-content { background:var(--primary,#E53935); color:#fff; border-bottom-right-radius:4px; }
+.admin-chat-messages .typing-dots { display:inline-flex; gap:3px; padding:10px 14px; }
+.admin-chat-messages .typing-dots span { width:7px; height:7px; background:#9ca3af; border-radius:50%; animation:adminTypingDot 1.4s infinite; }
+.admin-chat-messages .typing-dots span:nth-child(2) { animation-delay:.2s; }
+.admin-chat-messages .typing-dots span:nth-child(3) { animation-delay:.4s; }
+@keyframes adminTypingDot { 0%,60%,100% { opacity:.3; transform:scale(.8); } 30% { opacity:1; transform:scale(1.2); } }
+.admin-chat-input { display:flex; border-top:1px solid var(--border,#eee); padding:.5rem; gap:.5rem; background:#fff; }
+.admin-chat-input input { flex:1; border:1px solid #e5e7eb; border-radius:24px; padding:.5rem .9rem; font-size:.85rem; outline:none; }
+.admin-chat-input input:focus { border-color:var(--primary,#E53935); }
+.admin-chat-input button { width:40px; height:40px; border-radius:50%; border:none; background:var(--primary,#E53935); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+.admin-chat-input button:hover { opacity:.9; }
+</style>
+
+<!-- Admin AI Chat Floating -->
+<div class="admin-chat-container" id="adminChatContainer">
+  <div class="admin-chat-widget" id="adminChatWidget" style="display:none;">
+    <div class="admin-chat-header">
+      <div class="d-flex align-items-center gap-2">
+        <span style="font-size:1.3rem;">🤖</span>
+        <div>
+          <div class="fw-bold" style="font-size:.85rem;">ผู้ช่วยแอดมิน</div>
+          <div style="font-size:.65rem;opacity:.8;">AI Assistant</div>
+        </div>
+      </div>
+      <div class="d-flex gap-1">
+        <button class="admin-chat-header-btn" onclick="clearAdminChat()" title="ล้างประวัติ"><i class="bi bi-trash3"></i></button>
+        <button class="admin-chat-close" onclick="toggleAdminChat()">✕</button>
+      </div>
+    </div>
+    <div class="admin-chat-messages" id="adminChatMessages">
+      <div class="message bot">
+        <div class="msg-content">สวัสดีครับ Admin มีอะไรให้ช่วยมั้ยครับ?<br><br>📊 สถิติ — ถาม "ยอดขายวันนี้"<br>📦 ออเดอร์ — พิมพ์ "ออเดอร์ #เลขที่"<br>🏆 สินค้าขายดี — ถาม "สินค้าขายดี"</div>
+      </div>
+    </div>
+    <div class="admin-chat-input">
+      <input type="text" id="adminChatInput" placeholder="พิมพ์ข้อความ..." onkeydown="if(event.key==='Enter') sendAdminChat()">
+      <button onclick="sendAdminChat()"><i class="bi bi-send-fill"></i></button>
+    </div>
+  </div>
+  <button class="admin-chat-toggle" id="adminChatToggle" onclick="toggleAdminChat()">
+    <i class="bi bi-robot" id="adminChatIcon"></i>
+  </button>
+</div>
+
+<script>
+var adminChatHistory = [];
+try { var _adminSaved = sessionStorage.getItem('adminChatHistory'); if (_adminSaved) adminChatHistory = JSON.parse(_adminSaved); } catch(e) {}
+
+function clearAdminChat() {
+  if (!confirm('ล้างประวัติการสนทนาทั้งหมด?')) return;
+  adminChatHistory = [];
+  sessionStorage.removeItem('adminChatHistory');
+  var m = document.getElementById('adminChatMessages');
+  if (m) {
+    while (m.children.length > 1) m.removeChild(m.lastChild);
+  }
+}
+
+function saveAdminChatHistory() {
+    sessionStorage.setItem('adminChatHistory', JSON.stringify(adminChatHistory));
+}
+
+function loadAdminChatHistory() {
+    var m = document.getElementById('adminChatMessages');
+    if (!m || !adminChatHistory.length) return;
+    while (m.children.length > 1) m.removeChild(m.lastChild);
+    for (var i = 0; i < adminChatHistory.length; i++) {
+        var msg = adminChatHistory[i];
+        var div = document.createElement('div');
+        div.className = 'message ' + (msg.role === 'model' ? 'bot' : 'user');
+        div.innerHTML = '<div class="msg-content">' + msg.text + '</div>';
+        m.appendChild(div);
+    }
+    m.scrollTop = m.scrollHeight;
+}
+
+function toggleAdminChat() {
+  var w = document.getElementById('adminChatWidget');
+  var b = document.getElementById('adminChatToggle');
+  if (w.style.display === 'none') {
+    w.style.display = 'flex';
+    b.style.display = 'none';
+  } else {
+    w.style.display = 'none';
+    b.style.display = 'flex';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadAdminChatHistory();
+  if (window.location.search.includes('chat=1')) {
+    setTimeout(function() { toggleAdminChat(); }, 300);
+  }
+});
+
+document.addEventListener('click', function(e) {
+  var w = document.getElementById('adminChatWidget');
+  var c = document.getElementById('adminChatContainer');
+  if (w && w.style.display !== 'none' && c && !c.contains(e.target)) {
+    w.style.display = 'none';
+    var b = document.getElementById('adminChatToggle');
+    if (b) b.style.display = 'flex';
+  }
+});
+
+function addAdminMsg(text, role) {
+  var m = document.getElementById('adminChatMessages');
+  var div = document.createElement('div');
+  div.className = 'message ' + role;
+  div.innerHTML = '<div class="msg-content">' + text + '</div>';
+  m.appendChild(div);
+  m.scrollTop = m.scrollHeight;
+  adminChatHistory.push({role: role === 'bot' ? 'model' : 'user', text: text});
+  saveAdminChatHistory();
+}
+
+function createAdminBotBubble() {
+  var m = document.getElementById('adminChatMessages');
+  var div = document.createElement('div');
+  div.className = 'message bot';
+  div.innerHTML = '<div class="msg-content"></div>';
+  m.appendChild(div);
+  m.scrollTop = m.scrollHeight;
+  return div;
+}
+
+function setAdminBotBubbleText(div, text) {
+  var content = div.querySelector('.msg-content');
+  if (content) content.innerHTML = text;
+  var m = document.getElementById('adminChatMessages');
+  if (m) m.scrollTop = m.scrollHeight;
+}
+
+function finalizeAdminBotBubble(text) {
+  adminChatHistory.push({role: 'model', text: text});
+  saveAdminChatHistory();
+}
+
+function showAdminTyping() {
+  var m = document.getElementById('adminChatMessages');
+  var div = document.createElement('div');
+  div.className = 'message bot';
+  div.id = 'adminTypingIndicator';
+  div.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  m.appendChild(div);
+  m.scrollTop = m.scrollHeight;
+}
+
+function hideAdminTyping() {
+  var el = document.getElementById('adminTypingIndicator');
+  if (el) el.remove();
+}
+
+function sendAdminChat() {
+  var input = document.getElementById('adminChatInput');
+  var msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  input.focus();
+  addAdminMsg(msg, 'user');
+
+  showAdminTyping();
+  var botDiv = null;
+  var fullText = '';
+
+  function showChunk(text) {
+    if (!botDiv) {
+      hideAdminTyping();
+      botDiv = createAdminBotBubble();
+    }
+    fullText += text;
+    setAdminBotBubbleText(botDiv, fullText);
+  }
+
+  function handleEvent(rawFrame) {
+    var line = rawFrame.trim();
+    if (line.indexOf('data:') !== 0) return;
+    var jsonStr = line.slice(5).trim();
+    if (!jsonStr) return;
+    var evt;
+    try { evt = JSON.parse(jsonStr); } catch (e) { return; }
+    if (evt.type === 'chunk' && evt.text) showChunk(evt.text);
+  }
+
+  fetch('{% url "admin_chat_api" %}', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({
+      message: msg,
+      history: adminChatHistory.slice(0, -1),
+    })
+  })
+  .then(function(r) {
+    if (!r.ok) { var err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+    if (!r.body || !window.TextDecoder) {
+      return r.text().then(function(text) { text.split('\n\n').forEach(handleEvent); });
+    }
+    var reader = r.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = '';
+    function pump() {
+      return reader.read().then(function(res) {
+        if (res.done) {
+          if (buffer.trim()) handleEvent(buffer);
+          return;
+        }
+        buffer += decoder.decode(res.value, {stream: true});
+        var parts = buffer.split('\n\n');
+        buffer = parts.pop();
+        parts.forEach(handleEvent);
+        return pump();
+      });
+    }
+    return pump();
+  })
+  .then(function() {
+    hideAdminTyping();
+    if (botDiv) finalizeAdminBotBubble(fullText);
+    else addAdminMsg('ขอโทษครับ เกิดข้อผิดพลาด', 'bot');
+    document.getElementById('adminChatInput').focus();
+  })
+  .catch(function(e) {
+    hideAdminTyping();
+    addAdminMsg('⚠️ ระบบขัดข้อง (' + e.message + ')', 'bot');
+    document.getElementById('adminChatInput').focus();
+  });
+}
+</script>
+{% endif %}
+{% endblock %}
