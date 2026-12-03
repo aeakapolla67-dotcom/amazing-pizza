@@ -210,7 +210,15 @@ def _ocr_text(image: np.ndarray) -> list[tuple[str, float]] | None:
     """
     OCR image array พร้อม confidence score.
     คืนค่า list[(text, confidence), ...] หรือ None
+
+    ถ้าตั้ง OCR_SERVICE_URL (ไมโครเซอวิส) → ยิง HTTP ไป OCR service
+    ไม่ตั้ง → ใช้ easyocr local (fallback, โหมด DB-only dev)
+    ผลลัพธ์เหมือนกันทั้งสองเส้นทาง; ถ้าใช้ไม่ได้ → None (Fail Closed → REVIEW)
     """
+    ocr_service_url = os.getenv("OCR_SERVICE_URL")
+    if ocr_service_url:
+        return _ocr_text_remote(image, ocr_service_url)
+
     reader = _get_reader()
     if reader is None:
         return None
@@ -219,6 +227,29 @@ def _ocr_text(image: np.ndarray) -> list[tuple[str, float]] | None:
         return [(item[1], item[2]) for item in results]
     except Exception as e:
         logger.warning(f"OCR failed: {e}")
+        return None
+
+
+def _ocr_text_remote(image: np.ndarray, base_url: str) -> list[tuple[str, float]] | None:
+    """ส่งรูปไป OCR microservice (POST /ocr multipart) → list[(text, confidence)]."""
+    import requests
+
+    try:
+        ok, buf = cv2.imencode(".png", image)
+        if not ok:
+            logger.warning("OCR remote: cannot encode image to PNG")
+            return None
+        timeout = float(os.getenv("OCR_TIMEOUT", "120"))
+        resp = requests.post(
+            base_url.rstrip("/") + "/ocr",
+            files={"image": ("slip.png", buf.tobytes(), "image/png")},
+            timeout=timeout,
+        )
+        resp.raise_for_status()
+        results = resp.json().get("results", [])
+        return [(str(t), float(c)) for t, c in results]
+    except Exception as e:
+        logger.warning(f"OCR remote failed: {e}")
         return None
 
 
