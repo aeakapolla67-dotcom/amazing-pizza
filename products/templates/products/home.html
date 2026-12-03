@@ -97,7 +97,7 @@
         </div>
         <a href="{% url 'product_list' %}?promo=1" class="ap-see-all">ดูทั้งหมด <i class="bi bi-arrow-right"></i></a>
       </div>
-      <div class="row g-3">
+      <div class="row g-3 product-grid">
         {% for p in featured %}
         <div class="col-xl-3 col-lg-4 col-md-6">{% include "products/partials/product_card.html" with p=p badge="แนะนำ" %}</div>
         {% endfor %}
@@ -115,7 +115,7 @@
         </div>
         <a href="{% url 'product_list' %}?sort=popular" class="ap-see-all">ดูทั้งหมด <i class="bi bi-arrow-right"></i></a>
       </div>
-      <div class="row g-3">
+      <div class="row g-3 product-grid">
         {% for p in popular %}
         <div class="col-xl-3 col-lg-4 col-md-6">{% include "products/partials/product_card.html" with p=p badge="ขายดี" %}</div>
         {% endfor %}
@@ -132,7 +132,7 @@
         </div>
         <a href="{% url 'product_list' %}" class="ap-see-all">ดูทั้งหมด <i class="bi bi-arrow-right"></i></a>
       </div>
-      <div class="row g-3">
+      <div class="row g-3 product-grid">
         {% for p in latest %}
         <div class="col-xl-3 col-lg-4 col-md-6">{% include "products/partials/product_card.html" with p=p %}</div>
         {% empty %}
