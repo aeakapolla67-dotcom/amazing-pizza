@@ -1006,17 +1006,6 @@ def notify_payment(request, pk):
             note="📤 อัปโหลดสลิป",
         )
 
-        # Phase 2 (opt-in): ASYNC_OCR=1 → คิวแทน sync, ไม่บล็อก request
-        if os.getenv("ASYNC_OCR", "0").lower() in ("1", "true", "yes"):
-            from .queue import enqueue_slip_verification
-            try:
-                enqueue_slip_verification(order, order.payment_slip.path)
-                messages.info(request, "📄 แจ้งสลิปแล้ว กำลังตรวจสอบ... ระบบจะแจ้งผลให้ทราบ")
-            except Exception as e:
-                logger.exception("enqueue slip verification failed: %s", e)
-                messages.info(request, "📄 แจ้งสลิปแล้ว รอการยืนยันจากร้านค้า")
-            return redirect("order_detail", pk=order.pk)
-
         try:
             from .ocr import auto_verify_payment
             result = auto_verify_payment(order, order.payment_slip.path)
