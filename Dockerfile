@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Amazing Pizza — Django 5.2 + PostgreSQL + easyocr/OpenCV
+# Amazing Pizza — Django 5.2 + PostgreSQL + OpenCV (easyocr ย้ายไป ocr microservice)
 # Python 3.11 slim + gunicorn ; ตั้งค่าผ่าน .env ; ไม่ใส่ .env ใน image
 FROM python:3.11-slim
 
@@ -26,8 +26,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+# ไมโครเซอวิส: web ไม่ต้องมี easyocr (OCR อยู่ที่ ocr service) → image เล็กลง
+COPY requirements-web.txt ./
+RUN pip install --no-cache-dir -r requirements-web.txt
 
 # non-root
 RUN useradd --create-home appuser

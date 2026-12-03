@@ -1,0 +1,15 @@
+# web image ไมโครเซอวิส: ตัด easyocr (OCR อยู่ที่ ocr service)
+# ใช้ requirements.txt (เต็ม มี easyocr) สำหรับ local DB-only / .venv
+Django>=5.2,<6.0
+pillow>=10.0
+qrcode>=7.4
+requests>=2.31.0
+opencv-python-headless>=5.0
+numpy>=2.4
+python-dotenv>=1.0
+psycopg2-binary>=2.9
+django-allauth>=65.0
+gunicorn>=21.2.0
+whitenoise>=6.6.0
+
+PyJWT[crypto]>=2.8
