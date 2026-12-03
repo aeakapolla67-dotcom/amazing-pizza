@@ -1,0 +1,70 @@
+=========================================
+ Firewall: เปิด port 8000 ให้มือถือ/IP เข้า
+=========================================
+
+ปัญหาที่เจอ (เช็กแล้วจริง):
+- Firewall rule "Docker Web 8000": Profile = Private, Enabled = True
+- Wi-Fi network: NetworkCategory = Public
+=> rule ไม่ทำงาน + IP self-connect ถูกบล็อก
+
+-----------------------------------------
+ วิธีที่ง่ายสุด (ไม่ต้อง firewall เลย) บนคอม
+-----------------------------------------
+ใช้:  http://localhost:8000     (เช็กแล้ว -> 200 เข้าได้)
+ทดสอบมือถือในคอม: F12 -> Ctrl+Shift+M  (mobile view)
+ไม่ต้อง IP, ไม่ต้อง firewall, ไม่ต้องมือถือ
+
+-----------------------------------------
+ แก้ firewall ให้ IP เข้าได้ (มือถือจริง / IP บนคอม)
+-----------------------------------------
+ต้องเปิด PowerShell แบบ "Run as administrator"
+(คลิกขวา Start -> Windows PowerShell (Admin)) แล้วกด "Yes" ที่ UAC
+
+คัดลอก-วางทั้งบล็อกแล้วกด Enter:
+
+Remove-NetFirewallRule -DisplayName "Docker Web 8000" -ErrorAction SilentlyContinue
+New-NetFirewallRule -DisplayName "Docker Web 8000" -Direction Inbound -LocalPort 8000 -Protocol TCP -Action Allow -Profile Public
+
+(หรือ -Profile Public เปลี่ยนเป็น -Profile Any ให้ครอบทุกโปรไฟล์)
+
+-----------------------------------------
+ ตรวจว่าเพิ่มแล้ว (Profile ต้องตรงกับ network)
+-----------------------------------------
+Get-NetFirewallRule -DisplayName "Docker Web 8000" | Format-List Profile,Enabled
+Get-NetConnectionProfile | Format-Table InterfaceAlias,NetworkCategory
+
+ต้องได้ Profile = Public  Enabled = True  (เพราะ Wi-Fi = Public)
+
+-----------------------------------------
+ อีกทาง: ตั้ง Wi-Fi เป็น Private (เน็ตบ้าน/ร้าน) + เก็บ rule Private
+-----------------------------------------
+Set-NetConnectionProfile -InterfaceAlias Wi-Fi -NetworkCategory Private
+(ต้อง admin; ถ้าติด Group Policy/not elevated ใช้ "แก้ firewall" ด้านบนแทน)
+หรือ Settings -> Network & internet -> Wi-Fi -> Network profile -> Private
+
+-----------------------------------------
+ ทดสอบบนคอมหลังแก้
+-----------------------------------------
+curl.exe -s -o NUL -w "%{http_code}`n" http://localhost:8000
+curl.exe -s -o NUL -w "%{http_code}`n" http://192.168.1.20:8000
+ต้องได้ 200 ทั้งคู่
+
+-----------------------------------------
+ ทดสอบบนมือถือ
+-----------------------------------------
+1. มือถือ + คอม Wi-Fi เดียวกัน (ไม่ใช่ 4G/guest/AP isolation)
+2. เปิดเบราว์เซอร์ (Chrome/Safari/Edge) ไม่ใช่แอปโทรศัพค์
+3. พิมพ์ให้ครบ:  http://192.168.1.20:8000
+   (หรือสแกน D:\projectend3\mobile_qr.png)
+   ไม่ใช่ 192.168.1.20 เฉยๆ, ไม่ใช่ https, ไม่ใช่ localhost, ต้องมี :8000
+4. กด Enter
+
+-----------------------------------------
+ ถ้ายังไม่ได้
+-----------------------------------------
+- แน่ใจว่า Run as administrator + กด UAC Yes แล้ว
+- Profile rule ตรงกับ NetworkCategory แล้ว
+- คนละ Wi-Fi / AP isolation / guest -> ไม่ได้
+- IP เปลี่ยน -> เช็ก ipconfig อีกครั้ง
+- เรื่องนี้ไม่เกี่ยวกับเว็บเรา (ALLOWED_HOSTS ใส่ 192.168.1.20 แล้ว, web 0.0.0.0:8000, localhost=200)
+- ช้า "ใช้เวลาตอบกลับนานเกินไป" != เข้าไม่ได้ ; หน้าแรกเร็ว 0.09s, ช้าอยู่สลิป/แชท AI/เน็ตมือถือ
