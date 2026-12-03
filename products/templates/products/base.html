@@ -1,18 +1,18 @@
-﻿{% load static %}
+{% load static %}
 <!DOCTYPE html>
 <html lang="th">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{{ shop_name }} — แป้งพิซซ่าสำเร็จรูป</title>
+    <title>{{ shop_name }} โ€” เนเธเนเธเธเธดเธเธเนเธฒเธชเธณเน€เธฃเนเธเธฃเธนเธ</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=6">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=7">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -24,21 +24,21 @@
             <span>{{ shop_name }}<small class="ap-brand-sub">FRESH PIZZA DOUGH</small></span>
         </a>
 
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="เปิดเมนู">
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="เน€เธเธดเธ”เน€เธกเธเธน">
             <i class="bi bi-list fs-3 text-white"></i>
         </button>
 
         <div class="collapse navbar-collapse" id="navMenu">
             <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">หน้าแรก</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'product_list' %}">สินค้าทั้งหมด</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'product_list' %}?promo=1">โปรโมชั่น</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">เธซเธเนเธฒเนเธฃเธ</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'product_list' %}">เธชเธดเธเธเนเธฒเธ—เธฑเนเธเธซเธกเธ”</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'product_list' %}?promo=1">เนเธเธฃเนเธกเธเธฑเนเธ</a></li>
             </ul>
 
             <div class="suggest-wrap me-3 my-2 my-lg-0" style="min-width:200px;">
                 <form class="search-form" action="{% url 'product_list' %}" method="get" role="search">
                     <i class="bi bi-search search-icon"></i>
-                    <input class="form-control suggest-input" type="search" name="q" placeholder="ค้นหาแป้งพิซซ่า..." aria-label="ค้นหา" style="min-width:200px;padding-left:2.5rem;" autocomplete="off" data-suggest-url="{% url 'product_suggest' %}">
+                    <input class="form-control suggest-input" type="search" name="q" placeholder="เธเนเธเธซเธฒเนเธเนเธเธเธดเธเธเนเธฒ..." aria-label="เธเนเธเธซเธฒ" style="min-width:200px;padding-left:2.5rem;" autocomplete="off" data-suggest-url="{% url 'product_suggest' %}">
                 </form>
                 <div class="suggest-dropdown" id="suggestDropdown"></div>
             </div>
@@ -50,27 +50,27 @@
                         <i class="bi bi-person-circle"></i> {{ user.username }}
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4" style="padding:0.5rem;">
-                        <li><a class="dropdown-item rounded-3 py-2" href="{% url 'notification_settings' %}"><i class="bi bi-person me-2"></i>โปรไฟล์ / ตั้งค่าบัญชี</a></li>
-                        <li><a class="dropdown-item rounded-3 py-2" href="{% url 'address_list' %}"><i class="bi bi-geo-alt me-2"></i>ที่อยู่ของฉัน</a></li>
-                        <li><a class="dropdown-item rounded-3 py-2" href="{% url 'my_orders' %}"><i class="bi bi-box me-2"></i>ประวัติการสั่งซื้อ / ติดตามออเดอร์</a></li>
+                        <li><a class="dropdown-item rounded-3 py-2" href="{% url 'notification_settings' %}"><i class="bi bi-person me-2"></i>เนเธเธฃเนเธเธฅเน / เธ•เธฑเนเธเธเนเธฒเธเธฑเธเธเธต</a></li>
+                        <li><a class="dropdown-item rounded-3 py-2" href="{% url 'address_list' %}"><i class="bi bi-geo-alt me-2"></i>เธ—เธตเนเธญเธขเธนเนเธเธญเธเธเธฑเธ</a></li>
+                        <li><a class="dropdown-item rounded-3 py-2" href="{% url 'my_orders' %}"><i class="bi bi-box me-2"></i>เธเธฃเธฐเธงเธฑเธ•เธดเธเธฒเธฃเธชเธฑเนเธเธเธทเนเธญ / เธ•เธดเธ”เธ•เธฒเธกเธญเธญเน€เธ”เธญเธฃเน</a></li>
                         {% if user.is_staff %}
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item rounded-3 py-2" href="{% url 'admin_dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>แผงผู้ดูแล</a></li>
+                        <li><a class="dropdown-item rounded-3 py-2" href="{% url 'admin_dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>เนเธเธเธเธนเนเธ”เธนเนเธฅ</a></li>
                         {% endif %}
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form method="post" action="{% url 'logout' %}">
                                 {% csrf_token %}
-                                <button type="submit" class="dropdown-item rounded-3 py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>ออกจากระบบ</button>
+                                <button type="submit" class="dropdown-item rounded-3 py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>เธญเธญเธเธเธฒเธเธฃเธฐเธเธ</button>
                             </form>
                         </li>
                     </ul>
                 </div>
                 {% else %}
-                <a class="btn btn-outline-nav" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right me-1"></i>เข้าสู่ระบบ</a>
-                <a class="btn btn-primary-nav" href="{% url 'register' %}">สมัครสมาชิก</a>
+                <a class="btn btn-outline-nav" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right me-1"></i>เน€เธเนเธฒเธชเธนเนเธฃเธฐเธเธ</a>
+                <a class="btn btn-primary-nav" href="{% url 'register' %}">เธชเธกเธฑเธเธฃเธชเธกเธฒเธเธดเธ</a>
                 {% endif %}
-                <a class="ap-header-cart" href="{% url 'cart_detail' %}" aria-label="ตะกร้าสินค้า">
+                <a class="ap-header-cart" href="{% url 'cart_detail' %}" aria-label="เธ•เธฐเธเธฃเนเธฒเธชเธดเธเธเนเธฒ">
                     <i class="bi bi-cart3"></i>
                     <span class="ap-cart-badge" id="headerCartCount">{{ cart_count|default:0 }}</span>
                 </a>
@@ -101,43 +101,43 @@
           <div class="col-lg-5">
             <div class="ap-footer-brand"><span class="ap-logo-mark"><i class="bi bi-shop"></i></span>{{ shop_name }}</div>
             <p class="ap-footer-text mt-3 mb-2">
-              แป้งพิซซ่าสำเร็จรูป ผลิตสดใหม่ มีให้เลือก 3–12 นิ้ว<br>
-              สั่งออนไลน์ได้ตลอดเวลา จัดส่งตามถาดหรือรับที่ร้าน
+              เนเธเนเธเธเธดเธเธเนเธฒเธชเธณเน€เธฃเนเธเธฃเธนเธ เธเธฅเธดเธ•เธชเธ”เนเธซเธกเน เธกเธตเนเธซเนเน€เธฅเธทเธญเธ 3โ€“12 เธเธดเนเธง<br>
+              เธชเธฑเนเธเธญเธญเธเนเธฅเธเนเนเธ”เนเธ•เธฅเธญเธ”เน€เธงเธฅเธฒ เธเธฑเธ”เธชเนเธเธ•เธฒเธกเธ–เธฒเธ”เธซเธฃเธทเธญเธฃเธฑเธเธ—เธตเนเธฃเนเธฒเธ
             </p>
             <p class="ap-footer-text mb-1"><i class="bi bi-geo-alt me-2" style="color:var(--ap-yellow)"></i><a href="{{ shop_map_url }}" target="_blank" rel="noopener noreferrer">{{ shop_address }}</a></p>
             <p class="ap-footer-text mb-1"><i class="bi bi-telephone me-2" style="color:var(--ap-yellow)"></i><a href="tel:{{ shop_phone|cut:'-' }}">{{ shop_phone }}</a></p>
-            <p class="ap-footer-text mb-1"><i class="bi bi-person-badge me-2" style="color:var(--ap-yellow)"></i> เจ้าของร้าน (สอบถามแฟรนไชส์): <a href="tel:{{ shop_owner_contact|cut:'-' }}">{{ shop_owner_contact }}</a></p>
-            <p class="ap-footer-text mb-3"><i class="bi bi-clock me-2" style="color:var(--ap-yellow)"></i>{{ shop_hours }} · รับที่ร้าน {{ shop_pickup_hours }}</p>
+            <p class="ap-footer-text mb-1"><i class="bi bi-person-badge me-2" style="color:var(--ap-yellow)"></i> เน€เธเนเธฒเธเธญเธเธฃเนเธฒเธ (เธชเธญเธเธ–เธฒเธกเนเธเธฃเธเนเธเธชเน): <a href="tel:{{ shop_owner_contact|cut:'-' }}">{{ shop_owner_contact }}</a></p>
+            <p class="ap-footer-text mb-3"><i class="bi bi-clock me-2" style="color:var(--ap-yellow)"></i>{{ shop_hours }} ยท เธฃเธฑเธเธ—เธตเนเธฃเนเธฒเธ {{ shop_pickup_hours }}</p>
             <a class="ap-footer-map" href="{{ shop_map_url }}" target="_blank" rel="noopener noreferrer">
-              <i class="bi bi-map"></i> เปิดแผนที่ร้าน <i class="bi bi-arrow-up-right ms-1"></i>
+              <i class="bi bi-map"></i> เน€เธเธดเธ”เนเธเธเธ—เธตเนเธฃเนเธฒเธ <i class="bi bi-arrow-up-right ms-1"></i>
             </a>
           </div>
           <div class="col-lg-3 col-md-6">
-            <div class="ap-footer-title">เมนูของเรา</div>
+            <div class="ap-footer-title">เน€เธกเธเธนเธเธญเธเน€เธฃเธฒ</div>
             <div class="ap-footer-links">
-              <a href="{% url 'home' %}"><i class="bi bi-house me-2"></i>หน้าแรก</a>
-              <a href="{% url 'product_list' %}"><i class="bi bi-grid me-2"></i>สินค้าทั้งหมด</a>
-              <a href="{% url 'product_list' %}?promo=1"><i class="bi bi-tag me-2"></i>โปรโมชั่น</a>
-              <a href="{% url 'my_orders' %}"><i class="bi bi-box me-2"></i>ติดตามคำสั่งซื้อ</a>
+              <a href="{% url 'home' %}"><i class="bi bi-house me-2"></i>เธซเธเนเธฒเนเธฃเธ</a>
+              <a href="{% url 'product_list' %}"><i class="bi bi-grid me-2"></i>เธชเธดเธเธเนเธฒเธ—เธฑเนเธเธซเธกเธ”</a>
+              <a href="{% url 'product_list' %}?promo=1"><i class="bi bi-tag me-2"></i>เนเธเธฃเนเธกเธเธฑเนเธ</a>
+              <a href="{% url 'my_orders' %}"><i class="bi bi-box me-2"></i>เธ•เธดเธ”เธ•เธฒเธกเธเธณเธชเธฑเนเธเธเธทเนเธญ</a>
             </div>
           </div>
           <div class="col-lg-4 col-md-6">
-            <div class="ap-footer-title">ข้อมูลจัดส่ง</div>
-            <p class="ap-footer-text mb-2">ค่าจัดส่งตามจำนวนถาด · ฟรีเมื่อสั่ง 50 ถาดขึ้นไป</p>
+            <div class="ap-footer-title">เธเนเธญเธกเธนเธฅเธเธฑเธ”เธชเนเธ</div>
+            <p class="ap-footer-text mb-2">เธเนเธฒเธเธฑเธ”เธชเนเธเธ•เธฒเธกเธเธณเธเธงเธเธ–เธฒเธ” ยท เธเธฃเธตเน€เธกเธทเนเธญเธชเธฑเนเธ 50 เธ–เธฒเธ”เธเธถเนเธเนเธ</p>
             <div class="ap-shipping-row">
-              <span class="ap-ship-tier">1–10 ถาด <strong>75 บ.</strong></span>
-              <span class="ap-ship-tier">11–29 ถาด <strong>95 บ.</strong></span>
-              <span class="ap-ship-tier">30–49 ถาด <strong>120 บ.</strong></span>
-              <span class="ap-ship-tier">50 ถาด+ <strong>ฟรี</strong></span>
+              <span class="ap-ship-tier">1โ€“10 เธ–เธฒเธ” <strong>75 เธ.</strong></span>
+              <span class="ap-ship-tier">11โ€“29 เธ–เธฒเธ” <strong>95 เธ.</strong></span>
+              <span class="ap-ship-tier">30โ€“49 เธ–เธฒเธ” <strong>120 เธ.</strong></span>
+              <span class="ap-ship-tier">50 เธ–เธฒเธ”+ <strong>เธเธฃเธต</strong></span>
             </div>
             {% if user.is_staff %}
-            <div class="mt-3"><a href="{% url 'admin_dashboard' %}" class="ap-footer-map"><i class="bi bi-speedometer2"></i> แผงผู้ดูแล</a></div>
+            <div class="mt-3"><a href="{% url 'admin_dashboard' %}" class="ap-footer-map"><i class="bi bi-speedometer2"></i> เนเธเธเธเธนเนเธ”เธนเนเธฅ</a></div>
             {% endif %}
           </div>
         </div>
         <div class="ap-footer-bottom d-flex flex-wrap justify-content-between gap-2">
-          <span>© 2026 {{ shop_name }} · แป้งพิซซ่าสำเร็จรูป</span>
-          <span>อุบลราชธานี · เปิดบริการ {{ shop_hours }}</span>
+          <span>ยฉ 2026 {{ shop_name }} ยท เนเธเนเธเธเธดเธเธเนเธฒเธชเธณเน€เธฃเนเธเธฃเธนเธ</span>
+          <span>เธญเธธเธเธฅเธฃเธฒเธเธเธฒเธเธต ยท เน€เธเธดเธ”เธเธฃเธดเธเธฒเธฃ {{ shop_hours }}</span>
         </div>
       </div>
     </footer>
@@ -156,19 +156,19 @@
         <div class="dropdown-menu dropdown-menu-end p-0 shadow-lg mini-cart-dropdown" style="width: 380px;" id="miniCart">
             <div class="dropdown-header d-flex align-items-center gap-2">
                 <i class="bi bi-cart3"></i>
-                <span class="fw-bold">สินค้าในตะกร้า</span>
+                <span class="fw-bold">เธชเธดเธเธเนเธฒเนเธเธ•เธฐเธเธฃเนเธฒ</span>
                 <span class="badge bg-light text-dark ms-auto" id="miniCartCount">{{ cart_count|default:0 }}</span>
             </div>
             <div class="p-3">
             <div id="miniCartItems">
-                <div class="text-center text-muted py-3">กำลังโหลด...</div>
+                <div class="text-center text-muted py-3">เธเธณเธฅเธฑเธเนเธซเธฅเธ”...</div>
             </div>
             <hr class="divider-custom">
             <div class="d-flex justify-content-between fw-bold mb-3 fs-5">
-                <span>รวม</span>
-                <span id="miniCartTotal" class="price-tag">0.00 บาท</span>
+                <span>เธฃเธงเธก</span>
+                <span id="miniCartTotal" class="price-tag">0.00 เธเธฒเธ—</span>
             </div>
-            <a href="{% url 'cart_detail' %}" class="btn btn-primary-custom btn-ripple w-100 btn-sm">จัดการตะกร้า</a>
+            <a href="{% url 'cart_detail' %}" class="btn btn-primary-custom btn-ripple w-100 btn-sm">เธเธฑเธ”เธเธฒเธฃเธ•เธฐเธเธฃเนเธฒ</a>
         </div>
     </div>
     {% endif %}
@@ -183,42 +183,42 @@
     </div>
 
     {% if user.is_authenticated and not '/admin-dashboard/' in request.path and not '/checkout/' in request.path and not '/my-orders/' in request.path and not '/cart/' in request.path and not '/accounts/' in request.path %}
-    <!-- เพื่อนพิซซ่าแชท ( Avatar การ์ตูนขยับได้ ) -->
+    <!-- เน€เธเธทเนเธญเธเธเธดเธเธเนเธฒเนเธเธ— ( Avatar เธเธฒเธฃเนเธ•เธนเธเธเธขเธฑเธเนเธ”เน ) -->
     <div class="chatbot-container" id="chatbotContainer">
         <div class="chatbot-widget" id="chatbotWidget" style="display:none;">
             <div class="chatbot-header">
                 <div class="d-flex align-items-center gap-2">
                     <img src="{% static 'images/chat-buddy.svg' %}" class="ap-buddy ap-buddy-header" alt="">
                     <div>
-                        <div class="fw-bold" style="font-size:.9rem;">เพื่อนพิซซ่า</div>
-                        <div style="font-size:.7rem;opacity:.95;">สอบถามได้นะค้าบ 🍕</div>
+                        <div class="fw-bold" style="font-size:.9rem;">เน€เธเธทเนเธญเธเธเธดเธเธเนเธฒ</div>
+                        <div style="font-size:.7rem;opacity:.95;">เธชเธญเธเธ–เธฒเธกเนเธ”เนเธเธฐเธเนเธฒเธ ๐•</div>
                     </div>
                 </div>
                 <div class="d-flex gap-1">
-                    <button class="chatbot-header-btn" onclick="clearChat()" title="ล้างประวัติ"><i class="bi bi-trash3"></i></button>
-                    <button class="chatbot-close" onclick="toggleChat()">✕</button>
+                    <button class="chatbot-header-btn" onclick="clearChat()" title="เธฅเนเธฒเธเธเธฃเธฐเธงเธฑเธ•เธด"><i class="bi bi-trash3"></i></button>
+                    <button class="chatbot-close" onclick="toggleChat()">โ•</button>
                 </div>
             </div>
             <div class="chatbot-messages" id="chatMessages">
                 <div class="message bot">
-                    <div class="msg-content">สวัสดีครับ! 🍕 อยากสอบถามอะไรมั้ยย:<br><br>📋 สั่งออเดอร์ — พิมพ์ชื่อสินค้าตามด้วยจำนวน เช่น "แป้ง10นิ้ว 2"<br>📦 เลขพัสดุ — พิมพ์ "เช็คพัสดุ" ตามด้วยเลขแทร็ก<br>🍕 แนะนำเมนู — พิมพ์ "มีอะไรแนะนำ"<br>❓ สงสัยอะไรถามได้เลยครับ!</div>
+                    <div class="msg-content">เธชเธงเธฑเธชเธ”เธตเธเธฃเธฑเธ! ๐• เธญเธขเธฒเธเธชเธญเธเธ–เธฒเธกเธญเธฐเนเธฃเธกเธฑเนเธขเธข:<br><br>๐“ เธชเธฑเนเธเธญเธญเน€เธ”เธญเธฃเน โ€” เธเธดเธกเธเนเธเธทเนเธญเธชเธดเธเธเนเธฒเธ•เธฒเธกเธ”เนเธงเธขเธเธณเธเธงเธ เน€เธเนเธ "เนเธเนเธ10เธเธดเนเธง 2"<br>๐“ฆ เน€เธฅเธเธเธฑเธชเธ”เธธ โ€” เธเธดเธกเธเน "เน€เธเนเธเธเธฑเธชเธ”เธธ" เธ•เธฒเธกเธ”เนเธงเธขเน€เธฅเธเนเธ—เธฃเนเธ<br>๐• เนเธเธฐเธเธณเน€เธกเธเธน โ€” เธเธดเธกเธเน "เธกเธตเธญเธฐเนเธฃเนเธเธฐเธเธณ"<br>โ“ เธชเธเธชเธฑเธขเธญเธฐเนเธฃเธ–เธฒเธกเนเธ”เนเน€เธฅเธขเธเธฃเธฑเธ!</div>
                 </div>
             </div>
             <div class="chatbot-actions">
-                <button class="chat-action-btn" onclick="quickSend('🍕 มีอะไรแนะนำ')"><i class="bi bi-magic"></i> แนะนำ</button>
-                <button class="chat-action-btn" onclick="quickSend('💰 ช่วยแนะนำตามงบให้หน่อย')"><i class="bi bi-wallet2"></i> ตามงบ</button>
-                <button class="chat-action-btn" onclick="quickSend('📖 วิธีใช้แป้ง')"><i class="bi bi-book"></i> คู่มือ</button>
+                <button class="chat-action-btn" onclick="quickSend('๐• เธกเธตเธญเธฐเนเธฃเนเธเธฐเธเธณ')"><i class="bi bi-magic"></i> เนเธเธฐเธเธณ</button>
+                <button class="chat-action-btn" onclick="quickSend('๐’ฐ เธเนเธงเธขเนเธเธฐเธเธณเธ•เธฒเธกเธเธเนเธซเนเธซเธเนเธญเธข')"><i class="bi bi-wallet2"></i> เธ•เธฒเธกเธเธ</button>
+                <button class="chat-action-btn" onclick="quickSend('๐“– เธงเธดเธเธตเนเธเนเนเธเนเธ')"><i class="bi bi-book"></i> เธเธนเนเธกเธทเธญ</button>
             </div>
             <div class="chatbot-input">
-                <input type="text" id="chatInput" placeholder="พิมพ์ข้อความ..." onkeydown="if(event.key==='Enter') sendChat()">
+                <input type="text" id="chatInput" placeholder="เธเธดเธกเธเนเธเนเธญเธเธงเธฒเธก..." onkeydown="if(event.key==='Enter') sendChat()">
                 <button onclick="sendChat()">
                     <i class="bi bi-send-fill"></i>
                 </button>
             </div>
         </div>
-        <div class="chatbot-label" id="chatbotLabel" onclick="toggleChat()" {% if request.path == '/' %}style="display:none;"{% endif %}>🍕 คุยกับเพื่อนพิซซ่า</div>
-        <button class="chatbot-toggle" id="chatbotToggle" onclick="toggleChat()" aria-label="เปิดแชทกับเพื่อนพิซซ่า" {% if request.path == '/' %}style="display:none;"{% endif %}>
-            <img src="{% static 'images/chat-buddy.svg' %}" class="ap-buddy" alt="เพื่อนพิซซ่า">
+        <div class="chatbot-label" id="chatbotLabel" onclick="toggleChat()" {% if request.path == '/' %}style="display:none;"{% endif %}>๐• เธเธธเธขเธเธฑเธเน€เธเธทเนเธญเธเธเธดเธเธเนเธฒ</div>
+        <button class="chatbot-toggle" id="chatbotToggle" onclick="toggleChat()" aria-label="เน€เธเธดเธ”เนเธเธ—เธเธฑเธเน€เธเธทเนเธญเธเธเธดเธเธเนเธฒ" {% if request.path == '/' %}style="display:none;"{% endif %}>
+            <img src="{% static 'images/chat-buddy.svg' %}" class="ap-buddy" alt="เน€เธเธทเนเธญเธเธเธดเธเธเนเธฒ">
         </button>
     </div>
 
@@ -226,22 +226,22 @@
     <!-- Welcome Popup -->
     <div class="ai-popup-overlay" id="aiPopup" style="display:none;">
         <div class="ai-popup">
-            <div class="ai-popup-emoji"><img src="{% static 'images/chat-buddy.svg' %}" class="ap-buddy ap-buddy-popup" alt="เพื่อนพิซซ่า"></div>
-            <div class="ai-popup-title">สวัสดีครับ! ผมเพื่อนพิซซ่า 🍕</div>
-            <div class="ai-popup-text">ไม่แน่ใจสั่งอะไรดี? ถามผมเรื่องเมนู ราคา หรือการจัดส่งได้เลยนะครับ</div>
+            <div class="ai-popup-emoji"><img src="{% static 'images/chat-buddy.svg' %}" class="ap-buddy ap-buddy-popup" alt="เน€เธเธทเนเธญเธเธเธดเธเธเนเธฒ"></div>
+            <div class="ai-popup-title">เธชเธงเธฑเธชเธ”เธตเธเธฃเธฑเธ! เธเธกเน€เธเธทเนเธญเธเธเธดเธเธเนเธฒ ๐•</div>
+            <div class="ai-popup-text">เนเธกเนเนเธเนเนเธเธชเธฑเนเธเธญเธฐเนเธฃเธ”เธต? เธ–เธฒเธกเธเธกเน€เธฃเธทเนเธญเธเน€เธกเธเธน เธฃเธฒเธเธฒ เธซเธฃเธทเธญเธเธฒเธฃเธเธฑเธ”เธชเนเธเนเธ”เนเน€เธฅเธขเธเธฐเธเธฃเธฑเธ</div>
             <div class="ai-popup-actions">
-                <button class="btn btn-primary-custom px-4 btn-ripple" onclick="closePopupAndChat()"><i class="bi bi-chat-dots me-1"></i>คุยกับผมเลย</button>
-                <button class="btn btn-ghost btn-sm" onclick="closePopup()">ไว้ก่อน</button>
+                <button class="btn btn-primary-custom px-4 btn-ripple" onclick="closePopupAndChat()"><i class="bi bi-chat-dots me-1"></i>เธเธธเธขเธเธฑเธเธเธกเน€เธฅเธข</button>
+                <button class="btn btn-ghost btn-sm" onclick="closePopup()">เนเธงเนเธเนเธญเธ</button>
             </div>
-            <button class="ai-popup-close" onclick="closePopup()">✕</button>
+            <button class="ai-popup-close" onclick="closePopup()">โ•</button>
         </div>
     </div>
     {% endif %}
 
     <!-- Product Tooltip -->
     <div class="ai-tooltip" id="aiTooltip" style="display:none;">
-        <div class="ai-tooltip-text">สนใจสินค้านี้ใช่ไหมครับ? 🍕 เพื่อนพิซซ่าช่วยแนะนำได้นะ!</div>
-        <button class="ai-tooltip-btn" onclick="closeTooltipAndChat()">ถามเพื่อนพิซซ่า</button>
+        <div class="ai-tooltip-text">เธชเธเนเธเธชเธดเธเธเนเธฒเธเธตเนเนเธเนเนเธซเธกเธเธฃเธฑเธ? ๐• เน€เธเธทเนเธญเธเธเธดเธเธเนเธฒเธเนเธงเธขเนเธเธฐเธเธณเนเธ”เนเธเธฐ!</div>
+        <button class="ai-tooltip-btn" onclick="closeTooltipAndChat()">เธ–เธฒเธกเน€เธเธทเนเธญเธเธเธดเธเธเนเธฒ</button>
     </div>
     {% endif %}
 
@@ -294,7 +294,7 @@
     @keyframes typingDot { 0%,60%,100% { opacity:.3; transform:scale(.8); } 30% { opacity:1; transform:scale(1.2); } }
     .typing-hint { font-size:.72rem; color:#9ca3af; padding:0 14px 8px; }
 
-    /* ── เพื่อนพิซซ่า: Avatar การ์ตูนขยับได้ (ไม่ใช่หุ่นยนต์) ── */
+    /* โ”€โ”€ เน€เธเธทเนเธญเธเธเธดเธเธเนเธฒ: Avatar เธเธฒเธฃเนเธ•เธนเธเธเธขเธฑเธเนเธ”เน (เนเธกเนเนเธเนเธซเธธเนเธเธขเธเธ•เน) โ”€โ”€ */
     .ap-buddy { width:46px; height:46px; display:block; transform-origin:50% 80%; animation:apBuddyBob 2.4s ease-in-out infinite; filter:drop-shadow(0 3px 5px rgba(37,37,37,.2)); }
     .ap-buddy-header { width:38px; height:38px; }
     .ap-buddy-popup { width:86px; height:86px; animation-duration:2s; }
@@ -319,8 +319,8 @@
     .chatbot-header { background:linear-gradient(110deg,#C9252D,#E04A36); }
     </style>
     <script>
-    // กัน XSS: ข้อความจาก AI/DB ต้อง escape ก่อนใส่ innerHTML เสมอ
-    // (ห้ามใช้ innerHTML กับข้อความดิบ — เคยเป็นช่องโหว่ในแชท)
+    // เธเธฑเธ XSS: เธเนเธญเธเธงเธฒเธกเธเธฒเธ AI/DB เธ•เนเธญเธ escape เธเนเธญเธเนเธชเน innerHTML เน€เธชเธกเธญ
+    // (เธซเนเธฒเธกเนเธเน innerHTML เธเธฑเธเธเนเธญเธเธงเธฒเธกเธ”เธดเธ โ€” เน€เธเธขเน€เธเนเธเธเนเธญเธเนเธซเธงเนเนเธเนเธเธ—)
     function escapeHtml(value) {
         return String(value == null ? '' : value)
             .replace(/&/g, '&amp;')
@@ -339,7 +339,7 @@
     var PRODUCT_MAP = {{ product_map_json|safe }};
 
     function clearChat() {
-        if (!confirm('ล้างประวัติการสนทนาทั้งหมด?')) return;
+        if (!confirm('เธฅเนเธฒเธเธเธฃเธฐเธงเธฑเธ•เธดเธเธฒเธฃเธชเธเธ—เธเธฒเธ—เธฑเนเธเธซเธกเธ”?')) return;
         chatHistory = [];
         sessionStorage.removeItem('aiChatHistory');
         var m = document.getElementById('chatMessages');
@@ -447,7 +447,7 @@
     var typingCounter = 0;
 
     function showTyping() {
-        // A unique id per call — a shared fixed id here meant that sending a
+        // A unique id per call โ€” a shared fixed id here meant that sending a
         // second message before the first reply arrived would create two
         // elements with the same id, and hideTyping() (getElementById only
         // ever finds the first one) could remove the wrong bubble's dots,
@@ -463,14 +463,14 @@
         div.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
         m.appendChild(div);
         m.scrollTop = m.scrollHeight;
-        // If it's still thinking after a while, say so — a bare "..." for
+        // If it's still thinking after a while, say so โ€” a bare "..." for
         // over a minute reads as broken, not busy.
         setTimeout(function() {
             var el = document.getElementById(id);
             if (el && !el.querySelector('.typing-hint')) {
                 var hint = document.createElement('div');
                 hint.className = 'typing-hint';
-                hint.textContent = '🤔 กำลังคิดอยู่ ขอเวลาสักครู่นะครับ...';
+                hint.textContent = '๐ค” เธเธณเธฅเธฑเธเธเธดเธ”เธญเธขเธนเน เธเธญเน€เธงเธฅเธฒเธชเธฑเธเธเธฃเธนเนเธเธฐเธเธฃเธฑเธ...';
                 el.appendChild(hint);
                 m.scrollTop = m.scrollHeight;
             }
@@ -483,7 +483,7 @@
         if (el) el.remove();
     }
 
-    // ใช้ชื่ออื่นเพื่อไม่ไปทับ addToCart(productId) ของ main.js ที่การ์ดสินค้าเรียกใช้
+    // เนเธเนเธเธทเนเธญเธญเธทเนเธเน€เธเธทเนเธญเนเธกเนเนเธเธ—เธฑเธ addToCart(productId) เธเธญเธ main.js เธ—เธตเนเธเธฒเธฃเนเธ”เธชเธดเธเธเนเธฒเน€เธฃเธตเธขเธเนเธเน
     function addToCartByName(name, qty) {
         var pid = PRODUCT_MAP[name];
         if (!pid) return Promise.resolve(false);
@@ -519,7 +519,7 @@
             var matchLen = name.length;
             if (idx === -1) {
                 var norm = name.replace(/\s+/g, '');
-                var alias = norm.replace('พิซซ่า', '').replace('ขนาด', '');
+                var alias = norm.replace('เธเธดเธเธเนเธฒ', '').replace('เธเธเธฒเธ”', '');
                 var idxN = msg.indexOf(norm);
                 var idxA = msg.indexOf(alias);
                 if (idxN !== -1) { idx = idxN; matchLen = norm.length; }
@@ -534,7 +534,7 @@
             if (skip) continue;
 
             var rest = msg.substring(idx + matchLen);
-            var m = rest.match(/^\s*(?:จำนวน)?\s*(\d+)/);
+            var m = rest.match(/^\s*(?:เธเธณเธเธงเธ)?\s*(\d+)/);
             if (m) {
                 results.push({name: name, qty: parseInt(m[1])});
                 taken.push([idx, idx + matchLen + m[0].length]);
@@ -574,7 +574,7 @@
             try { evt = JSON.parse(jsonStr); } catch (e) { return; }
 
             if (evt.type === 'meta') {
-                if (evt.cart_added) addSystemMessage('✅ เพิ่มสินค้าลงในตะกร้าแล้ว');
+                if (evt.cart_added) addSystemMessage('โ… เน€เธเธดเนเธกเธชเธดเธเธเนเธฒเธฅเธเนเธเธ•เธฐเธเธฃเนเธฒเนเธฅเนเธง');
             } else if (evt.type === 'chunk' && evt.text) {
                 showBotChunk(evt.text);
             }
@@ -591,8 +591,8 @@
         .then(function(r) {
             if (!r.ok) {
                 // On a 400/429 the server already wrote a specific, helpful
-                // Thai message (e.g. "ข้อความยาวเกินไป" or "ทำรายการเร็วเกินไป")
-                // as plain JSON, not a stream — read it as such.
+                // Thai message (e.g. "เธเนเธญเธเธงเธฒเธกเธขเธฒเธงเน€เธเธดเธเนเธ" or "เธ—เธณเธฃเธฒเธขเธเธฒเธฃเน€เธฃเนเธงเน€เธเธดเธเนเธ")
+                // as plain JSON, not a stream โ€” read it as such.
                 return r.json().catch(function() { return {}; }).then(function(d) {
                     var err = new Error('http_error');
                     err.status = r.status;
@@ -601,7 +601,7 @@
                 });
             }
             if (!r.body || !window.TextDecoder) {
-                // Older browser without a streaming reader — fall back to
+                // Older browser without a streaming reader โ€” fall back to
                 // reading the whole SSE body at once and parsing it in one go.
                 return r.text().then(function(text) {
                     text.split('\n\n').forEach(handleEvent);
@@ -633,22 +633,22 @@
                 finalizeBotBubble(fullText);
                 refreshMiniCart();
             } else {
-                addMessage('ขอโทษครับ เกิดข้อผิดพลาด', 'bot');
+                addMessage('เธเธญเนเธ—เธฉเธเธฃเธฑเธ เน€เธเธดเธ”เธเนเธญเธเธดเธ”เธเธฅเธฒเธ”', 'bot');
             }
             document.getElementById('chatInput').focus();
         })
         .catch(function(e) {
             hideTyping(typingId);
             if (e && e.status) {
-                addMessage((e.data && e.data.error) || ('⚠️ เกิดข้อผิดพลาด (HTTP ' + e.status + ')'), 'bot');
+                addMessage((e.data && e.data.error) || ('โ ๏ธ เน€เธเธดเธ”เธเนเธญเธเธดเธ”เธเธฅเธฒเธ” (HTTP ' + e.status + ')'), 'bot');
             } else {
-                addMessage('⚠️ เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง', 'bot');
+                addMessage('โ ๏ธ เน€เธเธทเนเธญเธกเธ•เนเธญเน€เธเธดเธฃเนเธเน€เธงเธญเธฃเนเนเธกเนเนเธ”เน เธเธฃเธธเธ“เธฒเธฅเธญเธเนเธซเธกเนเธญเธตเธเธเธฃเธฑเนเธ', 'bot');
             }
             document.getElementById('chatInput').focus();
         });
     }
 
-    // ── Popup ──
+    // โ”€โ”€ Popup โ”€โ”€
     function closePopup() {
         document.getElementById('aiPopup').style.display = 'none';
         document.getElementById('chatbotLabel').style.display = '';
@@ -667,7 +667,7 @@
     }
     {% if not '/admin-dashboard/' in request.path %}
     {% if request.path == '/' %}
-    // UX: ไม่เด้ง popup บังหน้าเว็บโดยอัตโนมัติ — ปุ่มแชทอยู่ขวาล่างให้กดเองเมื่อต้องการ
+    // UX: เนเธกเนเน€เธ”เนเธ popup เธเธฑเธเธซเธเนเธฒเน€เธงเนเธเนเธ”เธขเธญเธฑเธ•เนเธเธกเธฑเธ•เธด โ€” เธเธธเนเธกเนเธเธ—เธญเธขเธนเนเธเธงเธฒเธฅเนเธฒเธเนเธซเนเธเธ”เน€เธญเธเน€เธกเธทเนเธญเธ•เนเธญเธเธเธฒเธฃ
     document.addEventListener('DOMContentLoaded', function() {
         var label = document.getElementById('chatbotLabel');
         var toggle = document.getElementById('chatbotToggle');
@@ -676,14 +676,14 @@
     });
     {% endif %}
 
-    // ── Product Tooltip (ปิดการเด้งอัตโนมัติเพื่อให้หน้าเว็บสงบ) ──
+    // โ”€โ”€ Product Tooltip (เธเธดเธ”เธเธฒเธฃเน€เธ”เนเธเธญเธฑเธ•เนเธเธกเธฑเธ•เธดเน€เธเธทเนเธญเนเธซเนเธซเธเนเธฒเน€เธงเนเธเธชเธเธ) โ”€โ”€
     function closeTooltipAndChat() {
         document.getElementById('aiTooltip').style.display = 'none';
         toggleChat();
     }
     document.addEventListener('DOMContentLoaded', loadChatHistory);
 
-    // ── Keep the floating chat/cart buttons off the "Add to Cart" button ──
+    // โ”€โ”€ Keep the floating chat/cart buttons off the "Add to Cart" button โ”€โ”€
     // On product pages that corner overlaps #addBtn on first paint (no
     // scroll needed), making it hard to tap. Fade the floating buttons out
     // only while that button is actually on screen, instead of shrinking or
@@ -692,7 +692,7 @@
         var addBtn = document.getElementById('addBtn');
         if (!addBtn || !window.IntersectionObserver) return;
         // Target the toggle/label buttons themselves, not the whole
-        // chatbot-container — that way an already-open chat widget doesn't
+        // chatbot-container โ€” that way an already-open chat widget doesn't
         // get faded out too if the user scrolls while it's open.
         var floaters = [
             document.getElementById('chatbotToggle'),
@@ -728,17 +728,17 @@ function renderMiniCart(data) {
   if (hc) hc.innerText = data.count;
   if (!c) return;
   if (!data.count) {
-    c.innerHTML = '<div class="text-center text-muted py-4"><i class="bi bi-cart-x fs-1 d-block mb-2"></i>ตะกร้าว่าง</div>';
-    if (t) t.innerText = '0.00 บาท';
+    c.innerHTML = '<div class="text-center text-muted py-4"><i class="bi bi-cart-x fs-1 d-block mb-2"></i>เธ•เธฐเธเธฃเนเธฒเธงเนเธฒเธ</div>';
+    if (t) t.innerText = '0.00 เธเธฒเธ—';
   } else {
     let h = '';
     data.items.forEach(function(item) {
       const img = '<img src="'+escapeHtml(item.image || DEFAULT_PRODUCT_IMAGE)+'" style="width:48px;height:48px;object-fit:cover;object-position:center;border-radius:12px" onerror="this.onerror=null;this.src=DEFAULT_PRODUCT_IMAGE">';
-      var boxLabel = item.box ? ' <span style="font-size:0.7rem;color:#16A34A;">📦+'+(item.box_price||0)+'</span>' : '';
-      h += '<div class="d-flex align-items-center gap-2 mb-3">'+img+'<div class="flex-grow-1" style="font-size:0.9rem"><div class="fw-semibold text-truncate" style="max-width:200px">'+escapeHtml(item.name)+boxLabel+'</div><small class="text-muted">×'+item.qty+' — '+item.price.toFixed(2)+' บ.</small></div><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3" onclick="miniCartDecrease('+item.id+')">−</button><button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3" onclick="miniCartIncrease('+item.id+')">+</button><button class="btn btn-sm btn-outline-danger py-0 px-2 rounded-3" onclick="miniCartRemove('+item.id+')">✕</button></div></div>';
+      var boxLabel = item.box ? ' <span style="font-size:0.7rem;color:#16A34A;">๐“ฆ+'+(item.box_price||0)+'</span>' : '';
+      h += '<div class="d-flex align-items-center gap-2 mb-3">'+img+'<div class="flex-grow-1" style="font-size:0.9rem"><div class="fw-semibold text-truncate" style="max-width:200px">'+escapeHtml(item.name)+boxLabel+'</div><small class="text-muted">ร—'+item.qty+' โ€” '+item.price.toFixed(2)+' เธ.</small></div><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3" onclick="miniCartDecrease('+item.id+')">โ’</button><button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3" onclick="miniCartIncrease('+item.id+')">+</button><button class="btn btn-sm btn-outline-danger py-0 px-2 rounded-3" onclick="miniCartRemove('+item.id+')">โ•</button></div></div>';
     });
     c.innerHTML = h;
-    if (t) t.innerText = data.total.toFixed(2)+' บาท';
+    if (t) t.innerText = data.total.toFixed(2)+' เธเธฒเธ—';
   }
 }
 
@@ -811,7 +811,7 @@ document.querySelectorAll('.suggest-input').forEach(function(input) {
           var html = '';
           data.forEach(function(p) {
             html += '<div class="suggest-item" onclick="window.location.href=\'' + (p.url || ('/products/' + encodeURIComponent(p.slug || p.size) + '/')) + '\'">';
-            html += '<div><div class="suggest-name">' + escapeHtml(p.name) + '</div><div class="suggest-price">' + escapeHtml(p.price) + ' บาท</div></div>';
+            html += '<div><div class="suggest-name">' + escapeHtml(p.name) + '</div><div class="suggest-price">' + escapeHtml(p.price) + ' เธเธฒเธ—</div></div>';
             html += '</div>';
           });
           dropdown.innerHTML = html;
