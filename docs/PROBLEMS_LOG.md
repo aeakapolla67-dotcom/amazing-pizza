@@ -78,3 +78,17 @@
 - `AI_MECHANISM_SUMMARY.md` — ทำไมเลือก direct DB lookup แทน vector/RAG
 - `PAYMENT_VERIFICATION_SUMMARY.md` — ประวัติ Final Flow v1 แบบละเอียด
 - `TEST_CASES_AND_UAT.md` — สรุปผลทดสอบและ checklist UAT ที่ยังต้องทำจริง
+
+---
+
+## 10. Docker + Google (allauth) login พัง — แก้ 3 บั๊ก (2026-12-03)
+
+Stack Docker (`docker-compose.yml`: `db` postgres:18 + `web` gunicorn, `DJANGO_DEBUG=False`, `SECURE_SSL_REDIRECT=False` + `.env`):
+
+- **Cookie `Secure` เกินไปบน http** — production block `if not DEBUG` hardcode `SESSION_COOKIE_SECURE=True`/`CSRF_COOKIE_SECURE=True` → เบราว์เซอร์ไม่เก็บ/ส่ง session + CSRF ผ่าน `http://localhost:8000` → **login ไม่ผ่าน + `Session data corrupted`**. แก้ `config/settings.py` อ่าน env `SESSION_COOKIE_SECURE`/`CSRF_COOKIE_SECURE` (default ยัง True) + ตั้ง `False` ใน `.env`. (production ต้อง **HTTPS**.)
+- **`django.contrib.sites` Site = `example.com`** → allauth callback `redirect_uri=http://example.com/...` → **Google `redirect_uri_mismatch`**. แก้ `Site(pk=1).domain='localhost:8000'`. Google Console ต้องตรง `http://localhost:8000/accounts/google/login/callback/`.
+- **`ModuleNotFoundError: No module named 'jwt'` → 500** — Google callback ตรวจ id_token ผ่าน allauth `jwtkit` แต่ `requirements.txt` ไม่มี PyJWT; local `.venv` อาจมีติดมา แต่ Docker build ตรง ๆ ไม่มี. เพิ่ม **`PyJWT[crypto]>=2.8`** + `docker compose up -d --build`.
+- **Google user ใหม่** `AutoConnectSocialAccountAdapter.save_user` → `is_active=False` + ส่ง email verify → `/verify/<id>/`; ต้องมี **SMTP** ใช้ได้ไม่งั้นเข้าไม่ได้. (`GOOGLE_OAUTH_CLIENT_ID/SECRET`, `SOCIALACCOUNT_LOGIN_ON_GET`, `ACCOUNT_EMAIL_VERIFICATION=none` แต่ custom gate `is_active`.)
+- **Rate limit** `login` 10/60 → 429 + `LocMemCache` ต่อ worker → `cache.clear()`. **`DJANGO_SECRET_KEY`** ห้ามให้ Compose interpolate `$` (`$$` / ตัด `$` ออก; `$s8k`→`s8k`), เปลี่ยน key = session หลุด.
+- **ทำซ้ำได้:** `docker compose up -d --build`, `docs/DOCKER_START_STOP.md`, `docs/DOCKER.md`. ห้าม `docker compose down -v`. บั๊กเวลา **`restart` ไม่พอต้อง `--build`** (COPY ตอน build).
+

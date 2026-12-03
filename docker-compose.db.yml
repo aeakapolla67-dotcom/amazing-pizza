@@ -1,4 +1,4 @@
-# DB-only — ใช้ PostgreSQL ใน Docker ส่วน app รันเองด้วย .venv (เส้นทางเสี่ยงต่ำสุดสำหรับ dev)
+﻿# DB-only — ใช้ PostgreSQL ใน Docker ส่วน app รันเองด้วย .venv (เส้นทางเสี่ยงต่ำสุดสำหรับ dev)
 # ใช้:  docker compose -f docker-compose.db.yml up -d
 # app:  DB_HOST=localhost DB_PORT=5432 DB_NAME=... DB_USER=... DB_PASSWORD=... .\.venv\Scripts\python.exe manage.py migrate
 name: amazing-pizza-db
@@ -12,7 +12,7 @@ services:
       POSTGRES_USER: ${DB_USER:-pizza_user}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     ports:
       - "${DB_PORT_EXPOSED:-5432}:5432"
     healthcheck:
@@ -24,3 +24,4 @@ services:
 
 volumes:
   pgdata:
+
