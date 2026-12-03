@@ -20,6 +20,16 @@ services:
       start_period: 30s   # ครั้งแรกอาจดาวน์โหลดโมเดล
     # scale แยกได้: docker compose up -d --scale ocr=2
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # ไม่เปิด port ออก host; worker/web เรียก redis://redis:6379 ใน network ภายใน
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   db:
     image: postgres:18-alpine
     restart: unless-stopped
@@ -46,6 +56,9 @@ services:
       # ชี้ไป db service + โหมด production
       OCR_SERVICE_URL: http://ocr:8001   # ใช้ OCR microservice (ไม่ใช้ easyocr local ใน web)
       OCR_TIMEOUT: "120"
+      ASYNC_OCR: ${ASYNC_OCR:-0}          # Phase 2: 1 = คิวแทน sync
+      REDIS_URL: redis://redis:6379
+      SLIP_QUEUE: slip
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: ${DB_NAME:-pizza_db}
@@ -58,6 +71,8 @@ services:
         condition: service_healthy
       ocr:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "${WEB_PORT:-8000}:8000"
     volumes:
@@ -66,6 +81,34 @@ services:
       - image_staging:/app/image_staging
       - logs:/app/logs
     # secrets/media กัน commit ; ต้อง backup pgdata + media
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["python", "worker.py"]
+    env_file:
+      - .env
+    environment:
+      OCR_SERVICE_URL: http://ocr:8001
+      OCR_TIMEOUT: "120"
+      REDIS_URL: redis://redis:6379
+      SLIP_QUEUE: slip
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-pizza_db}
+      DB_USER: ${DB_USER:-pizza_user}
+      DJANGO_DEBUG: "False"
+    depends_on:
+      db:
+        condition: service_healthy
+      ocr:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - media:/app/media
+      - image_staging:/app/image_staging
+    # scale แยกได้: docker compose up -d --scale worker=3
 
 volumes:
   pgdata:

@@ -1,30 +1,29 @@
-"""Small fire-and-forget helpers for work that must not block a request.
-
-The project does not ship a full Celery/Redis stack, so notification jobs use a
-bounded ThreadPoolExecutor. They are scheduled via ``transaction.on_commit`` so
-they only run after the order is safely persisted. All jobs close stale DB
-connections on entry/exit to stay safe with Django's per-thread connections.
-"""
-import logging
-from concurrent.futures import ThreadPoolExecutor
-
-from django.db import close_old_connections
-
-logger = logging.getLogger(__name__)
-
-_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="pizza-notify")
+"""RQ tasks (worker รันตัวนี้). Django ต้อง setup ก่อน (ดู worker.py)."""
 
 
-def run_in_background(fn, *args, **kwargs):
-    """Submit ``fn`` to the worker pool; swallow and log its exceptions."""
+def verify_payment_task(order_id, image_path: str) -> str:
+    """รัน slip verification ใน worker + แจ้งแอดมิน (customer notify ใน ocr เอง).
 
-    def job():
-        close_old_connections()
-        try:
-            fn(*args, **kwargs)
-        except Exception:
-            logger.exception("Background task %s failed", getattr(fn, "__name__", fn))
-        finally:
-            close_old_connections()
+    ใช้ auto_verify_payment sync core ที่มีอยู่ — DB เดียวกันกับ web.
+    """
+    import logging
 
-    return _executor.submit(job)
+    from .models import Order
+    from .ocr import auto_verify_payment
+
+    logger = logging.getLogger(__name__)
+    order = Order.objects.get(pk=order_id)
+    result = auto_verify_payment(order, image_path)
+
+    # แจ้งแอดมินเหมือนเส้นทาง sync (ไม่มี request → ส่ง None); best-effort
+    try:
+        from .notify import notify_admin_new_order, notify_admin_payment
+
+        if result == "verified":
+            notify_admin_new_order(order, None)
+        else:
+            notify_admin_payment(order, None)
+    except Exception as e:  # noqa: BLE001
+        logger.exception("admin notify in worker failed: %s", e)
+
+    return result
