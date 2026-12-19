@@ -1,0 +1,22 @@
+﻿ลำดับ,ID,Epic,User Story,Priority,Story Points,Sprint,Dependency / หมายเหตุ,Status
+1,US-01,Account,สมัครสมาชิก + ยืนยันอีเมล 6 หลัก,Must,5,S1,ต้องมี SMTP + rate limit,Done
+2,US-02,Account,Login ด้วย username/email หรือ Google,Must,5,S1,ต้องมี auth backend + django-allauth,Done
+3,US-04,Account,จัดการที่อยู่ + ค่าเริ่มต้น,Must,3,S1,ใช้ต่อใน US-09,Done
+4,US-05,Catalog,ค้นหา/กรองสินค้าภาษาไทย,Must,5,S1,—,Done
+5,US-06,Catalog,หน้ารายละเอียดสินค้า + รีวิว,Must,3,S1,ใช้ต่อใน US-07,Done
+6,US-07,Cart,ตะกร้า AJAX + ตัวเลือกกล่อง + ยอดสด,Must,8,S2,ต่อจาก US-06,Done
+7,US-08,Checkout,คูปอง + preview ส่วนลด,Must,5,S2,ใช้ Coupon.calculate_discount() จุดเดียว,Done
+8,US-09,Checkout,Checkout + ค่าส่งตามจำนวนถาด,Must,8,S2,"ต่อจาก US-04, US-07, US-08",Done
+9,US-10,Checkout,Pickup หลัง 15:00 + วันผลิต,Must,3,S2,ต่อจาก US-09,Done
+10,US-12,Orders,รายการออเดอร์ + สถานะ + ลิงก์พัสดุ,Must,5,S2,ต่อจาก US-09,Done
+11,US-03,Account,รีเซ็ต/เปลี่ยนรหัสผ่านด้วยรหัสอีเมล,Should,5,S2,ใช้ SMTP เดียวกับ US-01,Done
+12,US-11,Payment,PromptPay QR + สลิป + OCR Final Flow v1,Must,13,S3,ต่อจาก US-09; เสี่ยงสูง,Done
+13,US-14,Notification,แจ้งเตือน LINE + Email ทุกสถานะ,Should,5,S3,ต่อจาก US-16 (ตัวเปลี่ยนสถานะ),Done
+14,US-16,Admin,จัดการออเดอร์/สถานะ/เลขพัสดุ + CSV,Must,8,S3,"ต่อจาก US-09, US-12",Done
+15,US-18,Admin,CRUD สินค้า/หมวด/วัตถุดิบ/ผู้ใช้,Must,8,S3,ต่อจาก US-05,Done
+16,US-13,Orders,ยกเลิกออเดอร์ + ใบเสร็จ,Should,3,S3,ต่อจาก US-12,Done
+17,US-15,Review,รีวิว 1 ครั้ง/สินค้า + แก้ไขได้,Should,3,S3,ต่อจาก US-06,Done
+18,US-17,Admin,Dashboard + พยากรณ์ + สรุปการผลิต,Should,8,S4,ต้องมีข้อมูลออเดอร์พอสมควร,Done
+19,US-19,AI,แชท AI ลูกค้า (ออเดอร์/ตะกร้า/คู่มือ),Should,13,S4,"ต่อจาก US-07, US-12; มี rate limit + injection defense",Done
+20,US-20,AI,แชท AI แอดมิน (ยอดขาย/ค้นหา/รีวิว),Could,8,S4,"ต่อจาก US-17, US-18",Done
+21,US-21,Security,"Rate limit, IDOR, injection defense, slip retention",Must,8,ทุก Sprint,ต้องทำคู่กับทุก story ที่แตะข้อมูลผู้ใช้,Done

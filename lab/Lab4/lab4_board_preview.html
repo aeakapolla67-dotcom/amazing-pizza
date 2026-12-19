@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazing Pizza — Senior Project (Agile Board) — Preview</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --ink: #172b4d; --muted: #5e6c84;
+    --brand: #b22222; --card: #ffffff; --line: #dfe1e6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Sarabun", "Noto Sans Thai", Tahoma, "Segoe UI", sans-serif;
+  }
+  header.top {
+    background: linear-gradient(120deg, #7f1d1d, #b22222 55%, #d97706);
+    color: #fff; padding: 26px 28px 22px;
+  }
+  header.top h1 { margin: 0 0 4px; font-size: 24px; }
+  header.top p { margin: 0; opacity: .9; font-size: 13px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .stat {
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 10px; padding: 8px 12px; font-size: 12px;
+  }
+  .stat b { font-size: 16px; display: block; }
+  .toolbar {
+    position: sticky; top: 0; z-index: 5; background: #fff;
+    border-bottom: 1px solid var(--line); padding: 10px 20px;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .toolbar input {
+    flex: 1 1 260px; max-width: 420px; padding: 8px 12px;
+    border: 1px solid #c1c7d0; border-radius: 8px; font: inherit;
+  }
+  .toolbar button {
+    padding: 8px 12px; border: 1px solid #c1c7d0; background: #fafbfc;
+    border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px;
+  }
+  .toolbar button:hover { background: #ebecf0; }
+  .board {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 18px 20px 40px; overflow-x: auto; min-height: 70vh;
+  }
+  .column {
+    flex: 0 0 320px; background: #ebecf0; border-radius: 12px;
+    padding: 10px; max-height: calc(100vh - 150px); display: flex; flex-direction: column;
+  }
+  .column > header { display: flex; align-items: center; gap: 8px; padding: 2px 4px 8px; }
+  .column h2 { font-size: 13px; margin: 0; flex: 1; line-height: 1.35; }
+  .count {
+    background: #dfe1e6; color: var(--muted); border-radius: 20px;
+    font-size: 11px; padding: 1px 8px;
+  }
+  .wip {
+    background: #b22222; color: #fff; border-radius: 4px;
+    font-size: 9px; letter-spacing: .6px; padding: 2px 5px;
+  }
+  .cards { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+  .card {
+    background: var(--card); border-radius: 8px; box-shadow: 0 1px 1px rgba(9,30,66,.18);
+    font-size: 12px; overflow: hidden;
+  }
+  .card summary { list-style: none; cursor: pointer; padding: 9px 10px; }
+  .card summary::-webkit-details-marker { display: none; }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+  .chip { border-radius: 3px; font-size: 9px; padding: 2px 6px; font-weight: 600; }
+  .card-name { font-weight: 600; line-height: 1.4; }
+  .card-meta { color: var(--muted); font-size: 10.5px; margin-top: 4px; }
+  .progress { height: 4px; background: #ebecf0; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .progress span { display: block; height: 100%; background: #61bd4f; }
+  .card-body { border-top: 1px solid var(--line); padding: 10px; background: #fafbfc; }
+  .desc { color: #42526e; line-height: 1.55; font-size: 11.5px; margin: 0 0 10px; }
+  .card-body h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+  .checklist { margin: 0; padding: 0; list-style: none; }
+  .checklist li {
+    padding: 4px 0 4px 20px; position: relative; line-height: 1.45;
+    border-bottom: 1px dashed #e4e6ea; font-size: 11.5px;
+  }
+  .checklist li:last-child { border-bottom: 0; }
+  .checklist li::before {
+    content: "☐"; position: absolute; left: 1px; top: 3px; color: #97a0af;
+  }
+  .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 16px 0; }
+  .hidden { display: none !important; }
+  @media print {
+    .toolbar { display: none; }
+    .board { display: block; overflow: visible; }
+    .column { max-height: none; margin-bottom: 12px; break-inside: avoid; }
+    .cards { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Amazing Pizza — Senior Project (Agile Board)</h1>
+  <p>1145 102 Software Engineering · Senior Project
+
+โครงการ: Amazing Pizza — ระบบสั่งซื้อแป้งพิซซ่าสำเร็จรูปออนไลน์ (Django 5.2 + PostgreSQL + Gemini AI)
+ผู้พัฒนา: นายเอกพล แรกเรียง (67114540666)
+
+โครงสร้างบอร์ด: Product Backlog → Sprint 0–4 → In Progress → QA/Review → Done
+MVP: 14 User Stories (Must) = 87 Story Points / ทั้งหมด 21 US = 132 SP
+Sprint ละ 4 สัปดาห์ · Velocity ประมาณ 33 SP/Sprint · WIP: In Progress ≤ 1, QA ≤ 3
+
+Definition of Ready / Done และรายละเอียดทั้งหมดอยู่ที่ docs/Lab4_Agile_Execution_Sprint0.md</p>
+  <div class="stats">
+    <div class="stat"><b>9</b>คอลัมน์</div>
+    <div class="stat"><b>37</b>การ์ด</div>
+    <div class="stat"><b>213</b>งานย่อยใน checklist</div>
+    <div class="stat"><b>132 SP</b>ทั้งโครงการ</div>
+    <div class="stat"><b>87 SP</b>MVP (14 Must)</div>
+    <div class="stat"><b>4+1</b>Sprint (S0–S4)</div>
+  </div>
+</header>
+<div class="toolbar">
+  <input id="q" type="search" placeholder="ค้นหาการ์ด เช่น US-09, OCR, Sprint 3…">
+  <button id="expand">เปิดรายละเอียดทั้งหมด</button>
+  <button id="collapse">ย่อทั้งหมด</button>
+</div>
+<main class="board">
+
+<section class="column">
+  <header><h2>00 · Product Backlog</h2><span class="count">3</span></header>
+  <div class="cards">
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff78cb;color:#ffffff">Info</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[INFO] Product Backlog — 21 User Stories / 132 SP</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**ลำดับความสำคัญ (MoSCoW + Business Value + Dependency)**<br><br>1. US-01 สมัครสมาชิก + ยืนยันอีเมล 6 หลัก — 5 SP · Must · S1 · MVP<br>2. US-02 Login username/email หรือ Google — 5 SP · Must · S1 · MVP<br>3. US-04 จัดการที่อยู่ + ค่าเริ่มต้น — 3 SP · Must · S1 · MVP<br>4. US-05 ค้นหา/กรองสินค้าภาษาไทย — 5 SP · Must · S1 · MVP<br>5. US-06 หน้ารายละเอียดสินค้า + รีวิว — 3 SP · Must · S1 · MVP<br>6. US-07 ตะกร้า AJAX + ตัวเลือกกล่อง + ยอดสด — 8 SP · Must · S2 · MVP<br>7. US-08 คูปอง + preview ส่วนลด — 5 SP · Must · S2 · MVP<br>8. US-09 Checkout + ค่าส่งตามจำนวนถาด — 8 SP · Must · S2 · MVP<br>9. US-10 Pickup หลัง 15:00 + วันผลิต — 3 SP · Must · S2 · MVP<br>10. US-12 รายการออเดอร์ + สถานะ + ลิงก์พัสดุ — 5 SP · Must · S2 · MVP<br>11. US-11 PromptPay QR + สลิป + OCR — 13 SP · Must · S3 · MVP (เสี่ยงสูง)<br>12. US-16 จัดการออเดอร์/สถานะ/เลขพัสดุ + CSV — 8 SP · Must · S3 · MVP<br>13. US-18 CRUD สินค้า/หมวด/วัตถุดิบ/ผู้ใช้ — 8 SP · Must · S3 · MVP<br>14. US-21 Security: rate limit, IDOR, slip retention — 8 SP · Must · ทุก Sprint · MVP<br>15. US-03 รีเซ็ต/เปลี่ยนรหัสผ่านด้วยรหัสอีเมล — 5 SP · Should · S2<br>16. US-14 แจ้งเตือน LINE + Email ทุกสถานะ — 5 SP · Should · S3<br>17. US-13 ยกเลิกออเดอร์ + ใบเสร็จ — 3 SP · Should · S3<br>18. US-15 รีวิว 1 ครั้ง/สินค้า + แก้ไขได้ — 3 SP · Should · S3<br>19. US-17 Dashboard + พยากรณ์ + สรุปการผลิต — 8 SP · Should · S4<br>20. US-19 แชท AI ลูกค้า (ออเดอร์/ตะกร้า/คู่มือ) — 13 SP · Should · S4<br>21. US-20 แชท AI แอดมิน (ยอดขาย/ค้นหา/รีวิว) — 8 SP · Could · S4<br><br>**สรุป:** Must 87 SP · Should 37 SP · Could 8 SP · รวม 132 SP</p>
+    <h4>Backlog Hygiene</h4>
+    <ul class="checklist"><li>ทุก story ผ่าน INVEST และมี Acceptance Criteria</li><li>ทุก story มี Story Points (Fibonacci) และ Priority (MoSCoW)</li><li>ทุก story มี dependency ระบุชัดเจน</li><li>MVP scope ถูกล็อกและอนุมัติก่อนเริ่ม Sprint 1</li><li>รายการที่ไม่อยู่ใน MVP ถูกเก็บไว้ทำหลัง MVP โดยไม่ตัดทิ้ง</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff78cb;color:#ffffff">Info</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[INFO] MVP Scope — 14 Must Stories / 87 SP</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**MVP = เส้นทางซื้อขายครบวงจร (Browse → Cart → Checkout → Pay → Track → Admin)**<br><br>**อยู่ใน MVP (14 US / 87 SP)**<br>US-01, US-02, US-04, US-05, US-06, US-07, US-08, US-09, US-10, US-11, US-12, US-16, US-18, US-21<br><br>**ไม่อยู่ใน MVP (7 US / 45 SP) — Phase 2**<br>US-03, US-13, US-14, US-15, US-17, US-19, US-20<br><br>**เหตุผลที่ตัดออก**<br>- US-03: มี forgot-password ผ่านอีเมลแล้ว แต่ไม่บล็อกการขาย<br>- US-13/15: Nice-to-have ด้านบริการหลังการขาย<br>- US-14: LINE/Email เป็นตัวเพิ่ม retention ไม่ใช่แกนธุรกรรม<br>- US-17: Dashboard/พยากรณ์ ต้องมีข้อมูลออเดอร์พอสมควรก่อนจึงมีคุณค่า<br>- US-19/20: AI เป็นจุดต่าง แต่ระบบขายยังทำงานได้โดยไม่ต้องมี AI<br><br>**เกณฑ์ผ่าน MVP (Release Criteria)**<br>- Must ทั้ง 14 ข้อผ่าน Acceptance Criteria<br>- Demo golden path 8 ฉากจบได้ใน 10 นาที<br>- Test suite เขียว + `manage.py check` ไม่มี error<br>- ไม่มีบั๊ก Critical/High ค้าง<br>- ตรวจ IDOR, rate limit, สลิปซ้ำ ผ่าน</p>
+    <h4>MVP Gate</h4>
+    <ul class="checklist"><li>Product Owner (อาจารย์ที่ปรึกษา) อนุมัติขอบเขต MVP</li><li>Golden path 8 ฉากถูก demo ได้จริงบนเครื่องที่จะใช้สอบ</li><li>ข้อมูลตัวอย่าง (สินค้า/หมวด/ออเดอร์/คูปอง) พร้อม</li><li>Fallback: screenshots + วิดีโอสำรอง ถ้าเน็ตหรือ API ล่ม</li><li>เกณฑ์ตัดสิน MVP ถูกบันทึกใน Sprint Review</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff78cb;color:#ffffff">Info</span></div>
+    <div class="card-name">[INFO] Definition of Ready / Definition of Done</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**Definition of Ready (DoR) — การ์ดต้องมีก่อนเข้า Sprint**<br>- มี User Story + Acceptance Criteria ชัดเจน<br>- มี Story Points และ priority<br>- ระบุ dependency และข้อมูลที่ต้องใช้<br>- ประเมินงานทดสอบได้<br>- ข้อใดต้องตัดสินใจเชิงธุรกิจ ได้รับคำตอบก่อนเริ่ม<br><br>**Definition of Done (DoD) — การ์ดต้องผ่านก่อนเข้าคอลัมน์ Done**<br>- Code review โดยตนเอง/เพื่อนอย่างน้อย 1 รอบ (checklist ใน PR/commit note)<br>- Automated tests ผ่านทั้งหมด (`manage.py test accounts products`)<br>- `manage.py check` ไม่มี error<br>- ตรงตาม Acceptance Criteria ทุกข้อ<br>- ทดสอบบน staging/demo environment และ responsive 360/768/1280 px<br>- ไม่มี secret หลุดในโค้ด (`.env` ถูก ignore)<br>- อัปเดตเอกสาร/README ที่เกี่ยวข้อง<br>- Product Owner ตรวจรับใน Sprint Review</p>
+    <h4>Quality Gate</h4>
+    <ul class="checklist"><li>รัน `python manage.py check` ผ่าน</li><li>รัน `python manage.py test accounts products` ผ่าน 100%</li><li>Smoke test หน้าหลัก/สินค้า/ตะกร้า/checkout/ออเดอร์/admin</li><li>ตรวจสิทธิ์ (IDOR) และ rate limit ของ endpoint ที่แก้</li><li>อัปเดตเอกสารและบันทึกผลทดสอบ</li></ul>
+  </div>
+</details></div>
+</section>
+<section class="column">
+  <header><h2>01 · Sprint 0 — Setup</h2><span class="count">8</span></header>
+  <div class="cards">
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#00c2e0;color:#ffffff">Sprint 0</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S0-01] สร้างบอร์ด Trello + โครงสร้างคอลัมน์ + WIP + Labels</div>
+    <div class="card-meta">7 งานย่อย</div>
+    <div class="progress" title="0/7 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**เป้าหมาย:** มีบอร์ดเดียวที่ทีมใช้ติดตามงานตั้งแต่ Sprint 0 ถึง Sprint 4<br><br>- 9 คอลัมน์: Product Backlog, Sprint 0–4, In Progress, QA/Review, Done<br>- WIP limit: In Progress ≤ 1 (งานเดี่ยว), QA ≤ 3<br>- Labels: Sprint 0–4, Must/Should/Could, Story/Task/Info, MVP<br>- การ์ดทุกใบมี description + checklist + story points<br><br>**ผลลัพธ์:** URL บอร์ดส่งอาจารย์</p>
+    <h4>Tool Setup Checklist</h4>
+    <ul class="checklist"><li>สร้างบอร์ดและตั้งชื่อ Amazing Pizza — Senior Project</li><li>สร้าง 9 คอลัมน์ตามลำดับ</li><li>ติด WIP limit ที่ In Progress และ QA/Review</li><li>สร้าง labels 12 รายการ (Sprint/Priority/Type/MVP)</li><li>เพิ่มการ์ด Sprint 0–4 พร้อม checklist</li><li>ตั้ง permission เป็น private และเชิญอาจารย์/ผู้ตรวจ</li><li>คัดลอก URL ใส่เอกสาร Lab 4</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#00c2e0;color:#ffffff">Sprint 0</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S0-02] ตั้งค่า Python 3.11 + venv + requirements + .env.example</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**เป้าหมาย:** เครื่องพัฒนาและเครื่องสำรองรันโปรเจกต์ได้เหมือนกัน<br><br>- Python 3.11 + `.venv`<br>- `pip install -r requirements.txt`<br>- `.env.example` ครบทุกตัวแปร (SECRET_KEY, DB, EMAIL, GEMINI, LINE)<br>- `.gitignore` กัน `.env`, `media/`, `__pycache__`</p>
+    <h4>Environment Checklist</h4>
+    <ul class="checklist"><li>สร้าง venv และติดตั้ง dependencies</li><li>คัดลอก .env.example เป็น .env และใส่ค่าจริง</li><li>ตรวจว่า .env ไม่ถูก commit</li><li>รัน `python manage.py check` ผ่าน</li><li>บันทึกเวอร์ชัน Python/Django/PostgreSQL</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#00c2e0;color:#ffffff">Sprint 0</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S0-03] ตั้งค่า PostgreSQL + migrate + seed ข้อมูลตัวอย่าง</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**เป้าหมาย:** ฐานข้อมูลพร้อมสำหรับพัฒนาและเดโม<br><br>- สร้าง DB `pizza_db`<br>- `manage.py migrate` ครบทุก migration<br>- seed หมวด/สินค้า/ผู้ใช้/ออเดอร์ตัวอย่าง<br>- ตรวจว่า `makemigrations --check` ไม่มี migration ค้าง</p>
+    <h4>Database Checklist</h4>
+    <ul class="checklist"><li>สร้างฐานข้อมูลและ user สำหรับ dev</li><li>รัน migrate และตรวจ showmigrations ครบ</li><li>รัน seed_products / seed ข้อมูลตัวอย่าง</li><li>ตรวจ `makemigrations --check --dry-run`</li><li>สำรองฐานข้อมูลก่อนเริ่ม Sprint 1 (pg_dump)</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#00c2e0;color:#ffffff">Sprint 0</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S0-04] ล็อกสถาปัตยกรรม + ER Diagram + API Contract</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**เป้าหมาย:** ก่อนเขียนโค้ด ต้องรู้ว่าแต่ละชั้นคุยกันอย่างไร<br><br>- อ้างอิง Lab 3: Layered Architecture, Component/Sequence Diagram, ER<br>- กำหนด endpoint หลัก: search, cart, checkout, order, slip upload<br>- กำหนดรูปแบบ response/error ให้เหมือนกันทุก endpoint</p>
+    <h4>Architecture Checklist</h4>
+    <ul class="checklist"><li>ทบทวน Layered Architecture ใน Lab 3</li><li>ยืนยัน ER: User, Address, Product, Order, OrderItem, Coupon, Review</li><li>ระบุ API contract ของ 5 endpoint หลัก</li><li>ระบุ external services: SMTP, Gemini, LINE, OCR</li><li>บันทึก decision log (ADR) 1 หน้า</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#00c2e0;color:#ffffff">Sprint 0</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S0-05] กำหนด MVP + DoR/DoD + Acceptance Criteria</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**เป้าหมาย:** ทุกคนเห็นตรงกันว่าอะไรคือ “เสร็จ”<br><br>- MVP = 14 Must Stories / 87 SP<br>- DoR/DoD ตามการ์ด INFO<br>- Acceptance Criteria ของ US-09, US-11, US-19 ถูกตรึงก่อนเริ่ม<br>- เกณฑ์ตัด scope เมื่อ velocity ต่ำกว่าแผน</p>
+    <h4>Planning Checklist</h4>
+    <ul class="checklist"><li>จัดลำดับ 21 User Stories ด้วย MoSCoW</li><li>ล็อก MVP 14 ข้อ และระบุสิ่งที่ตัดออก</li><li>เขียน DoR/DoD และแนบในบอร์ด</li><li>ตรวจ AC ของ US-09/US-11/US-19 กับอาจารย์</li><li>กำหนดกฎ: ถ้า velocity &lt; 28 SP ให้ตัด Could ก่อน</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#00c2e0;color:#ffffff">Sprint 0</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S0-06] วางแผนทดสอบ + UAT + Smoke Script</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**เป้าหมาย:** มีวิธีพิสูจน์ว่าระบบพร้อมก่อนเดโม<br><br>- Test cases แยกตาม User Story (Lab 2 / TEST_CASES_AND_UAT)<br>- Smoke script ตรวจหน้าหลัก/สินค้า/ตะกร้า/checkout/admin<br>- UAT กับเจ้าของร้าน/อาจารย์<br>- เก็บหลักฐานผลทดสอบเป็น screenshot/log</p>
+    <h4>Test Plan Checklist</h4>
+    <ul class="checklist"><li>แมป Test Case กับ AC ของทุก Must Story</li><li>เตรียม smoke script และข้อมูลทดสอบ</li><li>กำหนดรอบ UAT 2 ครั้ง (ก่อน Sprint 3 และก่อนส่งงาน)</li><li>เตรียมแบบฟอร์มบันทึกผล UAT</li><li>กำหนดเกณฑ์หยุด release เมื่อพบบั๊ก Critical</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#00c2e0;color:#ffffff">Sprint 0</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S0-07] วางแผนความเสี่ยง + Backup/Restore + Demo Plan</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**เป้าหมาย:** ไม่ให้วันสอบพังเพราะเรื่องที่ป้องกันได้<br><br>- Risk register: OCR, Gemini quota, LINE token, SMTP limit, เครื่องพัง, เน็ตหลุด<br>- Backup: pg_dump + media + .env สำรอง<br>- Demo plan: ลำดับฉาก, เวลา, fallback screenshots/video</p>
+    <h4>Risk &amp; Demo Checklist</h4>
+    <ul class="checklist"><li>ระบุความเสี่ยง 8 ข้อพร้อมโอกาส/ผลกระทบ/มาตรการ</li><li>ซ้อม restore ฐานข้อมูลจาก backup 1 ครั้ง</li><li>เตรียม seed data สำหรับเดโม</li><li>ซ้อมเดโมจับเวลา 10 นาที</li><li>เตรียม screenshot/วิดีโอสำรอง</li><li>ตรวจว่าเครื่องสำรองรันโปรเจกต์ได้</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#00c2e0;color:#ffffff">Sprint 0</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S0-08] ตั้ง Quality Gate + ตาราง Scrum Ceremonies</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**เป้าหมาย:** มีจังหวะทำงานชัดเจนและมีประตูคุณภาพทุก Sprint<br><br>- Quality gate: `check` + `test` + smoke + ตรวจ IDOR<br>- ปฏิทิน: Planning (จันทร์ W1), Daily 15 นาที, Review (ศุกร์สุดท้าย), Retro หลัง Review<br>- นัดอาจารย์เป็น Product Owner สำหรับ Sprint Review</p>
+    <h4>Cadence Checklist</h4>
+    <ul class="checklist"><li>กำหนดวัน/เวลาของ Planning, Daily, Review, Retro</li><li>สร้างเทมเพลตบันทึก Daily 3 คำถาม</li><li>สร้างเทมเพลต Sprint Review และ Retro</li><li>นัดอาจารย์สำหรับ Sprint Review ล่วงหน้า</li><li>ประกาศกฎ WIP limit กับตัวเอง</li></ul>
+  </div>
+</details></div>
+</section>
+<section class="column">
+  <header><h2>02 · Sprint 1 — Foundation</h2><span class="count">6</span></header>
+  <div class="cards">
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#0079bf;color:#ffffff">Sprint 1</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-01] สมัครสมาชิก + ยืนยันอีเมล 6 หลัก (5 SP)</div>
+    <div class="card-meta">7 งานย่อย</div>
+    <div class="progress" title="0/7 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้าใหม่ ฉันต้องการสมัครสมาชิกด้วยอีเมลและยืนยันด้วยรหัส 6 หลัก เพื่อให้บัญชีเป็นบัญชีจริงและกู้คืนรหัสผ่านได้<br><br>**Acceptance Criteria**<br>- สมัครสำเร็จ → ส่งรหัส 6 หลักทางอีเมลภายใน 30 วินาที<br>- รหัสผิด/หมดอายุ แสดงข้อความชัดเจนและขอใหม่ได้<br>- อีเมลซ้ำ/username ซ้ำ ถูกปฏิเสธ<br>- มี rate limit กันการยิง OTP<br><br>**Dependencies:** SMTP, CustomUser<br>**Sprint:** S1 (W1–W4) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[DB] ออกแบบ CustomUser (email unique, phone) + migration</li><li>[UI] หน้า register + form validation ภาษาไทย</li><li>[API] view สมัคร + ส่ง OTP 6 หลักผ่าน SMTP</li><li>[SEC] OTP expiry 10 นาที + rate limit ต่อ IP/อีเมล</li><li>[SEC] บล็อก disposable email domain</li><li>[TEST] สมัครซ้ำ, OTP ผิด, OTP หมดอายุ, ขอรหัสใหม่</li><li>[QA] ทดสอบอีเมลจริง 1 ครั้ง และเก็บหลักฐาน</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#0079bf;color:#ffffff">Sprint 1</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-02] Login ด้วย username/email หรือ Google (5 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการเข้าสู่ระบบด้วย username หรืออีเมล หรือบัญชี Google เพื่อให้เข้าระบบได้เร็วโดยไม่ต้องจำ username<br><br>**Acceptance Criteria**<br>- login ด้วย username หรือ email ได้<br>- Google OAuth สำเร็จและผูกบัญชีถูกต้อง<br>- บัญชี inactive/login ผิด แสดงข้อความที่ไม่เปิดเผยข้อมูล<br>- มี rate limit การลองรหัสผ่าน<br><br>**Dependencies:** US-01, django-allauth<br>**Sprint:** S1 (W1–W4) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] Authentication backend รองรับ username หรือ email</li><li>[UI] หน้า login + จดจำฉัน + redirect next ที่ปลอดภัย</li><li>[API] ตั้งค่า django-allauth + Google OAuth credentials</li><li>[SEC] rate limit 5 ครั้ง/นาที + ข้อความ error แบบกลาง ๆ</li><li>[TEST] login ถูก/ผิด, inactive, Google mock, open redirect</li><li>[QA] ทดสอบบนมือถือ 1 รอบ</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#0079bf;color:#ffffff">Sprint 1</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-04] จัดการที่อยู่จัดส่ง + ค่าเริ่มต้น (3 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการบันทึกที่อยู่จัดส่งหลายรายการและตั้งค่าเริ่มต้น เพื่อให้สั่งซื้อครั้งต่อไปเร็วและไม่ส่งผิดที่<br><br>**Acceptance Criteria**<br>- เพิ่ม/แก้ไข/ลบที่อยู่ได้<br>- ตั้งค่าเริ่มต้นได้ครั้งละ 1 รายการต่อผู้ใช้<br>- ผู้ใช้อื่นเข้าถึงที่อยู่ของเราไม่ได้ (IDOR)<br>- จังหวัด/อำเภอ/รหัสไปรษณีย์ถูกต้อง<br><br>**Dependencies:** US-01<br>**Sprint:** S1 (W1–W4) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[DB] Address model + FK User + is_default</li><li>[UI] หน้าจัดการที่อยู่ + ฟอร์มเพิ่ม/แก้ไข</li><li>[BE] logic ตั้ง default แบบ atomic (1 คน 1 default)</li><li>[BE] ตรวจจังหวัด/อำเภอ/รหัสไปรษณีย์</li><li>[SEC] test IDOR: อ่าน/แก้ที่อยู่คนอื่นต้อง 404/403</li><li>[TEST] เพิ่ม/แก้/ลบ/สลับ default</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#0079bf;color:#ffffff">Sprint 1</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-05] ค้นหา/กรองสินค้าภาษาไทย (5 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะผู้เยี่ยมชม ฉันต้องการค้นหาและกรองสินค้าด้วยคำภาษาไทย พร้อมดูราคาและขนาด เพื่อให้ตัดสินใจได้ก่อนสมัครสมาชิก<br><br>**Acceptance Criteria**<br>- ค้นหาคำไทย (มี/ไม่มีช่องว่าง) เจอผลที่ถูกต้อง<br>- กรองตามหมวด/ขนาด และเรียงราคาได้<br>- ไม่พบผลลัพธ์แสดง empty state ชัดเจน<br>- ใช้งานได้โดยไม่ต้อง login<br><br>**Dependencies:** Product/Category<br>**Sprint:** S1 (W1–W4) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] product_list view + query params (q, category, size, sort)</li><li>[BE] Thai search normalization (ช่องว่าง/คำพ้อง/ตัวการันต์)</li><li>[UI] search bar + filter chips + pagination</li><li>[UI] empty state + ข้อเสนอสินค้าใกล้เคียง</li><li>[TEST] คำไทย, ไม่พบผล, filter ผสม, pagination</li><li>[QA] ทดสอบความเร็วหน้าแรก &lt; 2 วินาที</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#0079bf;color:#ffffff">Sprint 1</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-06] หน้ารายละเอียดสินค้า + รีวิว (3 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการดูรายละเอียดสินค้า (ขนาด ราคา ค่ากล่อง จำนวนขั้นต่ำ รีวิว) เพื่อให้เลือกขนาดและจำนวนได้ถูกต้อง<br><br>**Acceptance Criteria**<br>- แสดงราคา/ค่ากล่อง/ขั้นต่ำ/ขนาดครบ<br>- รูปสินค้าแสดงถูกต้อง หรือ fallback เมื่อไม่มีรูป<br>- แสดงคะแนนรีวิวและรายการรีวิว<br>- สินค้าไม่มีอยู่จริง → 404<br><br>**Dependencies:** US-05<br>**Sprint:** S1 (W1–W4) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] product_detail view + related products</li><li>[UI] หน้าสินค้า + ตัวเลือกราคา/กล่อง/ขั้นต่ำ</li><li>[UI] review list + rating summary + fallback image</li><li>[SEC] ตรวจ slug/injection และ 404</li><li>[TEST] render, fallback image, 404, review แสดงถูก</li><li>[QA] ตรวจ responsive 360 px</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#0079bf;color:#ffffff">Sprint 1</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[S1-SEC] Security baseline slice (2 SP)</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**Security เป็น cross-cutting requirement (US-21) — แบ่งทำทุก Sprint**<br><br>Sprint 1 เน้น: rate limit, security headers, IDOR ของบัญชี/ที่อยู่<br><br>**Acceptance Criteria**<br>- endpoint ที่แตะข้อมูลผู้ใช้มี rate limit<br>- เปิด security headers ที่จำเป็น<br>- test IDOR ของ address ผ่าน</p>
+    <h4>Security Tasks</h4>
+    <ul class="checklist"><li>เพิ่ม rate limit middleware สำหรับ login/OTP</li><li>ตั้งค่า security headers (X-Frame-Options, nosniff, referrer)</li><li>เขียน test IDOR address/account</li><li>ตรวจว่า error page ไม่หลุด stack trace เมื่อ DEBUG=False</li><li>บันทึกผลใน security checklist</li></ul>
+  </div>
+</details></div>
+</section>
+<section class="column">
+  <header><h2>03 · Sprint 2 — Commerce Core</h2><span class="count">7</span></header>
+  <div class="cards">
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#61bd4f;color:#ffffff">Sprint 2</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-07] ตะกร้า AJAX + ตัวเลือกกล่อง + ยอดสด (8 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการเพิ่ม/ลดจำนวนและเลือก “ใส่กล่อง” ในตะกร้าโดยไม่โหลดหน้าใหม่ พร้อมเห็นยอดรวมสด เพื่อให้รู้ยอดที่ต้องจ่ายทันที<br><br>**Acceptance Criteria**<br>- เพิ่ม/ลด/ลบสินค้าแล้วยอดอัปเดตทันที<br>- เลือกใส่กล่องแล้วบวกค่ากล่องถูกต้อง<br>- ตะกร้าว่างแสดง empty state<br>- ราคาถูกคำนวณฝั่ง server เป็นหลัก<br><br>**Dependencies:** US-06<br>**Sprint:** S2 (W5–W8) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] session cart structure + helper คำนวณยอด</li><li>[API] add/update/remove JSON endpoints + CSRF</li><li>[UI] หน้าตะกร้า + ปุ่ม +/- + checkbox ใส่กล่อง</li><li>[UI] live total + shipping preview</li><li>[TEST] qty ติดลบ/เกิน, box เปิด-ปิด, ยอดรวม</li><li>[QA] ทดสอบ AJAX บนมือถือและเน็ตช้า</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#61bd4f;color:#ffffff">Sprint 2</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-08] คูปอง + preview ส่วนลด (5 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการใส่คูปองและเห็นส่วนลดก่อนชำระเงิน เพื่อให้มั่นใจว่ายอดที่จ่ายตรงกับที่ระบบคำนวณ<br><br>**Acceptance Criteria**<br>- คูปองถูกต้อง → แสดงส่วนลดทันที<br>- คูปองหมดอายุ/ไม่ถึงยอดขั้นต่ำ/หมดสิทธิ์ → ข้อความชัดเจน<br>- ใช้ `calculate_discount()` จุดเดียวทั้งระบบ<br>- คูปองใช้ซ้ำตามเงื่อนไขที่กำหนด<br><br>**Dependencies:** US-07<br>**Sprint:** S2 (W5–W8) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[DB] Coupon model (code, type, value, min, expiry, usage limit)</li><li>[BE] `Coupon.calculate_discount()` เป็น single source of truth</li><li>[API] apply/remove coupon + preview JSON</li><li>[UI] ช่องกรอกคูปอง + แสดงส่วนลด/ข้อผิดพลาด</li><li>[TEST] percent/fixed, ขั้นต่ำ, หมดอายุ, ใช้ซ้ำ</li><li>[QA] ตรวจยอดรวมตรงกับหน้าสรุปและใบเสร็จ</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#61bd4f;color:#ffffff">Sprint 2</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-09] Checkout + ค่าส่งตามจำนวนถาด (8 SP)</div>
+    <div class="card-meta">9 งานย่อย</div>
+    <div class="progress" title="0/9 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการสั่งซื้อโดยเลือกที่อยู่ วิธีชำระเงิน และเห็นค่าส่งตามจำนวนถาด เพื่อให้จ่ายเงินได้ถูกต้องในครั้งเดียว<br><br>**Acceptance Criteria**<br>- สร้าง Order สถานะ pending และไปหน้า success ภายใน 3 วินาที<br>- total = Σ(ราคา×จำนวน + ค่ากล่อง) + shipping − discount<br>- ค่าส่ง 1–10 = 75฿, 11–29 = 95฿, 30–49 = 120฿, ≥50 = 0฿<br>- ฟอร์มไม่ครบ/ที่อยู่ผิด → error ภาษาไทยและคงค่าที่กรอก<br>- กดซ้ำไม่สร้างออเดอร์ซ้ำ<br><br>**Dependencies:** US-04, US-07, US-08<br>**Sprint:** S2 (W5–W8) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[DB] Order/OrderItem + snapshot ที่อยู่/ราคา + migration</li><li>[BE] `shipping.py` ค่าส่งตามจำนวนถาด (single source)</li><li>[BE] คำนวณราคาใหม่ฝั่ง server ด้วย Decimal + transaction.atomic</li><li>[UI] หน้า checkout GET: ที่อยู่, สรุปตะกร้า, ค่าส่ง, คูปอง</li><li>[UI] หน้า checkout POST: validation + error states</li><li>[API] แยกวิธีชำระ: PromptPay QR / COD / Pickup</li><li>[BE] ล้างตะกร้า + หน้า success + กัน double submit</li><li>[TEST] total/AC-09.1–09.11, validation, IDOR, ซ้ำ</li><li>[QA] UAT golden path กับข้อมูลจริง</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#61bd4f;color:#ffffff">Sprint 2</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-10] Pickup หลัง 15:00 + วันผลิต (3 SP)</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้าที่รับสินค้าเอง ฉันต้องการเลือกเวลารับหลัง 15:00 และเห็นวันผลิตตามเวลาที่สั่ง เพื่อให้ไปรับของได้ตรงเวลา<br><br>**Acceptance Criteria**<br>- เลือก pickup ได้เฉพาะเวลาหลัง 15:00<br>- วันผลิตคำนวณตาม cutoff และแสดงชัดเจน<br>- ออเดอร์เก็บ queue date ไว้ใช้จัดคิวผลิต<br>- เลือกเวลาผิด → validation<br><br>**Dependencies:** US-09<br>**Sprint:** S2 (W5–W8) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] ฟังก์ชันคำนวณวันผลิต + cutoff</li><li>[DB] Order.queue_date + migration</li><li>[UI] time picker (≥15:00) + แสดงวันผลิต</li><li>[TEST] ก่อน/หลัง cutoff, เวลาต่ำกว่า 15:00, ข้ามวัน</li><li>[QA] ตรวจข้อความบนหน้าออเดอร์และใบเสร็จ</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#61bd4f;color:#ffffff">Sprint 2</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-12] รายการออเดอร์ + สถานะ + ลิงก์พัสดุ (5 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการดูรายการออเดอร์ของฉันพร้อมสถานะและเลขพัสดุ เพื่อให้รู้ว่าของถึงไหนแล้ว<br><br>**Acceptance Criteria**<br>- เห็นเฉพาะออเดอร์ของตัวเอง<br>- แสดงสถานะ/ยอด/วันที่/เลขพัสดุและลิงก์ติดตาม<br>- กรองตามสถานะได้<br>- เข้าออเดอร์คนอื่นไม่ได้ (IDOR)<br><br>**Dependencies:** US-09<br>**Sprint:** S2 (W5–W8) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] my_orders + order_detail view (owner-only)</li><li>[UI] list + status badge + pagination</li><li>[UI] detail + items + totals + tracking link</li><li>[BE] mapping carrier → tracking URL</li><li>[SEC] test IDOR ข้ามบัญชี</li><li>[TEST] สถานะต่าง ๆ และออเดอร์ที่ยกเลิก</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#61bd4f;color:#ffffff">Sprint 2</span><span class="chip" style="background:#f2d600;color:#1f2937">Should</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span></div>
+    <div class="card-name">[US-03] รีเซ็ต/เปลี่ยนรหัสผ่านด้วยรหัสอีเมล (5 SP)</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการรีเซ็ต/เปลี่ยนรหัสผ่านด้วยรหัสยืนยันทางอีเมล เพื่อให้กลับเข้าใช้งานได้เมื่อลืมรหัสผ่าน<br><br>**Acceptance Criteria**<br>- ขอรหัสทางอีเมลได้ (ไม่เปิดเผยว่าอีเมลมีอยู่จริงหรือไม่)<br>- รหัสหมดอายุและใช้ได้ครั้งเดียว<br>- ตั้งรหัสใหม่แล้ว login ได้<br>- มี rate limit<br><br>**Dependencies:** US-01<br>**Sprint:** S2 (W5–W8) · **Owner:** เอกพล · **หมายเหตุ:** Should — เลื่อนได้ถ้า velocity ต่ำ</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] request reset + ส่งรหัสทางอีเมล</li><li>[BE] verify code + set new password (one-time, expiry)</li><li>[UI] หน้า request/verify/reset</li><li>[SEC] rate limit + ไม่เปิดเผยอีเมลที่มีในระบบ</li><li>[TEST] รหัสผิด/หมดอายุ/ใช้ซ้ำ, login หลังเปลี่ยน</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#61bd4f;color:#ffffff">Sprint 2</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[S2-SEC] Security slice — IDOR / upload / CSRF (2 SP)</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**US-21 slice สำหรับ Sprint 2**<br><br>- ตรวจ IDOR ของ order/address<br>- ตรวจ CSRF ของ endpoint AJAX<br>- ตรวจชนิด/ขนาดไฟล์อัปโหลด<br>- ตรวจว่า price ถูกคำนวณฝั่ง server</p>
+    <h4>Security Tasks</h4>
+    <ul class="checklist"><li>เขียน test IDOR order/address</li><li>ตรวจ CSRF ทุก POST/AJAX</li><li>เพิ่ม validation ชนิด/ขนาดไฟล์</li><li>ตรวจว่า client แก้ราคาไม่ได้</li><li>บันทึกผลใน security checklist</li></ul>
+  </div>
+</details></div>
+</section>
+<section class="column">
+  <header><h2>04 · Sprint 3 — Payment &amp; Operations</h2><span class="count">7</span></header>
+  <div class="cards">
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff9f1a;color:#ffffff">Sprint 3</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-11] PromptPay QR + สลิป + OCR (13 SP · เสี่ยงสูง)</div>
+    <div class="card-meta">9 งานย่อย</div>
+    <div class="progress" title="0/9 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการสแกน PromptPay QR แล้วอัปโหลดสลิป เพื่อให้ระบบยืนยันการชำระเงินและเปลี่ยนสถานะเป็น “ชำระแล้ว” โดยไม่ต้องรอแอดมิน<br><br>**Acceptance Criteria**<br>- QR มีจำนวนเงินตรงกับออเดอร์<br>- อัปโหลดสลิปชนิด/ขนาดถูกต้อง<br>- OCR อ่านจำนวน/วันที่/เลขอ้างอิง และเทียบกับออเดอร์<br>- สลิปซ้ำถูกปฏิเสธ (hash)<br>- ตรวจไม่ผ่าน → เข้าคิว manual review ไม่ตั้ง paid เอง<br>- สลิปของออเดอร์ที่จบแล้วถูกลบตาม retention<br><br>**Dependencies:** US-09<br>**Sprint:** S3 (W11–W14) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] PromptPay payload + QR generator ตามจำนวนเงิน</li><li>[UI] หน้าชำระเงิน + อัปโหลดสลิป + preview</li><li>[BE] validation ชนิด/ขนาด + เก็บไฟล์</li><li>[AI] OCR ดึงจำนวน/วันที่/เลขอ้างอิง + confidence</li><li>[BE] เทียบยอด/วันที่ + hash กันสลิปซ้ำ</li><li>[BE] เปลี่ยนสถานะ paid / เข้าคิว manual review</li><li>[OPS] cleanup_old_slips + audit log</li><li>[TEST] สลิปซ้ำ, ยอดผิด, รูปเสีย, IDOR, OCR ไม่ชัด</li><li>[QA] ทดสอบกับสลิปจริง 5 ใบ + UAT</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff9f1a;color:#ffffff">Sprint 3</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-16] จัดการออเดอร์/สถานะ/เลขพัสดุ + CSV (8 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะแอดมิน ฉันต้องการอัปเดตสถานะ ใส่เลขพัสดุ และ export CSV เพื่อให้จัดการงานประจำวันได้ครบในหน้าเดียว<br><br>**Acceptance Criteria**<br>- เห็นออเดอร์ทั้งหมด พร้อมค้นหา/กรองตามสถานะ/วันที่/เบอร์<br>- เปลี่ยนสถานะตามลำดับที่อนุญาต และบันทึก log<br>- ใส่เลขพัสดุ/ขนส่งแล้วลูกค้าเห็น<br>- export CSV ตาม filter<br>- เฉพาะ staff เท่านั้น<br><br>**Dependencies:** US-09, US-12<br>**Sprint:** S3 (W11–W14) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] admin order list + filter/search</li><li>[BE] status transition + validation + OrderLog</li><li>[UI] หน้ารายละเอียดออเดอร์ + ฟอร์มเลขพัสดุ</li><li>[BE] CSV export (UTF-8 BOM สำหรับ Excel)</li><li>[SEC] staff_member_required + audit</li><li>[TEST] transition ผิดลำดับ, permission, CSV</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff9f1a;color:#ffffff">Sprint 3</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[US-18] CRUD สินค้า/หมวด/วัตถุดิบ/ผู้ใช้ (8 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะแอดมิน ฉันต้องการจัดการสินค้าและผู้ใช้ เพื่อให้ข้อมูลร้านถูกต้องเสมอ<br><br>**Acceptance Criteria**<br>- เพิ่ม/แก้ไข/ปิดการขายสินค้าได้<br>- อัปโหลด/ลบรูปสินค้า และ thumbnail อัปเดตถูกต้อง<br>- จัดการหมวด/วัตถุดิบ/ผู้ใช้ได้<br>- เฉพาะ staff และป้องกันการลบตัวเอง<br><br>**Dependencies:** US-05<br>**Sprint:** S3 (W11–W14) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[UI] ฟอร์มสินค้า + อัปโหลดรูป + preview</li><li>[BE] บันทึก/แทนที่/ลบรูป + สร้าง thumbnail</li><li>[UI] CRUD หมวด/วัตถุดิบ</li><li>[UI] จัดการผู้ใช้ + staff toggle</li><li>[SEC] staff-only + กันลบตัวเอง/คนสุดท้าย</li><li>[TEST] รูปแทนที่/ลบ, validation, permission</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff9f1a;color:#ffffff">Sprint 3</span><span class="chip" style="background:#f2d600;color:#1f2937">Should</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span></div>
+    <div class="card-name">[US-14] แจ้งเตือน LINE + Email ทุกสถานะ (5 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการรับแจ้งเตือนทาง LINE หรืออีเมลทุกครั้งที่สถานะออเดอร์เปลี่ยน เพื่อให้ไม่ต้องเข้ามาเช็คเว็บเอง<br><br>**Acceptance Criteria**<br>- สถานะเปลี่ยน → ส่งข้อความตามช่องทางที่เลือก<br>- ข้อความมีเลขออเดอร์/สถานะ/ลิงก์ติดตาม<br>- ส่งล้มเหลว → log + retry โดยไม่ทำให้ transaction หลักพัง<br>- ไม่ส่งซ้ำเมื่อบันทึกซ้ำ<br><br>**Dependencies:** US-16<br>**Sprint:** S3 (W11–W14) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] notification service abstraction</li><li>[API] LINE Messaging API push + Flex template</li><li>[API] email template ตามสถานะ</li><li>[BE] trigger on status change + retry/log</li><li>[SEC] เก็บ token ใน .env</li><li>[TEST] mock LINE/SMTP, สถานะซ้ำ, error handling</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff9f1a;color:#ffffff">Sprint 3</span><span class="chip" style="background:#f2d600;color:#1f2937">Should</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span></div>
+    <div class="card-name">[US-13] ยกเลิกออเดอร์ + ใบเสร็จ (3 SP)</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการยกเลิกออเดอร์ที่ยังไม่ชำระเงิน และเปิดใบเสร็จของออเดอร์ที่จบแล้ว เพื่อให้จัดการคำสั่งซื้อได้เอง<br><br>**Acceptance Criteria**<br>- ยกเลิกได้เฉพาะ pending/unpaid<br>- ยกเลิกแล้วสถานะและ log ถูกต้อง<br>- ใบเสร็จแสดงรายการ/ยอด/ส่วนลด/ค่าส่งครบ<br>- เข้าถึงใบเสร็จคนอื่นไม่ได้<br><br>**Dependencies:** US-12<br>**Sprint:** S3 (W11–W14) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] cancel view + เงื่อนไขสถานะ + log</li><li>[UI] ปุ่มยกเลิก + confirm dialog</li><li>[UI] ใบเสร็จ HTML + print CSS</li><li>[SEC] owner-only + test IDOR</li><li>[TEST] ยกเลิกไม่ได้หลัง paid, ใบเสร็จยอดถูก</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff9f1a;color:#ffffff">Sprint 3</span><span class="chip" style="background:#f2d600;color:#1f2937">Should</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span></div>
+    <div class="card-name">[US-15] รีวิว 1 ครั้ง/สินค้า + แก้ไขได้ (3 SP)</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการให้คะแนนและเขียนรีวิวสินค้าที่ซื้อ 1 รีวิวต่อสินค้า และแก้ไขได้ภายหลัง เพื่อให้รีวิวสะท้อนประสบการณ์จริง<br><br>**Acceptance Criteria**<br>- รีวิวได้เฉพาะผู้ที่ซื้อและออเดอร์จบแล้ว<br>- 1 ผู้ใช้ 1 รีวิวต่อสินค้า<br>- แก้ไขรีวิวของตัวเองได้<br>- คะแนนเฉลี่ยอัปเดตถูกต้อง<br><br>**Dependencies:** US-06, US-12<br>**Sprint:** S3 (W11–W14) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[DB] Review model + unique(user, product)</li><li>[BE] ตรวจสิทธิ์ซื้อจริงก่อนรีวิว</li><li>[UI] ฟอร์มรีวิว + แก้ไขรีวิวของตัวเอง</li><li>[BE] คำนวณคะแนนเฉลี่ย</li><li>[TEST] รีวิวซ้ำ, คนไม่ซื้อ, แก้ไข, คะแนนเฉลี่ย</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#ff9f1a;color:#ffffff">Sprint 3</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[S3-SEC] Security slice — slip hash / retention / permission (2 SP)</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**US-21 slice สำหรับ Sprint 3 (จุดเสี่ยงสูงสุด)**<br><br>- กันสลิปซ้ำด้วย hash + DB constraint<br>- ลบสลิปออเดอร์จบตาม retention<br>- ตรวจสิทธิ์ staff ทุกหน้า admin<br>- ตรวจ audit log การเปลี่ยนสถานะ</p>
+    <h4>Security Tasks</h4>
+    <ul class="checklist"><li>ทดสอบอัปโหลดสลิปเดิมซ้ำ → ต้องถูกปฏิเสธ</li><li>ทดสอบ cleanup_old_slips --dry-run</li><li>ตรวจ staff_member_required ทุก admin view</li><li>ตรวจ audit log การเปลี่ยนสถานะ/เลขพัสดุ</li><li>บันทึกผลใน security checklist</li></ul>
+  </div>
+</details></div>
+</section>
+<section class="column">
+  <header><h2>05 · Sprint 4 — AI &amp; Insight</h2><span class="count">6</span></header>
+  <div class="cards">
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#c377e0;color:#ffffff">Sprint 4</span><span class="chip" style="background:#f2d600;color:#1f2937">Should</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span></div>
+    <div class="card-name">[US-17] Dashboard + พยากรณ์ + สรุปการผลิต (8 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะแอดมิน ฉันต้องการดู Dashboard ยอดขายและพยากรณ์พร้อมสรุปการผลิต เพื่อให้วางแผนกำลังผลิตได้จากข้อมูลออเดอร์<br><br>**Acceptance Criteria**<br>- ยอดขายรายวัน/เดือน/ปีถูกต้อง<br>- กราฟแสดงแนวโน้มและพยากรณ์ช่วงถัดไป<br>- สรุปการผลิตแยกตามวัน/ขนาดสินค้า<br>- ตัวเลขตรงกับออเดอร์จริง<br><br>**Dependencies:** US-16<br>**Sprint:** S4 (W15–W18) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[BE] aggregate ยอดขายรายวัน/เดือน/ปี</li><li>[UI] การ์ดสรุป + กราฟ (Chart.js)</li><li>[BE] พยากรณ์ด้วย moving average</li><li>[BE] สรุปการผลิตตามวัน/ขนาด</li><li>[UI] หน้าต้นทุน–กำไร (เฉพาะผู้มีสิทธิ์)</li><li>[TEST] ตัวเลข aggregate ตรงกับ fixture</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#c377e0;color:#ffffff">Sprint 4</span><span class="chip" style="background:#f2d600;color:#1f2937">Should</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span></div>
+    <div class="card-name">[US-19] แชท AI ลูกค้า (ออเดอร์/ตะกร้า/คู่มือ) (13 SP)</div>
+    <div class="card-meta">7 งานย่อย</div>
+    <div class="progress" title="0/7 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะลูกค้า ฉันต้องการแชท AI เพื่อถามเมนู/คูปอง/สถานะออเดอร์ของตัวเอง และสั่งเพิ่มสินค้าลงตะกร้าด้วยข้อความ เพื่อให้ได้คำตอบทันทีโดยไม่ต้องโทรหาร้าน<br><br>**Acceptance Criteria**<br>- ตอบคำถามเมนู/ราคา/คูปองจากข้อมูลจริง<br>- ดูสถานะได้เฉพาะออเดอร์ของผู้ใช้เอง<br>- สั่งเพิ่มลงตะกร้าด้วยข้อความได้<br>- ป้องกัน prompt injection และมี rate limit<br>- API ล่ม → fallback message สุภาพ<br><br>**Dependencies:** US-07, US-12<br>**Sprint:** S4 (W15–W18) · **Owner:** เอกพล</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[AI] Gemini client + config + timeout</li><li>[BE] intent routing: menu/coupon/order/cart</li><li>[BE] ใส่ context เฉพาะข้อมูลที่ผู้ใช้มีสิทธิ์</li><li>[SEC] prompt injection defense + rate limit</li><li>[UI] floating chat widget + history</li><li>[BE] fallback/retry เมื่อ API 503</li><li>[TEST] mock Gemini, injection, order ของคนอื่น</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#c377e0;color:#ffffff">Sprint 4</span><span class="chip" style="background:#00c2e0;color:#1f2937">Could</span><span class="chip" style="background:#51e898;color:#ffffff">Story</span></div>
+    <div class="card-name">[US-20] แชท AI แอดมิน (ยอดขาย/ค้นหา/รีวิว) (8 SP)</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**User Story**<br>ในฐานะแอดมิน ฉันต้องการแชท AI ที่สรุปยอดขาย ค้นหาออเดอร์/ลูกค้า และวิเคราะห์รีวิว เพื่อให้ตอบคำถามธุรกิจได้เร็วระหว่างทำงาน<br><br>**Acceptance Criteria**<br>- สรุปยอดขายตามช่วงเวลาได้<br>- ค้นหาออเดอร์/ลูกค้าด้วยคำถามธรรมชาติ<br>- สรุปรีวิว/sentiment ได้<br>- เฉพาะ staff และไม่หลุดข้อมูลข้ามร้าน/ข้ามผู้ใช้<br><br>**Dependencies:** US-17, US-18<br>**Sprint:** S4 (W15–W18) · **Owner:** เอกพล · **หมายเหตุ:** Could — ตัดก่อนถ้า velocity ต่ำ</p>
+    <h4>Technical Tasks</h4>
+    <ul class="checklist"><li>[UI] หน้าแชทแอดมิน (staff-only)</li><li>[AI] tool calling: sales summary</li><li>[AI] tool calling: order/customer search</li><li>[AI] สรุปรีวิว/sentiment</li><li>[SEC] permission gate + audit</li><li>[TEST] staff-only, คำถามนอกขอบเขต, ข้อมูลรั่ว</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#c377e0;color:#ffffff">Sprint 4</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span><span class="chip" style="background:#61bd4f;color:#ffffff">MVP</span></div>
+    <div class="card-name">[S4-SEC] Security slice — AI injection + final review (2 SP)</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**US-21 slice ปิดท้าย**<br><br>- ทดสอบ prompt injection ทั้งลูกค้าและแอดมิน<br>- ตรวจ rate limit AI<br>- ตรวจ secrets/token ไม่หลุด<br>- Final security review + `check --deploy`</p>
+    <h4>Security Tasks</h4>
+    <ul class="checklist"><li>ทดสอบ prompt injection ชุดพื้นฐาน 10 เคส</li><li>ตรวจ rate limit AI ต่อผู้ใช้/IP</li><li>สแกน secrets ในโค้ด/ไฟล์ config</li><li>รัน `manage.py check --deploy` และบันทึก warning</li><li>สรุปผล security ในเอกสารส่งงาน</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#c377e0;color:#ffffff">Sprint 4</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S4-DEMO] Demo rehearsal + seed data + fallback</div>
+    <div class="card-meta">6 งานย่อย</div>
+    <div class="progress" title="0/6 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**งานปฏิบัติการก่อนสอบ (ไม่นับ Story Point)**<br><br>- Seed ข้อมูล 데โม: สินค้า 11 รายการ, หมวด, ออเดอร์, คูปอง<br>- ซ้อม golden path 8 ฉาก ภายใน 10 นาที<br>- เตรียม screenshot/วิดีโอสำรอง<br>- เตรียมเครื่องสำรอง + ฐานข้อมูลสำรอง</p>
+    <h4>Demo Checklist</h4>
+    <ul class="checklist"><li>Seed ข้อมูลเดโมครบและตรวจหน้าเว็บ</li><li>ซ้อมเดโม 3 รอบ จับเวลา</li><li>เตรียม screenshot ทุกหน้าหลัก</li><li>เตรียมวิดีโอสำรอง 3 นาที</li><li>เตรียม DB backup + คำสั่ง restore</li><li>ตรวจเครื่องสำรองและเน็ตสำรอง</li></ul>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <div class="chips"><span class="chip" style="background:#c377e0;color:#ffffff">Sprint 4</span><span class="chip" style="background:#eb5a46;color:#ffffff">Must</span><span class="chip" style="background:#344563;color:#ffffff">Task</span></div>
+    <div class="card-name">[S4-DOC] Final report + slides + UAT evidence</div>
+    <div class="card-meta">5 งานย่อย</div>
+    <div class="progress" title="0/5 เสร็จ"><span style="width:0%"></span></div>
+  </summary>
+  <div class="card-body">
+    <p class="desc">**งานปฏิบัติการก่อนส่ง (ไม่นับ Story Point)**<br><br>- อัปเดตเล่มบทที่ 1–5<br>- สไลด์นำเสนอ 10–15 นาที<br>- รวบรวมผลทดสอบ/UAT/security checklist<br>- แนบลิงก์บอร์ด + repository/ไฟล์ส่งงาน</p>
+    <h4>Documentation Checklist</h4>
+    <ul class="checklist"><li>อัปเดต FinalReport และเอกสาร Lab 4</li><li>ทำสไลด์และซ้อมตอบคำถาม</li><li>รวบรวมหลักฐาน test/UAT</li><li>แนบ URL Trello และคู่มือรันโปรเจกต์</li><li>ตรวจรูปแบบไฟล์ส่งงานตามที่อาจารย์กำหนด</li></ul>
+  </div>
+</details></div>
+</section>
+<section class="column">
+  <header><h2>06 · In Progress (WIP ≤ 1)</h2><span class="count">0</span><span class="wip">WIP</span></header>
+  <div class="cards"><p class="empty">— ว่าง —</p></div>
+</section>
+<section class="column">
+  <header><h2>07 · QA / Review (WIP ≤ 3)</h2><span class="count">0</span><span class="wip">WIP</span></header>
+  <div class="cards"><p class="empty">— ว่าง —</p></div>
+</section>
+<section class="column">
+  <header><h2>08 · Done</h2><span class="count">0</span></header>
+  <div class="cards"><p class="empty">— ว่าง —</p></div>
+</section>
+</main>
+<script>
+  const q = document.getElementById('q');
+  const cards = [...document.querySelectorAll('.card')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    cards.forEach(card => {
+      card.classList.toggle('hidden', term && !card.textContent.toLowerCase().includes(term));
+    });
+  });
+  document.getElementById('expand').onclick = () => cards.forEach(c => c.open = true);
+  document.getElementById('collapse').onclick = () => cards.forEach(c => c.open = false);
+</script>
+</body>
+</html>
