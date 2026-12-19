@@ -24,7 +24,7 @@
 
 ### 2.1 Production env (ต้องทำก่อนรัน)
 
-คัดลอก `.env.production.example` เป็น `.env` แล้วแก้ค่าให้ครบ โดยเฉพาะ:
+คัดลอก `.env.example` เป็น `.env` แล้วแก้ค่าให้ครบ (เทมเพลตเดียว — ค่าเริ่มต้นเป็น production) โดยเฉพาะ:
 
 - `DJANGO_DEBUG=False`
 - `DJANGO_SECRET_KEY` สุ่มอย่างน้อย 50 ตัวอักษร:
@@ -45,7 +45,7 @@
 `docker-compose.yml` มี 4 service: **web (gunicorn) → nginx → db (PostgreSQL 18) + ocr (FastAPI/EasyOCR)** พร้อม health check ทุกส่วน
 
 ```bash
-cp .env.production.example .env      # แก้ค่าโดเมน/รหัสผ่าน/คีย์จริงก่อน
+cp .env.example .env                 # แก้ค่าโดเมน/รหัสผ่าน/คีย์จริงก่อน
 docker compose up -d --build
 docker compose ps                    # รอทุก service เป็น healthy
 curl -fsS http://localhost:${WEB_PORT:-8000}/healthz/

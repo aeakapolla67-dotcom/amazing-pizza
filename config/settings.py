@@ -47,7 +47,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured(
-        "DJANGO_SECRET_KEY is not set. Copy .env.production.example to .env "
+        "DJANGO_SECRET_KEY is not set. Copy .env.example to .env "
         "and generate a key with: python -c \"import secrets; print(secrets.token_urlsafe(64))\""
     )
 

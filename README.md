@@ -37,6 +37,7 @@ pip install -r requirements.txt
 ```bash
 copy .env.example .env
 ```
+> `.env.example` ตั้งค่าเริ่มต้นเป็น production (Docker) — ถ้ารัน dev บนเครื่องด้วย `runserver` ให้สลับค่า dev ตาม comment ด้านบนของ `.env.example` (`DJANGO_DEBUG=True`, `DB_HOST=localhost`, `SECURE_SSL_REDIRECT=False` ฯลฯ)
 
 ### 3. สร้างฐานข้อมูล PostgreSQL
 ```sql
@@ -77,9 +78,9 @@ python manage.py test accounts products   # รันชุดทดสอบ (1
 
 ### 1. เตรียม environment
 ```bash
-cp .env.production.example .env
+cp .env.example .env
 ```
-แก้ค่าที่จำเป็นใน `.env`:
+`.env.example` เป็นเทมเพลตเดียว (ค่าเริ่มต้นเป็น production) — แก้ค่าที่จำเป็นใน `.env`:
 - `DJANGO_SECRET_KEY` — สุ่มด้วย `python -c "import secrets; print(secrets.token_urlsafe(64))"`
 - `DJANGO_ALLOWED_HOSTS` — โดเมนจริง เช่น `shop.example.com,www.shop.example.com` (compose เติม `localhost,127.0.0.1` ให้สำหรับ health check)
 - `CSRF_TRUSTED_ORIGINS` — `https://shop.example.com,https://www.shop.example.com`

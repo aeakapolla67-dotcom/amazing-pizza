@@ -118,5 +118,5 @@ python manage.py runserver
 ## 6. หมายเหตุด้านความปลอดภัย
 
 - ไม่มีไฟล์ `.env` หรือ secret ถูก push (`.gitignore` ครอบคลุม `.env.*`)
-- ไฟล์ตัวอย่างใช้เฉพาะค่า placeholder: `.env.example`, `.env.production.example`
+- ไฟล์ตัวอย่างใช้เฉพาะค่า placeholder: `.env.example` (ไฟล์เดียวสำหรับ dev + production)
 - ประวัติ git ถูกทำความสะอาดไม่ให้มีไฟล์ขนาดใหญ่ผิดปกติ (style.css ที่เสียหายจากการบันทึกด้วย PowerShell ถูกแทนด้วยเวอร์ชัน UTF-8 ที่ถูกต้อง)
