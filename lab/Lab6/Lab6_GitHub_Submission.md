@@ -18,7 +18,7 @@
 | การมองเห็น | Public (อาจารย์เปิดตรวจได้ทันที) |
 | Default branch | `main` |
 | Branch ที่ใช้งานพัฒนา | `microservices` (push ขึ้น GitHub แล้วเช่นกัน) |
-| จำนวน commit | 20 commits (รวม commit เอกสาร Lab 6 นี้) |
+| จำนวน commit | 22 commits (รวม commit เอกสาร Lab 6 นี้) |
 | ช่วงเวลา commit | 2 – 19 ธันวาคม 2569 |
 
 ---
@@ -43,7 +43,7 @@ python manage.py check
 System check identified no issues (0 silenced).
 
 python manage.py test accounts products
-Ran 133 tests in 126.589s
+Ran 134 tests in 128.046s
 OK
 ```
 
@@ -97,7 +97,9 @@ python manage.py runserver
 | 17 | `a974d9e` | 2026-12-19 | ใช้ `json_script` กัน XSS |
 | 18 | `0284c25` | 2026-12-19 | production nginx + env template |
 | 19 | `7a18392` | 2026-12-19 | รวมเอกสาร Lab 2–4 ไว้ใน `lab/` |
-| 20 | (commit นี้) | 2026-12-19 | เพิ่มเอกสารส่งงาน Lab 6 + URL GitHub |
+| 20 | `a170f93` | 2026-12-19 | เอกสารส่งงาน Lab 6 + URL GitHub |
+| 21 | `3622834` | 2026-12-19 | เตรียม production: health check, cache, static, nginx, hardening |
+| 22 | (commit นี้) | 2026-12-19 | อัปเดตหลักฐานผลทดสอบเป็น 134 tests |
 
 ---
 
