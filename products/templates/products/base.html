@@ -318,6 +318,7 @@
     .ai-popup-emoji { margin-bottom:.6rem; }
     .chatbot-header { background:linear-gradient(110deg,#C9252D,#E04A36); }
     </style>
+    {{ product_map|json_script:"product-map-data" }}
     <script>
     // กัน XSS: ข้อความจาก AI/DB ต้อง escape ก่อนใส่ innerHTML เสมอ
     // (ห้ามใช้ innerHTML กับข้อความดิบ — เคยเป็นช่องโหว่ในแชท)
@@ -336,7 +337,7 @@
     var chatHistory = [];
     
     try { var _saved = sessionStorage.getItem('aiChatHistory'); if (_saved) chatHistory = JSON.parse(_saved); } catch(e) {}
-    var PRODUCT_MAP = {{ product_map_json|safe }};
+    var PRODUCT_MAP = JSON.parse(document.getElementById('product-map-data').textContent);
 
     function clearChat() {
         if (!confirm('ล้างประวัติการสนทนาทั้งหมด?')) return;

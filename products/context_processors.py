@@ -1,5 +1,3 @@
-import json
-
 from django.conf import settings
 from django.db.models import Sum
 
@@ -24,7 +22,9 @@ def product_map(request):
     products = Product.objects.filter(is_active=True).values("id", "name")
     mapping = {p["name"]: p["id"] for p in products}
     return {
-        "product_map_json": json.dumps(mapping, ensure_ascii=False)
+        # dict (ไม่ใช่ JSON string) เพื่อให้ template ใช้ |json_script ได้ —
+        # ปลอดภัยกว่า |safe เมื่อชื่อสินค้ามีอักขระอย่าง </script>
+        "product_map": mapping
     }
 
 
