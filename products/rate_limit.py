@@ -1,12 +1,40 @@
 import time
 from functools import wraps
 
+from django.conf import settings
 from django.core.cache import cache
 from django.http import HttpResponse, JsonResponse
 
 
 def _default_key(request):
+    # หลัง reverse proxy (nginx) REMOTE_ADDR จะเป็น IP ของ proxy ทุกคน
+    # → ใช้ X-Real-IP ที่ proxy เขียนทับให้ (เปิดเฉพาะเมื่อ TRUST_X_REAL_IP=1)
+    if getattr(settings, "TRUST_X_REAL_IP", False):
+        real_ip = request.META.get("HTTP_X_REAL_IP")
+        if real_ip:
+            return real_ip
     return request.META.get("REMOTE_ADDR", "unknown")
+
+
+def is_rate_limited(key_prefix: str, identity, max_requests: int = 5, window: int = 60) -> bool:
+    """เช็ก+บันทึกการเรียกหนึ่งครั้งแบบ manual — คืน True ถ้าเกิน limit
+
+    ใช้กับ view ที่มีหลาย action ในหน้าเดียว (เช่น หน้าตั้งค่าการแจ้งเตือน)
+    ซึ่งการใส่ decorator ทั้ง view จะไปจำกัด action ที่ไม่ควรถูกจำกัดด้วย
+    """
+    cache_key = f"rate_limit:{key_prefix}:{identity}"
+    now = time.time()
+    window_start = now - window
+
+    history = cache.get(cache_key, [])
+    history = [t for t in history if t > window_start]
+
+    if len(history) >= max_requests:
+        return True
+
+    history.append(now)
+    cache.set(cache_key, history, timeout=window)
+    return False
 
 
 def rate_limit(key_prefix: str, max_requests: int = 5, window: int = 60, min_interval: float = 0, key_func=None, json_response: bool = False):

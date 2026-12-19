@@ -1,7 +1,6 @@
 import logging
 import re
 
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse, StreamingHttpResponse
@@ -9,6 +8,7 @@ from django.shortcuts import render, get_object_or_404
 from django.views.decorators.http import require_POST
 from django.conf import settings
 
+from .admin_views import admin_required
 from .ai_customer import chat_stream
 from .ai_admin import analyze_reviews, admin_chat_stream
 from .models import Review, Product, CartItem
@@ -20,6 +20,17 @@ logger = logging.getLogger(__name__)
 # ป้องกัน (1) ค่าใช้จ่าย/quota Gemini บาน และ (2) prompt-injection แบบยัด
 # ข้อความยาวๆ — ไม่มีมนุษย์คนไหนพิมพ์คำถามร้านพิซซ่ายาวขนาดนี้จริง
 MAX_CHAT_MESSAGE_LENGTH = 500
+
+# จำนวนสูงสุดต่อสินค้าหนึ่งรายการ — ต้องตรงกับเพดานใน cart (views.py: min(..., 999))
+MAX_ITEM_QTY = 999
+
+
+def _clamp_qty(raw):
+    try:
+        qty = int(raw)
+    except (TypeError, ValueError):
+        return 0
+    return max(1, min(qty, MAX_ITEM_QTY)) if qty > 0 else 0
 
 
 def _by_user(request):
@@ -61,8 +72,10 @@ def _extract_orders_from_message(message):
         rest = message[idx + match_len:]
         m = re.match(r"\s*(?:จำนวน)?\s*(\d+)", rest)
         if m:
-            results.append({"id": product_map[name], "qty": int(m.group(1))})
-            taken.append((idx, idx + match_len + m.end()))
+            qty = _clamp_qty(m.group(1))
+            if qty:
+                results.append({"id": product_map[name], "qty": qty})
+                taken.append((idx, idx + match_len + m.end()))
 
     # ── ถ้ายังไม่เจอ ให้ลองจับคู่ขนาดตรงๆ (เช่น "8นิ้ว", "10นิ้ว") ──
     if not results:
@@ -76,8 +89,8 @@ def _extract_orders_from_message(message):
         m = re.search(r"(?:แป้ง)?\s*(\d+)\s*นิ้ว\s*(?:จำนวน)?\s*(\d+)", message)
         if m:
             size = int(m.group(1))
-            qty = int(m.group(2))
-            if size in size_map:
+            qty = _clamp_qty(m.group(2))
+            if size in size_map and qty:
                 results.append({"id": size_map[size], "qty": qty})
 
     return results
@@ -121,8 +134,8 @@ def chat_api(request):
                         defaults={"quantity": o["qty"]},
                     )
                     if not created:
-                        item.quantity += o["qty"]
-                        item.save()
+                        item.quantity = min(item.quantity + o["qty"], MAX_ITEM_QTY)
+                        item.save(update_fields=["quantity"])
             cart_added = True
 
     user = request.user
@@ -145,7 +158,7 @@ def chat_api(request):
     return response
 
 
-@staff_member_required
+@admin_required
 def admin_chat_view(request):
     from django.utils import timezone
     from django.db.models import Sum, Count
@@ -178,7 +191,7 @@ def admin_chat_view(request):
     })
 
 
-@staff_member_required
+@admin_required
 @require_POST
 @rate_limit(
     "ai_admin_chat",
@@ -218,7 +231,7 @@ def admin_chat_api(request):
     return response
 
 
-@staff_member_required
+@admin_required
 def review_analysis(request):
     reviews = Review.objects.select_related("user", "product").all().order_by("-created_at", "-id")
     reviews_data = [

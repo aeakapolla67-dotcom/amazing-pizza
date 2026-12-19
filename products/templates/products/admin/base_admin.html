@@ -23,16 +23,18 @@
             <i class="bi bi-people me-2"></i>สมาชิก
           </a>
           <hr class="divider-custom">
+          {% if request.user.is_superuser %}
           <a class="nav-link {% if section == 'ai_chat' %}active{% endif %}" href="{% url 'admin_chat' %}">
             <i class="bi bi-robot me-2"></i>ผู้ช่วย AI
           </a>
           <a class="nav-link {% if section == 'reviews' %}active{% endif %}" href="{% url 'admin_review_analysis' %}">
             <i class="bi bi-chat-quote me-2"></i>วิเคราะห์รีวิว AI
           </a>
+          {% endif %}
           <a class="nav-link {% if section == 'production' %}active{% endif %}" href="{% url 'admin_production' %}">
             <i class="bi bi-cpu me-2"></i>การผลิตแป้ง
           </a>
-          {% if perms.products.can_edit_cost_assumptions %}
+          {% if request.user.is_superuser and perms.products.can_edit_cost_assumptions %}
           <a class="nav-link {% if section == 'cost' %}active{% endif %}" href="{% url 'admin_cost_assumptions' %}">
             <i class="bi bi-calculator me-2"></i>ต้นทุน–กำไร (สมมติ)
           </a>
@@ -94,6 +96,7 @@
 </style>
 
 <!-- Admin AI Chat Floating -->
+{% if request.user.is_superuser %}
 <div class="admin-chat-container" id="adminChatContainer">
   <div class="admin-chat-widget" id="adminChatWidget" style="display:none;">
     <div class="admin-chat-header">
@@ -123,6 +126,7 @@
     <i class="bi bi-robot" id="adminChatIcon"></i>
   </button>
 </div>
+{% endif %}
 
 <script>
 var adminChatHistory = [];

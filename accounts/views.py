@@ -10,10 +10,12 @@ from django.core.mail import send_mail
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from django.contrib.auth.forms import SetPasswordForm
 
-from products.rate_limit import rate_limit
+from products.rate_limit import rate_limit, is_rate_limited
 from products.thai_address import THAI_PROVINCES, PROVINCE_CHOICES
 from .forms import AddressForm, RegisterForm, ProfileForm
 from .models import Address, EmailVerification, Profile
@@ -110,6 +112,7 @@ def verify(request, user_id):
     })
 
 
+@rate_limit("resend_email_code", max_requests=3, window=300)
 def resend_email_code(request, user_id):
     user = get_object_or_404(User, pk=user_id)
     if user.is_active:
@@ -324,6 +327,13 @@ def address_create(request):
 def address_edit(request, pk):
     addr = get_object_or_404(Address, pk=pk, user=request.user)
     next_url = request.GET.get("next") or request.POST.get("next") or "address_list"
+    # กัน open redirect: อนุญาตเฉพาะ path/โดเมนของเว็บเราเอง
+    if not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = "address_list"
     if request.method == "POST":
         form = AddressForm(request.POST, instance=addr)
         if form.is_valid():
@@ -341,6 +351,7 @@ def address_edit(request, pk):
 
 
 @login_required
+@require_POST
 def address_delete(request, pk):
     addr = get_object_or_404(Address, pk=pk, user=request.user)
     addr.delete()
@@ -348,6 +359,7 @@ def address_delete(request, pk):
 
 
 @login_required
+@require_POST
 def address_set_default(request, pk):
     addr = get_object_or_404(Address, pk=pk, user=request.user)
     Address.objects.filter(user=request.user, is_default=True).update(is_default=False)
@@ -363,6 +375,11 @@ def notification_settings(request):
 
     # Handle verify actions
     if action == "send_email_code":
+        if is_rate_limited(
+            "notification_email_code", request.user.pk, max_requests=3, window=300
+        ):
+            messages.error(request, "ขอรหัสยืนยันบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่")
+            return redirect("notification_settings")
         new_email = request.POST.get("notification_email", "").strip()
         if new_email:
             profile.notification_email = new_email

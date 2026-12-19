@@ -21,6 +21,7 @@ from allauth.socialaccount.models import SocialAccount, SocialLogin
 
 from .adapters import AutoConnectSocialAccountAdapter
 from .forms import RegisterForm
+from .models import Address
 
 
 class EmailOrUsernameBackendTests(TestCase):
@@ -250,3 +251,46 @@ class PasswordResetNoEnumerationTests(TestCase):
         self.assertEqual(known.redirect_chain, unknown.redirect_chain)
         self.assertContains(known, "ถ้าอีเมลนี้มีอยู่ในระบบ")
         self.assertContains(unknown, "ถ้าอีเมลนี้มีอยู่ในระบบ")
+
+
+class AddressCSRFAndRedirectTests(TestCase):
+    """ที่อยู่ต้องลบ/ตั้งค่าเริ่มต้นด้วย POST เท่านั้น และ next ต้องไม่ชี้ไปเว็บอื่น"""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="addr-user", email="addr@example.com", password="x"
+        )
+        self.client.force_login(self.user)
+        self.addr = Address.objects.create(
+            user=self.user,
+            name="ลูกค้าทดสอบ",
+            phone="0812345678",
+            province="อุบลราชธานี",
+            detail="123 ถนนทดสอบ",
+        )
+
+    def test_delete_requires_post(self):
+        response = self.client.get(reverse("address_delete", args=[self.addr.pk]))
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(Address.objects.filter(pk=self.addr.pk).exists())
+
+    def test_set_default_requires_post(self):
+        response = self.client.get(reverse("address_set_default", args=[self.addr.pk]))
+        self.assertEqual(response.status_code, 405)
+        self.addr.refresh_from_db()
+        self.assertFalse(self.addr.is_default)
+
+    def test_edit_blocks_external_next(self):
+        response = self.client.get(
+            reverse("address_edit", args=[self.addr.pk]),
+            {"next": "https://evil.example/phish"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["next"], "address_list")
+
+    def test_edit_keeps_internal_next(self):
+        response = self.client.get(
+            reverse("address_edit", args=[self.addr.pk]), {"next": "/checkout/"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["next"], "/checkout/")

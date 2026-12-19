@@ -67,6 +67,7 @@ urlpatterns = [
     path("admin-dashboard/users/", admin_views.user_list, name="admin_user_list"),
     path("admin-dashboard/users/<int:pk>/", admin_views.user_detail, name="admin_user_detail"),
     path("admin-dashboard/users/<int:pk>/toggle-active/", admin_views.user_toggle_active, name="admin_user_toggle_active"),
+    path("admin-dashboard/users/<int:pk>/update-role/", admin_views.user_update_role, name="admin_user_update_role"),
     path("admin-dashboard/users/<int:pk>/delete/", admin_views.user_delete, name="admin_user_delete"),
 
     # ========== FORECAST ==========

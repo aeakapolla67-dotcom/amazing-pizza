@@ -50,6 +50,10 @@ CSRF_COOKIE_SAMESITE = "Lax"
 X_FRAME_OPTIONS = "DENY"
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
+# เปิดเฉพาะเมื่อรันหลัง reverse proxy ที่เขียน X-Real-IP ให้ (เช่น nginx ใน
+# docker-compose) — ใช้ให้ rate limit แยกตาม IP ลูกค้าจริง ไม่ใช่ IP ของ proxy
+TRUST_X_REAL_IP = os.getenv("TRUST_X_REAL_IP", "0") == "1"
+
 
 # Application definition
 
@@ -326,5 +330,13 @@ SLIP_RETENTION_DAYS = int(os.getenv("SLIP_RETENTION_DAYS", "30"))
 # ไม่ได้ปิดช่องโหว่ "เขียนโปรแกรมปลอม QR ตามสเปก EMVCo เอง" แต่จำกัดความ
 # เสียหายสูงสุดต่อครั้งไว้ — ฟรี ไม่ต้องพึ่ง API ภายนอก
 AUTO_APPROVE_MAX_AMOUNT = float(os.getenv("AUTO_APPROVE_MAX_AMOUNT", "3000"))
+
+# PromptPay ที่ร้านใช้รับเงิน — ต้องเป็นค่าเดียวกันทั้งหน้าสั่งซื้อ (สร้าง QR)
+# และ OCR (ตรวจสลิป) ไม่งั้นลูกค้าจ่ายเลขหนึ่งแต่ระบบตรวจอีกเลขหนึ่ง
+PROMPTPAY_NUMBER = os.getenv("PROMPTPAY_NUMBER", "0834408596")
+
+# อัปโหลดสลิป: จำกัดขนาด/ชนิดไฟล์ก่อนบันทึก (products/views.py)
+SLIP_MAX_UPLOAD_BYTES = int(os.getenv("SLIP_MAX_UPLOAD_BYTES", str(5 * 1024 * 1024)))
+SLIP_ALLOWED_CONTENT_TYPES = ("image/jpeg", "image/jpg", "image/png", "image/webp")
 
 

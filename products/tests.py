@@ -41,7 +41,7 @@ from django.utils import timezone
 from . import _ai_client
 from .ai_admin import _lookup_data, analyze_reviews, admin_chat_stream
 from .ai_customer import _canned_reply, _deterministic_reply, _find_order, chat_stream
-from .ai_views import MAX_CHAT_MESSAGE_LENGTH
+from .ai_views import MAX_CHAT_MESSAGE_LENGTH, _extract_orders_from_message
 from .models import (
     Cart, CartItem, Category, Coupon, Order, OrderItem, Product, Review,
     AssumedIngredient, AssumedCostSetting, CostAssumptionAudit,
@@ -921,7 +921,7 @@ class AdminChatStreamingTests(TestCase):
 
     def setUp(self):
         cache.clear()
-        self.staff = User.objects.create_user(username="streamadmin", password="TestPass123!", is_staff=True)
+        self.staff = User.objects.create_user(username="streamadmin", password="TestPass123!", is_staff=True, is_superuser=True)
         self.client.force_login(self.staff)
 
     @patch("products.ai_admin.stream_admin_completion")
@@ -1489,7 +1489,7 @@ class AdminCostAssumptionsTests(TestCase):
     def setUp(self):
         seed_defaults()
         self.editor = User.objects.create_user(
-            username="cost_editor", password="x", is_staff=True,
+            username="cost_editor", password="x", is_staff=True, is_superuser=True,
         )
         self.editor.user_permissions.add(
             Permission.objects.get(codename="can_edit_cost_assumptions")
@@ -1586,3 +1586,77 @@ class AdminCostAssumptionsTests(TestCase):
             Decimal("25.00"),
         )
         self.assertFalse(CostAssumptionAudit.objects.exists())
+
+
+class PreLaunchSecurityRegressionTests(TestCase):
+    """GET ต้องไม่เปลี่ยนข้อมูล, จำกัด qty จาก AI, ตรวจสลิปก่อนบันทึก,
+    และปฏิเสธ payment_method ที่ไม่ใช่ตัวเลือกจริง"""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="sec-buyer", email="sec@example.com", password="x"
+        )
+        self.client.force_login(self.user)
+        self.product = make_product()
+        self.order = Order.objects.create(
+            user=self.user,
+            customer_name="ลูกค้าทดสอบ",
+            customer_phone="0812345678",
+            customer_address="ที่อยู่ทดสอบ",
+            total_price=Decimal("100.00"),
+            payment_method="promptpay",
+            status="pending",
+        )
+
+    def test_order_cancel_rejects_get(self):
+        response = self.client.get(reverse("order_cancel", args=[self.order.id]))
+        self.assertEqual(response.status_code, 405)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "pending")
+
+    def test_order_cancel_accepts_post(self):
+        response = self.client.post(reverse("order_cancel", args=[self.order.id]))
+        self.assertEqual(response.status_code, 302)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "cancelled")
+
+    def test_ai_extracted_quantity_is_capped(self):
+        orders = _extract_orders_from_message(f"{self.product.name} จำนวน 999999")
+        self.assertTrue(orders)
+        self.assertLessEqual(orders[0]["qty"], 999)
+        self.assertGreaterEqual(orders[0]["qty"], 1)
+
+    @override_settings(SLIP_MAX_UPLOAD_BYTES=10)
+    def test_oversize_slip_is_rejected_before_save(self):
+        upload = SimpleUploadedFile(
+            "slip.png", _TINY_PNG_BYTES, content_type="image/png"
+        )
+        response = self.client.post(
+            reverse("notify_payment", args=[self.order.id]), {"slip": upload}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.order.refresh_from_db()
+        self.assertFalse(self.order.payment_slip)
+
+    def test_non_image_slip_is_rejected(self):
+        upload = SimpleUploadedFile(
+            "slip.txt", b"not an image", content_type="text/plain"
+        )
+        response = self.client.post(
+            reverse("notify_payment", args=[self.order.id]), {"slip": upload}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.order.refresh_from_db()
+        self.assertFalse(self.order.payment_slip)
+
+    def test_invalid_payment_method_does_not_create_order(self):
+        self.client.post(
+            reverse("add_to_cart_ajax", args=[self.product.id]), {"qty": 1}
+        )
+        response = self.client.post(reverse("checkout"), {
+            "payment_method": "evil",
+            "name": "ลูกค้าทดสอบ",
+            "phone": "0812345678",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Order.objects.filter(user=self.user).count(), 1)

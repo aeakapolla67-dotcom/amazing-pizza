@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 _reader = None
 
 # --- Configuration ---
-PROMPTPAY_NUMBER = os.getenv("PROMPTPAY_NUMBER", "0834408596")
+PROMPTPAY_NUMBER = settings.PROMPTPAY_NUMBER
 SHOP_NAME = os.getenv("SHOP_NAME", "")
 # สลิปของร้านอาจพิมพ์ชื่อผู้รับเป็น "Amazing Pizza" หรือ "อเมซิ่ง พิซซ่า"
 # (ชื่อเดิม "Amezing Pizza" ยังรับอยู่ใน SHOP_PAYEE_NAMES เผื่อสลิปที่พิมพ์ก่อนเปลี่ยนชื่อ)

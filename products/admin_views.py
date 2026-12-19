@@ -8,7 +8,7 @@ from calendar import month_name
 from django.contrib.admin.views.decorators import staff_member_required
 
 logger = logging.getLogger(__name__)
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import models
@@ -36,16 +36,25 @@ from .cost_model import (
 PAID_STATUSES = ["paid", "shipping", "completed"]
 
 
-def cost_editor_required(view_func):
-    """staff_member + สิทธิ์ can_edit_cost_assumptions เท่านั้นถึงแก้ต้นทุนได้"""
+def admin_required(view_func):
+    """เฉพาะแอดมิน/เจ้าของร้าน (is_superuser) เท่านั้น."""
     @wraps(view_func)
     @staff_member_required
     def _wrapped(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            messages.error(request, "คุณไม่มีสิทธิ์เข้าถึงข้อมูลส่วนนี้")
+            return redirect("admin_dashboard")
+        return view_func(request, *args, **kwargs)
+    return _wrapped
+
+
+def cost_editor_required(view_func):
+    """แอดมิน/เจ้าของร้าน + can_edit_cost_assumptions เท่านั้น."""
+    @wraps(view_func)
+    @admin_required
+    def _wrapped(request, *args, **kwargs):
         if not request.user.has_perm("products.can_edit_cost_assumptions"):
-            messages.error(
-                request,
-                "คุณไม่มีสิทธิ์แก้ไขข้อมูลต้นทุน–กำไร (ต้องได้รับมอบหมายจากแอดมินผ่าน Group)",
-            )
+            messages.error(request, "คุณไม่มีสิทธิ์แก้ไขข้อมูลต้นทุน–กำไร")
             return redirect("admin_dashboard")
         return view_func(request, *args, **kwargs)
     return _wrapped
@@ -80,15 +89,18 @@ def dashboard(request):
     # ── กำไรขั้นต้น “ค่าสมมติ” (แอดมินเท่านั้น — ไม่โชว์หน้าร้าน) ──
     # ราคาขาย/น้ำหนักแป้งเป็นข้อมูลจริงในระบบ; ต้นทุนวัตถุดิบ-บรรจุภัณฑ์-ขนส่งเป็นค่าสมมติ
     # อ่านจากตารางที่แอดมินแก้ได้ (ยังไม่มีแถว → ใช้ค่าตั้งต้นใน cost_model)
-    cost_settings = load_cost_settings()
-    cost_per_gram = dough_cost_per_gram()
-    estimates = [
-        estimate_order(order, cost_settings, cost_per_gram)
-        for order in orders_today.prefetch_related("items__product")
-    ]
-    est_revenue = sum((e.total_revenue for e in estimates), 0)
-    est_profit = sum((e.gross_profit for e in estimates), 0)
-    est_cost = sum((e.total_cost for e in estimates), 0)
+    is_admin = request.user.is_superuser
+    est_revenue = est_profit = est_cost = 0
+    if is_admin:
+        cost_settings = load_cost_settings()
+        cost_per_gram = dough_cost_per_gram()
+        estimates = [
+            estimate_order(order, cost_settings, cost_per_gram)
+            for order in orders_today.prefetch_related("items__product")
+        ]
+        est_revenue = sum((e.total_revenue for e in estimates), 0)
+        est_profit = sum((e.gross_profit for e in estimates), 0)
+        est_cost = sum((e.total_cost for e in estimates), 0)
 
     stats = {
         "orders_today": orders_today.count(),
@@ -159,6 +171,7 @@ def dashboard(request):
         "chart_data": chart_data,
         "recent_orders": recent_orders,
         "section": "dashboard",
+        "is_admin": is_admin,
     })
 
 
@@ -611,16 +624,20 @@ def user_detail(request, pk):
     profile = getattr(user, "profile", None)
     addresses = user.addresses.all()
     orders = user.orders.all().order_by("-created_at", "-id")
+    can_edit_cost = user.has_perm("products.can_edit_cost_assumptions")
+    superuser_count = User.objects.filter(is_superuser=True, is_active=True).count()
     return render(request, "products/admin/user_detail.html", {
         "profile_user": user,
         "profile": profile,
         "addresses": addresses,
         "orders": orders,
+        "can_edit_cost": can_edit_cost,
+        "superuser_count": superuser_count,
         "section": "users",
     })
 
 
-@staff_member_required
+@admin_required
 @require_POST
 def user_toggle_active(request, pk):
     user = get_object_or_404(User, pk=pk)
@@ -634,7 +651,62 @@ def user_toggle_active(request, pk):
     return redirect("admin_user_list")
 
 
-@staff_member_required
+@admin_required
+@require_POST
+def user_update_role(request, pk):
+    target = get_object_or_404(User, pk=pk)
+    if target == request.user:
+        messages.error(request, "ไม่สามารถแก้สิทธิ์บัญชีตัวเองได้")
+        return redirect("admin_user_detail", pk=pk)
+
+    make_staff = request.POST.get("is_staff") == "on"
+    make_superuser = request.POST.get("is_superuser") == "on"
+    can_edit_cost = request.POST.get("can_edit_cost_assumptions") == "on"
+
+    # เจ้าของร้าน (superuser) เท่านั้นที่แต่งตั้ง/ถอด superuser ได้
+    if make_superuser and not request.user.is_superuser:
+        messages.error(request, "เฉพาะเจ้าของร้านเท่านั้นที่แต่งตั้งเจ้าของร้านคนอื่นได้")
+        return redirect("admin_user_detail", pk=pk)
+
+    # ห้ามถอด superuser คนสุดท้าย
+    if target.is_superuser and not make_superuser:
+        other_superusers = User.objects.filter(is_superuser=True, is_active=True).exclude(pk=target.pk).count()
+        if other_superusers == 0:
+            messages.error(request, "ไม่สามารถถอดสิทธิ์เจ้าของร้านคนสุดท้ายได้")
+            return redirect("admin_user_detail", pk=pk)
+
+    # superuser ควรมี staff ด้วยเสมอ
+    if make_superuser:
+        make_staff = True
+
+    target.is_staff = make_staff
+    target.is_superuser = make_superuser
+    target.save(update_fields=["is_staff", "is_superuser"])
+
+    # สิทธิ์แก้ต้นทุน (เฉพาะกรณีที่มี permission นี้ในระบบ)
+    try:
+        perm = Permission.objects.get(codename="can_edit_cost_assumptions")
+        if can_edit_cost:
+            target.user_permissions.add(perm)
+        else:
+            target.user_permissions.remove(perm)
+    except Permission.DoesNotExist:
+        pass
+
+    role_parts = []
+    if target.is_superuser:
+        role_parts.append("เจ้าของร้าน")
+    elif target.is_staff:
+        role_parts.append("แอดมิน")
+    else:
+        role_parts.append("ลูกค้าทั่วไป")
+    if can_edit_cost:
+        role_parts.append("แก้ต้นทุนได้")
+    messages.success(request, f"อัปเดตสิทธิ์ {target.username} เป็น: {', '.join(role_parts)}")
+    return redirect("admin_user_detail", pk=pk)
+
+
+@admin_required
 @require_POST
 def user_delete(request, pk):
     target = get_object_or_404(User, pk=pk)

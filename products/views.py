@@ -1,6 +1,5 @@
 import hashlib
 import logging
-import os
 import re
 import secrets
 from datetime import time as dtime, date
@@ -32,7 +31,9 @@ from .search import search_products
 from .shipping import calculate_shipping, FREE_SHIPPING_MIN_TRAYS
 from .tasks import run_in_background
 
-PROMPTPAY_NUMBER = os.getenv("PROMPTPAY_NUMBER", "0812345678")
+# อ่านจาก settings ที่เดียว — เดิม default ฝั่งเว็บ (0812345678) ไม่ตรงกับ ocr.py
+# (0834408596) ทำให้ QR ที่ลูกค้าจ่ายกับเลขที่ระบบใช้ตรวจเป็นคนละเลข
+PROMPTPAY_NUMBER = settings.PROMPTPAY_NUMBER
 
 _REQUEST_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
@@ -567,6 +568,9 @@ def checkout(request):
                 return redirect("order_success", order_id=existing_order.id)
 
         payment_method = request.POST.get("payment_method", "promptpay")
+        if payment_method not in dict(Order.PAYMENT_METHODS):
+            field_errors["payment_method"] = "กรุณาเลือกวิธีชำระเงินที่ถูกต้อง"
+            return _checkout_response(request, cart, items, form_data, field_errors)
         is_pickup = payment_method == "pickup"
 
         name = request.POST.get("name", "").strip()
@@ -862,6 +866,7 @@ def my_orders(request):
 
 
 @login_required
+@require_POST
 def order_cancel(request, pk):
     order = get_object_or_404(Order, pk=pk, user=request.user)
     if order.status != "pending":
@@ -976,6 +981,42 @@ def _same_slip_file(stored, uploaded):
         return False
 
 
+def _validate_slip_upload(upload):
+    """ตรวจไฟล์สลิปก่อนบันทึก — คืนข้อความ error (ไทย) หรือ None ถ้าใช้ได้
+
+    Django ไม่จำกัดขนาดไฟล์อัปโหลดให้เอง (ไฟล์ใหญ่จะถูกเขียนลง temp ก่อน view
+    ทำงาน) จึงต้องเช็ก size/content-type และเปิดรูปจริงด้วย Pillow ก่อนเอาไป
+    บันทึกหรือส่งให้ OCR/OpenCV
+    """
+    max_bytes = getattr(settings, "SLIP_MAX_UPLOAD_BYTES", 5 * 1024 * 1024)
+    if upload.size > max_bytes:
+        return f"ไฟล์สลิปใหญ่เกินไป (สูงสุด {max_bytes // (1024 * 1024)} MB)"
+
+    allowed = getattr(
+        settings,
+        "SLIP_ALLOWED_CONTENT_TYPES",
+        ("image/jpeg", "image/jpg", "image/png", "image/webp"),
+    )
+    if upload.content_type not in allowed:
+        return "ไฟล์สลิปต้องเป็นรูปภาพ JPG, PNG หรือ WEBP เท่านั้น"
+
+    try:
+        from PIL import Image
+
+        upload.seek(0)
+        with Image.open(upload) as image:
+            image.verify()
+    except Exception:
+        return "ไฟล์ที่อัปโหลดไม่ใช่รูปภาพที่ถูกต้อง"
+    finally:
+        try:
+            upload.seek(0)
+        except Exception:
+            pass
+
+    return None
+
+
 @login_required
 def notify_payment(request, pk):
     order = get_object_or_404(Order, pk=pk, user=request.user)
@@ -984,6 +1025,11 @@ def notify_payment(request, pk):
         return redirect("order_detail", pk=order.pk)
     if request.method == "POST" and request.FILES.get("slip"):
         uploaded = request.FILES["slip"]
+
+        upload_error = _validate_slip_upload(uploaded)
+        if upload_error:
+            messages.error(request, f"❌ {upload_error}")
+            return redirect("order_detail", pk=order.pk)
 
         # First-write-wins: ถ้าแจ้งสลิปไปแล้ว (หรือจ่ายสำเร็จแล้ว) การกดซ้ำ/เน็ตช้า
         # ต้องไม่ทับหลักฐานเดิม และต้องไม่นับเป็นการจ่ายรอบที่สอง
