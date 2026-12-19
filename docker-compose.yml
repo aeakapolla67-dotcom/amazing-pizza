@@ -53,19 +53,35 @@ services:
       DJANGO_DEBUG: "False"
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       SEED_PRODUCTS: ${SEED_PRODUCTS:-0}
+      # nginx (service ด้านล่าง) เขียน X-Real-IP ให้ → rate limit ใช้ IP จริง
+      TRUST_X_REAL_IP: "1"
     depends_on:
       db:
         condition: service_healthy
       ocr:
         condition: service_healthy
-    ports:
-      - "${WEB_PORT:-8000}:8000"
+    # ไม่ expose ออก host ตรง ๆ — เข้าผ่าน nginx (service ล่าง) เท่านั้น
+    expose:
+      - "8000"
     volumes:
       - media:/app/media
       - staticfiles:/app/staticfiles
       - image_staging:/app/image_staging
       - logs:/app/logs
     # secrets/media กัน commit ; ต้อง backup pgdata + media
+
+  # reverse proxy: เสิร์ฟ /static/ + /media/ และต่อ SSE ของ AI chat
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "${WEB_PORT:-8000}:80"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - staticfiles:/app/staticfiles:ro
+      - media:/app/media:ro
 
 volumes:
   pgdata:

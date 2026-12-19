@@ -22,6 +22,20 @@
 
 ## 2. คำสั่งรันบน server
 
+### 2.1 Production env (ต้องทำก่อนรัน)
+
+คัดลอก `.env.production.example` เป็น `.env` แล้วแก้ค่าให้ครบ โดยเฉพาะ:
+
+- `DJANGO_DEBUG=False`
+- `DJANGO_SECRET_KEY` สุ่มอย่างน้อย 50 ตัวอักษร:
+  `python -c "import secrets; print(secrets.token_urlsafe(64))"`
+- `DJANGO_ALLOWED_HOSTS=<domain>` และ `CSRF_TRUSTED_ORIGINS=https://<domain>`
+- `SESSION_COOKIE_SECURE=True`, `CSRF_COOKIE_SECURE=True`, `SECURE_SSL_REDIRECT=True`
+- `TRUST_X_REAL_IP=1` เมื่อรันหลัง nginx ที่เขียน `X-Real-IP` (compose ตั้งให้อัตโนมัติ) — ถ้าไม่ตั้ง rate limit จะเห็นทุกคนเป็น IP เดียวกัน
+- `PROMPTPAY_NUMBER` ต้องเป็นเลขเดียวกับที่ใช้รับเงินจริง (เว็บกับ OCR อ่านค่าจากที่เดียวกันแล้ว)
+
+จากนั้น `python manage.py check --deploy` ต้องไม่เหลือ warning
+
 ```bash
 python manage.py migrate
 python manage.py seed_assumed_costs   # ครั้งแรก/หลังคืนค่า — สร้างค่าสมมติต้นทุน–กำไร (ไม่ใช่ข้อมูลร้านจริง)
@@ -44,7 +58,7 @@ python manage.py test accounts products   # ควรผ่าน 123/123 ก่
 python manage.py runserver 0.0.0.0:8000
 ```
 
-สำหรับ production ควรใช้ WSGI/ASGI server เช่น `gunicorn config.wsgi:application` + reverse proxy (Nginx/IIS) และให้ proxy เสิร์ฟ `/static/` และ `/media/` เอง
+สำหรับ production ควรใช้ WSGI/ASGI server เช่น `gunicorn config.wsgi:application` + reverse proxy (Nginx/IIS) และให้ proxy เสิร์ฟ `/static/` และ `/media/` เอง — `docker-compose.yml` มี service `nginx` ให้แล้ว (เสิร์ฟ `/static/`, `/media/` และ proxy ไป gunicorn ที่ port 8000 ภายใน) เข้าจากภายนอกที่ `WEB_PORT` (ค่าเริ่มต้น 8000) โดย TLS ควร terminate ที่ proxy ด้านนอกหรือเพิ่มใบรับรองใน `docker/nginx.conf`
 
 ## 3. ตั้งงานประจำ (และสิ่งที่ยังไม่ได้ทำให้อัตโนมัติ)
 

@@ -7,6 +7,7 @@ build/
 
 # Virtual environment
 .venv/
+.venv.broken-*/
 venv/
 env/
 
@@ -49,4 +50,5 @@ backups/
 # all .env files
 .env.*
 !.env.example
+!.env.production.example
 
