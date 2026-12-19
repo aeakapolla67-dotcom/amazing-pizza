@@ -24,7 +24,18 @@ PY
 
 python manage.py migrate --noinput
 
+# shared rate-limit cache when CACHE_BACKEND=db (production)
+if [ "${CACHE_BACKEND:-locmem}" = "db" ] || [ "${CACHE_BACKEND:-locmem}" = "database" ]; then
+    python manage.py createcachetable
+fi
+
 python manage.py collectstatic --noinput || echo "collectstatic warning (continuing)"
+
+# optional: seed assumed cost settings (idempotent); defaults work without it
+if [ "${SEED_ASSUMED_COSTS:-0}" = "1" ]; then
+    echo "seeding assumed costs..."
+    python manage.py seed_assumed_costs || echo "seed_assumed_costs warning (continuing)"
+fi
 
 # seed ตัวอย่างเมื่อ SEED_PRODUCTS=1
 if [ "${SEED_PRODUCTS:-0}" = "1" ]; then

@@ -1660,3 +1660,11 @@ class PreLaunchSecurityRegressionTests(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Order.objects.filter(user=self.user).count(), 1)
+
+
+class HealthCheckTests(TestCase):
+    def test_healthz_reports_ok_when_database_reachable(self):
+        response = self.client.get(reverse("healthz"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok", "database": "up"})
+        self.assertIn("no-store", response["Cache-Control"])

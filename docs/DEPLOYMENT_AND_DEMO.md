@@ -33,8 +33,36 @@
 - `SESSION_COOKIE_SECURE=True`, `CSRF_COOKIE_SECURE=True`, `SECURE_SSL_REDIRECT=True`
 - `TRUST_X_REAL_IP=1` เมื่อรันหลัง nginx ที่เขียน `X-Real-IP` (compose ตั้งให้อัตโนมัติ) — ถ้าไม่ตั้ง rate limit จะเห็นทุกคนเป็น IP เดียวกัน
 - `PROMPTPAY_NUMBER` ต้องเป็นเลขเดียวกับที่ใช้รับเงินจริง (เว็บกับ OCR อ่านค่าจากที่เดียวกันแล้ว)
+- `CACHE_BACKEND=db` — ให้ rate limit ใช้ร่วมกันทุก gunicorn worker (entrypoint รัน `createcachetable` ให้)
+- `USE_MANIFEST_STATIC=1` — static แบบ hashed/compressed (entrypoint รัน `collectstatic` ให้; nginx เสิร์ฟไฟล์จาก volume)
+- `SERVE_MEDIA=0` — ให้ nginx เสิร์ฟ `/media/` (ตั้ง `1` เฉพาะแพลตฟอร์มที่ไม่มี reverse proxy)
+- `SECURE_HSTS_INCLUDE_SUBDOMAINS=True`, `SECURE_HSTS_PRELOAD=True` — ผ่าน `check --deploy` (ปิดได้ถ้ามี subdomain ที่ยังไม่ใช่ HTTPS)
 
 จากนั้น `python manage.py check --deploy` ต้องไม่เหลือ warning
+
+### 2.2 รันแบบ Docker Compose (แนะนำสำหรับขึ้นเว็บจริง)
+
+`docker-compose.yml` มี 4 service: **web (gunicorn) → nginx → db (PostgreSQL 18) + ocr (FastAPI/EasyOCR)** พร้อม health check ทุกส่วน
+
+```bash
+cp .env.production.example .env      # แก้ค่าโดเมน/รหัสผ่าน/คีย์จริงก่อน
+docker compose up -d --build
+docker compose ps                    # รอทุก service เป็น healthy
+curl -fsS http://localhost:${WEB_PORT:-8000}/healthz/
+# → {"status": "ok", "database": "up"}
+
+docker compose exec web python manage.py createsuperuser   # ครั้งแรก
+docker compose exec web python manage.py seed_assumed_costs # ค่าครั้งแรก
+docker compose exec web python manage.py check --deploy
+```
+
+- `web` ไม่เปิด port ออก host ตรง ๆ — เข้าผ่าน `nginx` (`WEB_PORT`) เท่านั้น
+- entrypoint รัน `migrate` → `createcachetable` → `collectstatic` → seed (ถ้าเปิด `SEED_*`) → gunicorn (`GUNICORN_WORKERS` ค่าเริ่มต้น 3, `--max-requests 1000`)
+- volume ที่ต้องสำรอง: `pgdata` (DB), `media` (รูปสินค้า/สลิป), `easyocr`/`torch` (โมเดล OCR — โหลดใหม่ได้)
+- log: console + ไฟล์ `/app/logs/django.log` (หมุนที่ 10 MB × 5 ไฟล์) และ Docker json-file หมุน 10 MB × 3
+- TLS: terminate ที่ proxy ด้านนอก (Cloudflare/Caddy/IIS) แล้วส่ง `X-Forwarded-Proto: https` มาที่ `http://127.0.0.1:${WEB_PORT}` (nginx ภายในส่งต่อให้ Django) หรือเพิ่มใบรับรองใน `docker/nginx.conf`
+
+### 2.3 รันด้วยมือบน server (ไม่ใช้ Docker)
 
 ```bash
 python manage.py migrate
@@ -42,7 +70,7 @@ python manage.py seed_assumed_costs   # ครั้งแรก/หลังค
 python manage.py collectstatic --noinput
 python manage.py check --deploy
 python manage.py createsuperuser      # ครั้งแรกเท่านั้น
-python manage.py test accounts products   # ควรผ่าน 123/123 ก่อนปล่อย (ตัด test ที่เกี่ยวข้อง 1 ตัวตามนโยบายความลับของเจ้าของร้าน)
+python manage.py test accounts products   # ควรผ่าน 134/134 ก่อนปล่อย (ตัด test ที่เกี่ยวข้อง 1 ตัวตามนโยบายความลับของเจ้าของร้าน)
 ```
 
 กำหนดสิทธิ์แก้ต้นทุน (ทำครั้งแรกหลัง `createsuperuser`):
@@ -62,9 +90,13 @@ python manage.py runserver 0.0.0.0:8000
 
 ## 3. ตั้งงานประจำ (และสิ่งที่ยังไม่ได้ทำให้อัตโนมัติ)
 
-- ลบสลิปเก่า: `python manage.py cleanup_old_slips` — ตั้ง Windows Task Scheduler ตาม README ถ้าต้องการให้รันทุกวัน
-- สำรอง DB ด้วย `pg_dump` ก่อน deploy และหลังเปลี่ยนโครงสร้าง
-- ตรวจว่า `logs/` มีสิทธิ์เขียน และหมุนไฟล์ log เมื่อใหญ่เกินไป
+- ลบสลิปเก่า: `python manage.py cleanup_old_slips` — ตั้ง cron/Task Scheduler ให้รันทุกวัน (เช่น `docker compose exec -T web python manage.py cleanup_old_slips` เวลา 03:00)
+- สำรอง DB ด้วย `pg_dump` ก่อน deploy และหลังเปลี่ยนโครงสร้าง:
+  `docker compose exec -T db pg_dump -U pizza_user pizza_db > backup_pizza_$(date +%F).sql`
+- สำรอง `media` volume (รูปสินค้า/สลิป) แยกจาก DB — ดูคำสั่งใน README
+- ตรวจสุขภาพระบบด้วย `GET /healthz/` (คืน 200 เมื่อต่อ PostgreSQL ได้, 503 เมื่อไม่ได้) — ใช้กับ uptime monitor ได้
+- log หมุนอัตโนมัติแล้ว (Django 10 MB × 5 ไฟล์, Docker 10 MB × 3 ไฟล์) — ไม่ต้องตั้ง logrotate เพิ่ม
+- พอร์ต `web` ภายในไม่เปิดออก host; เปิดเฉพาะ `WEB_PORT` ที่ nginx — อย่าเปลี่ยนให้ expose gunicorn ตรง
 
 ## 4. Demo script (แนะนำให้แสดงตามลำดับนี้)
 

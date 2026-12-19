@@ -68,8 +68,53 @@ python manage.py runserver
 python manage.py collectstatic            # รวม static files
 python manage.py migrate                  # อัปเดตฐานข้อมูลตาม migration ล่าสุด
 python manage.py seed_assumed_costs       # สร้าง/คืนค่าสมมติต้นทุน–กำไร (ค่าสมมติที่ทีมกำหนดเอง)
-python manage.py test accounts products   # รันชุดทดสอบ (123 tests; ตัด test ที่เกี่ยวข้อง 1 ตัวตามนโยบายความลับของเจ้าของร้าน)
+python manage.py test accounts products   # รันชุดทดสอบ (134 tests — ผ่านทั้งหมด; ตัด test ที่เกี่ยวข้อง 1 ตัวตามนโยบายความลับของเจ้าของร้าน)
 ```
+
+## Deploy ขึ้นเว็บ (Production)
+
+ระบบพร้อม deploy แบบคอนเทนเนอร์: **web (gunicorn) + nginx + PostgreSQL 18 + OCR service** — มี health check, shared cache สำหรับ rate limit, static แบบ hashed/compressed, log หมุนอัตโนมัติ และ HTTPS-hardening ครบ
+
+### 1. เตรียม environment
+```bash
+cp .env.production.example .env
+```
+แก้ค่าที่จำเป็นใน `.env`:
+- `DJANGO_SECRET_KEY` — สุ่มด้วย `python -c "import secrets; print(secrets.token_urlsafe(64))"`
+- `DJANGO_ALLOWED_HOSTS` — โดเมนจริง เช่น `shop.example.com,www.shop.example.com` (compose เติม `localhost,127.0.0.1` ให้สำหรับ health check)
+- `CSRF_TRUSTED_ORIGINS` — `https://shop.example.com,https://www.shop.example.com`
+- `DB_PASSWORD` — รหัสผ่านฐานข้อมูลที่แข็งแรง
+- `EMAIL_*`, `DEFAULT_FROM_EMAIL`, `GEMINI_*`, `LINE_*`, `GOOGLE_OAUTH_*` ตามที่ใช้จริง
+- `PROMPTPAY_NUMBER` — ต้องตรงกับเลขพร้อมเพย์ที่ร้านใช้รับเงินจริง (ทั้ง QR และ OCR อ่านค่าเดียวกันแล้ว)
+- `WEB_PORT` — พอร์ตที่ nginx เปิดออก (ค่าเริ่มต้น `8000`)
+
+### 2. รันทั้ง stack
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs -f web
+```
+- entrypoint จะรอ DB → `migrate` → `createcachetable` (เมื่อ `CACHE_BACKEND=db`) → `collectstatic` → seed (ถ้าเปิด) → เริ่ม gunicorn อัตโนมัติ
+- ตรวจ health: `curl -fsS http://localhost:8000/healthz/` → `{"status": "ok", "database": "up"}`
+- ครั้งแรกสร้างผู้ดูแล: `docker compose exec web python manage.py createsuperuser`
+- สร้างค่าสมมติต้นทุน–กำไร: `docker compose exec web python manage.py seed_assumed_costs`
+
+### 3. โดเมน + HTTPS
+- ชี้ DNS มาที่ server แล้ววาง reverse proxy ด้านนอก (Cloudflare / Caddy / IIS / nginx host) เพื่อ terminate TLS → ส่งต่อไปที่ `http://127.0.0.1:${WEB_PORT}`
+- proxy ด้านนอกควรส่ง `X-Forwarded-Proto: https` (และ `X-Forwarded-For`) เข้ามา — nginx ภายในส่งต่อให้ Django ผ่าน `SECURE_PROXY_SSL_HEADER`
+- Google OAuth: เพิ่ม `https://<domain>/accounts/google/login/callback/` ใน Authorized redirect URIs
+- ตรวจก่อนเปิดใช้จริง: `docker compose exec web python manage.py check --deploy` ต้องไม่มี warning
+
+### 4. สำรองข้อมูลและงานประจำ
+```bash
+# สำรองฐานข้อมูล
+docker compose exec -T db pg_dump -U pizza_user pizza_db > backup_pizza_$(date +%F).sql
+# สำรองไฟล์อัปโหลด (media volume)
+docker run --rm -v amazing-pizza_media:/data -v "$PWD":/backup alpine tar czf /backup/media_$(date +%F).tar.gz -C /data .
+# ลบสลิปเก่าทุกวัน (ตั้ง cron/Task Scheduler)
+docker compose exec -T web python manage.py cleanup_old_slips
+```
+> ไฟล์อัปโหลดและ static อยู่ใน named volumes (`media`, `staticfiles`) — ต้องสำรอง `media` แยกจากฐานข้อมูล
 
 ## Lab 4 — Trello Board (Agile Execution)
 ข้อมูลบอร์ดทั้งหมดอยู่ใน `docs/lab4_board.json` (9 คอลัมน์ · 12 labels · 37 การ์ด · 213 checklist) และสร้างบอร์ดจริงได้ด้วยสคริปต์:

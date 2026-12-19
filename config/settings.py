@@ -13,8 +13,23 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 load_dotenv()
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    """อ่าน boolean จาก env แบบ tolerant: 1/true/yes/on = True."""
+    raw = os.getenv(name)
+    if raw is None or raw.strip() == "":
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_list(name: str, default: str = "") -> list[str]:
+    """อ่านรายการคั่นด้วย comma และตัดช่องว่าง/ค่าว่างออก."""
+    return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
+
 
 # IPv6 ไม่มีเส้นทางออกบนเครื่องนี้ → requests จะเสีย ~80s ลอง IPv6 ก่อนทุกครั้ง
 from .network import configure as _configure_network
@@ -30,19 +45,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY is not set. Copy .env.production.example to .env "
+        "and generate a key with: python -c \"import secrets; print(secrets.token_urlsafe(64))\""
+    )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DJANGO_DEBUG", "False") == "True"
+DEBUG = _env_bool("DJANGO_DEBUG", False)
 
-ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 # Cookie / CSRF hardening — ใช้ได้ทั้ง dev และ prod
 # (CSRF token อ่านจาก meta tag ใน base.html ไม่ได้อ่านจาก cookie ใน JS)
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
-    if origin.strip()
-]
+CSRF_TRUSTED_ORIGINS = _env_list("CSRF_TRUSTED_ORIGINS")
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
 CSRF_COOKIE_HTTPONLY = True
@@ -52,7 +68,11 @@ SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
 # เปิดเฉพาะเมื่อรันหลัง reverse proxy ที่เขียน X-Real-IP ให้ (เช่น nginx ใน
 # docker-compose) — ใช้ให้ rate limit แยกตาม IP ลูกค้าจริง ไม่ใช่ IP ของ proxy
-TRUST_X_REAL_IP = os.getenv("TRUST_X_REAL_IP", "0") == "1"
+TRUST_X_REAL_IP = _env_bool("TRUST_X_REAL_IP", False)
+
+# ปกติ production ให้ nginx เสิร์ฟ /media/ — เปิดค่านี้เฉพาะแพลตฟอร์มที่ไม่มี
+# reverse proxy (เช่น PaaS) แล้วให้ Django เสิร์ฟไฟล์ media เอง (ช้ากว่า)
+SERVE_MEDIA = _env_bool("SERVE_MEDIA", False)
 
 
 # Application definition
@@ -143,6 +163,10 @@ DATABASES = {
         'OPTIONS': {
             'client_encoding': 'UTF8',
         },
+        # Keep connections alive between requests (production); set 0 in dev
+        # when using a DB that closes idle connections aggressively.
+        'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '60' if not DEBUG else '0')),
+        'CONN_HEALTH_CHECKS': True,
     },
 }
 
@@ -230,6 +254,24 @@ MESSAGE_TAGS = {
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# Production: hashed + compressed static files (WhiteNoise). Keep it opt-in so
+# the test suite and `runserver` work without running collectstatic first.
+USE_MANIFEST_STATIC = _env_bool("USE_MANIFEST_STATIC", False)
+if USE_MANIFEST_STATIC:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
+    # Missing files fall back to their normal URL instead of raising 500s.
+    WHITENOISE_MANIFEST_STRICT = False
+
+# Upload limits — slip uploads are capped in products/views.py, but this stops
+# Django from buffering an arbitrarily large request body first.
+FILE_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv("FILE_UPLOAD_MAX_MEMORY_SIZE", str(5 * 1024 * 1024)))
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv("DATA_UPLOAD_MAX_MEMORY_SIZE", str(12 * 1024 * 1024)))
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
@@ -240,37 +282,58 @@ MEDIA_ROOT = BASE_DIR / 'media'
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
-EMAIL_USE_TLS = True
+EMAIL_USE_TLS = _env_bool('EMAIL_USE_TLS', True)
+EMAIL_USE_SSL = _env_bool('EMAIL_USE_SSL', False)
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
 EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '5'))
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@pizzashop.com')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@amazingpizza.local')
+SERVER_EMAIL = os.getenv('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
+ADMINS = [("Admin", email) for email in _env_list("DJANGO_ADMIN_EMAILS")]
 
 LINE_CHANNEL_ACCESS_TOKEN = os.getenv('LINE_CHANNEL_ACCESS_TOKEN')
 LINE_CHANNEL_SECRET = os.getenv('LINE_CHANNEL_SECRET')  
 LINE_ADMIN_USER_ID = os.getenv('LINE_ADMIN_USER_ID')
 
 # ── Cache (ใช้สำหรับ rate limiting) ──
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-    },
-}
+# locmem = เร็วแต่แยกต่อ process (dev/1 worker) · db = ใช้ร่วมกันทุก gunicorn
+# worker (production) — ต้องรัน `manage.py createcachetable` ครั้งแรก
+CACHE_BACKEND = os.getenv("CACHE_BACKEND", "locmem").strip().lower()
+if CACHE_BACKEND in {"db", "database"}:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "django_cache",
+        },
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "amazing-pizza",
+        },
+    }
 
 # ── Production Security ──
 if not DEBUG:
-    SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "True") == "True"
-    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "True") == "True"
-    CSRF_COOKIE_SECURE = os.getenv("CSRF_COOKIE_SECURE", "True") == "True"
+    SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", True)
+    SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", True)
+    CSRF_COOKIE_SECURE = _env_bool("CSRF_COOKIE_SECURE", True)
     SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "31536000"))
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True
+    # HSTS: เปิดครบเพื่อผ่าน check --deploy ; ปิดได้ผ่าน env ถ้ามี subdomain
+    # ที่ยังไม่ใช่ HTTPS (preload ย้อนกลับยาก)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", True)
+    SECURE_HSTS_PRELOAD = _env_bool("SECURE_HSTS_PRELOAD", True)
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_REFERRER_POLICY = "same-origin"
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # Health checks hit the app directly over HTTP inside the container.
+    # SecurityMiddleware strips the leading "/" before matching this pattern.
+    SECURE_REDIRECT_EXEMPT = [r"^healthz/?$"]
 
 # ── Logging ──
+(BASE_DIR / "logs").mkdir(exist_ok=True)
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -286,8 +349,11 @@ LOGGING = {
             "formatter": "verbose",
         },
         "file": {
-            "class": "logging.FileHandler",
+            "class": "logging.handlers.RotatingFileHandler",
             "filename": BASE_DIR / "logs" / "django.log",
+            "maxBytes": 10 * 1024 * 1024,
+            "backupCount": 5,
+            "encoding": "utf-8",
             "formatter": "verbose",
         },
     },
