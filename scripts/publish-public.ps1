@@ -1,20 +1,27 @@
 <#
 .SYNOPSIS
-    Publish Amazing Pizza through Cloudflare Tunnel.
+    Publish Amazing Pizza through a free public HTTPS tunnel.
 
 .DESCRIPTION
     quick (default):
         Starts the Docker stack and a temporary HTTPS URL on trycloudflare.com.
         No Cloudflare account or domain is required. The URL lives while this PC,
-        Docker Desktop and cloudflared stay running.
+        Docker Desktop and cloudflared stay running, but it expires and changes.
+
+    ngrok:
+        Uses your free ngrok static dev domain (fixed HTTPS URL, no credit card).
+        Requires a free ngrok account and one-time `ngrok config add-authtoken`.
 
     named:
-        Uses a named Cloudflare Tunnel for amezing.com + www.amezing.com.
+        Uses a named Cloudflare Tunnel for amezingpizza.com + www.amezingpizza.com.
         Requires cloudflared login in a browser and the domain to be active in
         the same Cloudflare account (nameservers changed at the registrar).
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\publish-public.ps1
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File scripts\publish-public.ps1 -Mode ngrok
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\publish-public.ps1 -Mode named
@@ -24,10 +31,11 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('quick', 'named')]
+    [ValidateSet('quick', 'ngrok', 'named')]
     [string]$Mode = 'quick',
     [string]$TunnelName = 'amazing-pizza',
-    [string[]]$Hostnames = @('amezing.com', 'www.amezing.com'),
+    [string[]]$Hostnames = @('amezingpizza.com', 'www.amezingpizza.com'),
+    [string]$NgrokDomain = 'carmaker-purging-hamper.ngrok-free.dev',
     [switch]$SkipBuild
 )
 
@@ -37,6 +45,55 @@ Set-Location $ProjectRoot
 
 function Write-Step([string]$Message) {
     Write-Host "==> $Message" -ForegroundColor Cyan
+}
+
+function Get-Ngrok {
+    $cmd = Get-Command ngrok -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $wingetLink = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\ngrok.exe'
+    if (Test-Path -LiteralPath $wingetLink) { return $wingetLink }
+    $wingetPackage = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages') -Recurse -Filter 'ngrok.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($wingetPackage) { return $wingetPackage.FullName }
+    foreach ($candidate in @((Join-Path $env:USERPROFILE 'ngrok\ngrok.exe'), (Join-Path $ProjectRoot 'ngrok.exe'))) {
+        if (Test-Path -LiteralPath $candidate) { return $candidate }
+    }
+    throw 'ngrok not found. Install it with: winget install --id Ngrok.Ngrok -e  (then reopen PowerShell) and run this script again.'
+}
+
+function Test-NgrokAuth {
+    $configPaths = @(
+        (Join-Path $env:LOCALAPPDATA 'ngrok\ngrok.yml'),
+        (Join-Path $env:USERPROFILE '.ngrok2\ngrok.yml'),
+        (Join-Path $env:USERPROFILE '.config\ngrok\ngrok.yml'),
+        (Join-Path $env:APPDATA 'ngrok\ngrok.yml')
+    )
+    foreach ($configPath in $configPaths) {
+        if (Test-Path -LiteralPath $configPath) {
+            $configText = [System.IO.File]::ReadAllText($configPath)
+            if ($configText -match '(?m)^\s*authtoken:\s*\S+') { return $true }
+        }
+    }
+    return $false
+}
+
+function Set-EnvValue {
+    param(
+        [string]$Content,
+        [string]$Key,
+        [string]$Value
+    )
+    $pattern = '(?m)^' + [regex]::Escape($Key) + '=([^\r\n]*)$'
+    $match = [regex]::Match($Content, $pattern)
+    $newLine = $Key + '=' + $Value
+    if (-not $match.Success) {
+        if ($Content.Length -gt 0 -and -not $Content.EndsWith("`n")) { $Content += "`n" }
+        return @{ Content = $Content + $newLine + "`n"; Changed = $true }
+    }
+    if ($match.Groups[1].Value -eq $Value) {
+        return @{ Content = $Content; Changed = $false }
+    }
+    $newContent = $Content.Substring(0, $match.Index) + $newLine + $Content.Substring($match.Index + $match.Length)
+    return @{ Content = $newContent; Changed = $true }
 }
 
 function Get-Cloudflared {
@@ -114,6 +171,13 @@ function Ensure-EnvFile {
         $result = Add-EnvListValue -Content $content -Key 'DJANGO_ALLOWED_HOSTS' -Value '.trycloudflare.com'
         $content = $result.Content; if ($result.Changed) { $changed = $true }
         $result = Add-EnvListValue -Content $content -Key 'CSRF_TRUSTED_ORIGINS' -Value 'https://*.trycloudflare.com'
+        $content = $result.Content; if ($result.Changed) { $changed = $true }
+    } elseif ($Mode -eq 'ngrok') {
+        $result = Add-EnvListValue -Content $content -Key 'DJANGO_ALLOWED_HOSTS' -Value $NgrokDomain
+        $content = $result.Content; if ($result.Changed) { $changed = $true }
+        $result = Add-EnvListValue -Content $content -Key 'CSRF_TRUSTED_ORIGINS' -Value ("https://" + $NgrokDomain)
+        $content = $result.Content; if ($result.Changed) { $changed = $true }
+        $result = Set-EnvValue -Content $content -Key 'ADMIN_URL' -Value ("https://" + $NgrokDomain + '/admin-dashboard/orders/')
         $content = $result.Content; if ($result.Changed) { $changed = $true }
     } else {
         foreach ($hostname in $Hostnames) {
@@ -198,6 +262,26 @@ function Wait-PublicHealth {
     return $false
 }
 
+function Wait-NgrokHealth {
+    param(
+        [string]$Url,
+        [int]$TimeoutSeconds = 90
+    )
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    $oldPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        do {
+            $body = & curl.exe -s --max-time 10 -H 'ngrok-skip-browser-warning: true' $Url 2>$null
+            if ($body -match '"status"\s*:\s*"ok"') { return $true }
+            Start-Sleep -Seconds 2
+        } while ((Get-Date) -lt $deadline)
+    } finally {
+        $ErrorActionPreference = $oldPreference
+    }
+    return $false
+}
+
 if (-not (Test-Path -LiteralPath (Join-Path $ProjectRoot 'docker-compose.yml'))) {
     throw 'docker-compose.yml not found. Run this script from the project folder.'
 }
@@ -210,11 +294,57 @@ if (-not (Wait-Url -Url 'http://127.0.0.1:8000/healthz/' -TimeoutSeconds 60)) {
     throw 'Local health check failed (http://127.0.0.1:8000/healthz/). Run: docker compose logs web'
 }
 
+$logDir = Join-Path $ProjectRoot 'logs'
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+
+if ($Mode -eq 'ngrok') {
+    $ngrok = Get-Ngrok
+    if (-not (Test-NgrokAuth)) {
+        throw "ngrok authtoken is not configured yet.`n1. Open https://dashboard.ngrok.com/get-started/your-authtoken and copy your token.`n2. Run once (replace <TOKEN> with your token):`n   & '$ngrok' config add-authtoken <TOKEN>`n3. Run this script again: powershell -ExecutionPolicy Bypass -File scripts\publish-public.ps1 -Mode ngrok"
+    }
+
+    $ngrokPidFile = Join-Path $logDir 'ngrok.pid'
+    $ngrokLogFile = Join-Path $logDir 'ngrok.log'
+    $quickPidFile = Join-Path $logDir 'cloudflared-quick.pid'
+    foreach ($oldPidFile in @($ngrokPidFile, $quickPidFile)) {
+        if (Test-Path -LiteralPath $oldPidFile) {
+            $oldPid = (Get-Content -LiteralPath $oldPidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
+            if ($oldPid -match '^\d+$') { Stop-Process -Id ([int]$oldPid) -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    if (Test-Path -LiteralPath $ngrokLogFile) { Remove-Item -LiteralPath $ngrokLogFile -Force -ErrorAction SilentlyContinue }
+
+    $publicUrl = 'https://' + $NgrokDomain
+    Write-Step "Opening ngrok tunnel on $publicUrl ..."
+    $process = Start-Process -FilePath $ngrok `
+        -ArgumentList @('http', 'http://127.0.0.1:8000', ("--url=" + $NgrokDomain), ("--log=" + $ngrokLogFile), '--log-format=logfmt', '--log-level=info') `
+        -WindowStyle Hidden -PassThru
+    Set-Content -LiteralPath $ngrokPidFile -Value $process.Id -Encoding ascii
+
+    Write-Step 'Checking the public HTTPS URL...'
+    if (-not (Wait-NgrokHealth -Url ($publicUrl + '/healthz/') -TimeoutSeconds 75)) {
+        $tail = ''
+        if (Test-Path -LiteralPath $ngrokLogFile) {
+            $tail = (Get-Content -LiteralPath $ngrokLogFile -Tail 10 -ErrorAction SilentlyContinue) -join "`n"
+        }
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        throw "ngrok URL did not become healthy: $publicUrl`nLog tail:`n$tail`n(If you already claimed the domain for another agent, stop that agent first.)"
+    }
+
+    Write-Host ''
+    Write-Host 'Amazing Pizza is LIVE on a fixed free ngrok URL:' -ForegroundColor Green
+    Write-Host "  $publicUrl" -ForegroundColor Green
+    Write-Host "  $publicUrl/healthz/  -> 200 OK"
+    Write-Host ''
+    Write-Host "Keep this PC awake and Docker Desktop running. ngrok PID: $($process.Id)"
+    Write-Host "Stop the tunnel:  Stop-Process -Id $($process.Id)"
+    Write-Host 'Note: ngrok Free shows a one-time warning page to visitors - click "Visit Site".'
+    exit 0
+}
+
 $cloudflared = Get-Cloudflared
 
 if ($Mode -eq 'quick') {
-    $logDir = Join-Path $ProjectRoot 'logs'
-    New-Item -ItemType Directory -Force -Path $logDir | Out-Null
     $pidFile = Join-Path $logDir 'cloudflared-quick.pid'
     $logFile = Join-Path $logDir 'cloudflared-quick.log'
 
@@ -265,7 +395,7 @@ if ($Mode -eq 'quick') {
     Write-Host ''
     Write-Host "Keep this PC awake and Docker Desktop running. Quick tunnel PID: $($process.Id)"
     Write-Host "Stop the tunnel:  Stop-Process -Id $($process.Id)"
-    Write-Host 'For the real domain (amezing.com), run:  powershell -ExecutionPolicy Bypass -File scripts\publish-public.ps1 -Mode named'
+    Write-Host 'For the real domain (amezingpizza.com), run:  powershell -ExecutionPolicy Bypass -File scripts\publish-public.ps1 -Mode named'
     exit 0
 }
 
