@@ -1,6 +1,6 @@
 # Deployment & Demo Guide
 
-> **สถานะปัจจุบัน:** ยังไม่มีการ deploy สาธารณะและยังไม่มีลิงก์ใช้งานจริง เอกสารนี้เป็น checklist สำหรับนำระบบขึ้น server ทดสอบ/ส่งงาน กรอกผลจริงด้านล่างหลัง deploy เสร็จแล้ว **ห้ามใส่ URL ปลอมหรือ secret ลงไฟล์นี้**
+> **สถานะปัจจุบัน (20 Dec 2026):** ระบบรันผ่าน Docker Compose + Cloudflare Quick Tunnel บน HTTPS ได้แล้ว (`/healthz/` = 200, หน้าเว็บหลัก = 200) — ลิงก์ Quick Tunnel เป็นลิงก์ชั่วคราวและเปลี่ยนทุกครั้งที่รัน ส่วนโดเมน `amezing.com` ยังต้องเปลี่ยน nameservers ที่ GoDaddy ไป Cloudflare ก่อนจึงจะรัน named tunnel ได้ (ดู README หัวข้อ Deploy ขึ้นเว็บ และ `scripts/publish-public.ps1`) เอกสารนี้เป็น checklist สำหรับนำระบบขึ้น server ทดสอบ/ส่งงาน กรอกผลจริงด้านล่างหลัง deploy เสร็จแล้ว **ห้ามใส่ URL ปลอมหรือ secret ลงไฟล์นี้**
 
 ---
 
@@ -117,10 +117,10 @@ python manage.py runserver 0.0.0.0:8000
 
 | รายการ | ค่า |
 |--------|-----|
-| URL ที่ใช้งาน | _ยังไม่มี — รอกรอก_ |
-| วันที่ deploy | _ยังไม่มี_ |
-| วิธีรัน (runserver / gunicorn / IIS / อื่น) | _ยังไม่มี_ |
-| ผล `check --deploy` | _ยังไม่ได้รัน_ |
+| URL ที่ใช้งาน | Cloudflare Quick Tunnel (HTTPS) — ตรวจ `/healthz/` = 200 วันที่ 20 Dec 2026; ลิงก์ชั่วคราว เปลี่ยนทุกครั้งที่รัน; โดเมน `amezing.com` รอเปลี่ยน NS ที่ GoDaddy → Cloudflare |
+| วันที่ deploy | 20 Dec 2026 (public preview) |
+| วิธีรัน (runserver / gunicorn / IIS / อื่น) | Docker Compose (web gunicorn + nginx + PostgreSQL 18 + OCR) + Cloudflare Quick Tunnel (`scripts/publish-public.ps1`) |
+| ผล `check --deploy` | ผ่าน — `System check identified no issues (0 silenced).` |
 | Google OAuth บนโดเมนจริง | _ยังไม่ได้ทดสอบ_ |
 | LINE / SMTP จริง | _ยังไม่ได้ทดสอบ_ |
 | UAT โดยเจ้าของร้าน | _ยังไม่ได้ทำ — ดู `TEST_CASES_AND_UAT.md` ข้อ 4.8_ |

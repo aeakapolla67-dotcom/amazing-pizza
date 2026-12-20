@@ -38,6 +38,17 @@ docker compose logs -f web          # log เรียลไทม์ (Ctrl+C �
 docker compose exec web python manage.py check
 ```
 
+## เปิดเว็บสาธารณะชั่วคราว (Cloudflare Quick Tunnel)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\publish-public.ps1
+```
+
+- สคริปต์จะเปิด Docker stack ให้เอง แล้วพิมพ์ลิงก์ `https://<random>.trycloudflare.com`
+- ต้องเปิดเครื่อง + Docker Desktop + cloudflared ค้างไว้ตลอดที่ต้องการให้เว็บออนไลน์
+- หยุด tunnel: `Stop-Process -Id <PID>` (สคริปต์แสดง PID ให้) — ดับเบิลคลิกปิดเครื่องก็หลุดเช่นกัน
+- โดเมนจริง `amezing.com`: ต้องเปลี่ยน nameservers ที่ GoDaddy เป็น Cloudflare ก่อน แล้วรัน `scripts\publish-public.ps1 -Mode named`
+
 ข้อมูล (DB/บัญชี/media) อยู่ใน **volumes เก็บไว้** — ปิด-เปิดแล้วไม่หาย
 (ไม่ใช้ `down -v`). อย่าใช้ `docker compose down -v`, `docker stop/rm` มั่ว
 (มี container โปรเจกต์อื่น paused อยู่บนเครื่อง; ดู `docs/DOCKER.md`).

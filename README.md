@@ -100,11 +100,25 @@ docker compose logs -f web
 - ครั้งแรกสร้างผู้ดูแล: `docker compose exec web python manage.py createsuperuser`
 - สร้างค่าสมมติต้นทุน–กำไร: `docker compose exec web python manage.py seed_assumed_costs`
 
-### 3. โดเมน + HTTPS
-- ชี้ DNS มาที่ server แล้ววาง reverse proxy ด้านนอก (Cloudflare / Caddy / IIS / nginx host) เพื่อ terminate TLS → ส่งต่อไปที่ `http://127.0.0.1:${WEB_PORT}`
+### 3. โดเมน + HTTPS (Cloudflare Tunnel หรือ reverse proxy)
+- **พรีวิวสาธารณะทันที (ไม่ต้องมีโดเมน/บัญชี Cloudflare):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File scripts\publish-public.ps1
+  ```
+  สคริปต์จะเปิด Docker stack + Cloudflare Quick Tunnel, เติม `.trycloudflare.com` ใน `.env` ให้อัตโนมัติ แล้วพิมพ์ลิงก์ `https://<random>.trycloudflare.com` ที่ใช้งานได้จริง — ลิงก์จะอยู่นานเท่าที่เครื่องนี้เปิดอยู่ (สำหรับทดสอบ/ส่งงาน)
+- **โดเมนจริง `amezing.com` + `www.amezing.com`:**
+  1. เพิ่มโดเมนเข้า Cloudflare account แล้วเปลี่ยน nameservers ที่ registrar (ปัจจุบันคือ GoDaddy) เป็น nameserver ของ Cloudflare จนสถานะเป็น **Active** (ทำจากโค้ดไม่ได้)
+  2. รัน:
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File scripts\publish-public.ps1 -Mode named
+     ```
+     ครั้งแรกจะเปิด browser ให้ login Cloudflare แล้วสร้าง/ผูก tunnel + DNS record ให้เอง
+  3. ตรวจ: `curl -fsS https://amezing.com/healthz/` ต้องได้ `{"status": "ok", "database": "up"}`
+- ถ้ามี server อยู่แล้วและไม่ใช้ Tunnel: ชี้ DNS มาที่ server แล้ววาง reverse proxy ด้านนอก (Caddy / IIS / nginx host) เพื่อ terminate TLS → ส่งต่อไปที่ `http://127.0.0.1:${WEB_PORT}`
 - proxy ด้านนอกควรส่ง `X-Forwarded-Proto: https` (และ `X-Forwarded-For`) เข้ามา — nginx ภายในส่งต่อให้ Django ผ่าน `SECURE_PROXY_SSL_HEADER`
-- Google OAuth: เพิ่ม `https://<domain>/accounts/google/login/callback/` ใน Authorized redirect URIs
+- Google OAuth: เพิ่ม `https://<domain>/accounts/google/login/callback/` ใน Authorized redirect URIs (ถ้าใช้ quick tunnel ให้เพิ่ม `https://<random>.trycloudflare.com/accounts/google/login/callback/` ด้วย)
 - ตรวจก่อนเปิดใช้จริง: `docker compose exec web python manage.py check --deploy` ต้องไม่มี warning
+- ⚠️ **Cloudflare Pages / Workers แบบ static deploy โปรเจกต์นี้ไม่ได้** — ระบบต้องรัน Django + PostgreSQL + OCR เป็น container หากเห็น error `Could not detect a directory containing static files` แปลว่าเลือกแพลตฟอร์มผิด ไม่ใช่บั๊กของเว็บ ให้ใช้ Docker + Tunnel/VPS ตามด้านบน
 
 ### 4. สำรองข้อมูลและงานประจำ
 ```bash
