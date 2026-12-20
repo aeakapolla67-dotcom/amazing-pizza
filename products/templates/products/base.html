@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=8">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -211,7 +211,7 @@
             </div>
             <div class="chatbot-input">
                 <input type="text" id="chatInput" placeholder="พิมพ์ข้อความ..." onkeydown="if(event.key==='Enter') sendChat()">
-                <button onclick="sendChat()">
+                <button id="chatSendBtn" onclick="sendChat()" aria-label="ส่งข้อความ">
                     <i class="bi bi-send-fill"></i>
                 </button>
             </div>
@@ -549,6 +549,10 @@
         var input = document.getElementById('chatInput');
         var msg = input.value.trim();
         if (!msg) return;
+        var sendBtn = document.getElementById('chatSendBtn');
+        var endSendLoading = (sendBtn && typeof beginButtonLoading === 'function')
+            ? beginButtonLoading(sendBtn, '')
+            : function() {};
         input.value = '';
         input.focus();
         addMessage(msg, 'user');
@@ -646,7 +650,8 @@
                 addMessage('⚠️ เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง', 'bot');
             }
             document.getElementById('chatInput').focus();
-        });
+        })
+        .finally(function() { endSendLoading(); });
     }
 
     // ── Popup ──
@@ -711,8 +716,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="{% static 'css/js/main.js' %}?v=qty1"></script>
-<script src="{% static 'css/js/cart.js' %}?v=3"></script>
+<script src="{% static 'css/js/main.js' %}?v=fb2"></script>
+<script src="{% static 'css/js/cart.js' %}?v=fb4"></script>
 <script>
 var _cartData = null;
 var DEFAULT_PRODUCT_IMAGE = "{% static 'images/dough-stack.svg' %}";
@@ -736,7 +741,7 @@ function renderMiniCart(data) {
     data.items.forEach(function(item) {
       const img = '<img src="'+escapeHtml(item.image || DEFAULT_PRODUCT_IMAGE)+'" style="width:48px;height:48px;object-fit:cover;object-position:center;border-radius:12px" onerror="this.onerror=null;this.src=DEFAULT_PRODUCT_IMAGE">';
       var boxLabel = item.box ? ' <span style="font-size:0.7rem;color:#16A34A;">📦+'+(item.box_price||0)+'</span>' : '';
-      h += '<div class="d-flex align-items-center gap-2 mb-3">'+img+'<div class="flex-grow-1" style="font-size:0.9rem"><div class="fw-semibold text-truncate" style="max-width:200px">'+escapeHtml(item.name)+boxLabel+'</div><small class="text-muted">×'+item.qty+' — '+item.price.toFixed(2)+' บ.</small></div><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3" onclick="miniCartDecrease('+item.id+')">−</button><button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3" onclick="miniCartIncrease('+item.id+')">+</button><button class="btn btn-sm btn-outline-danger py-0 px-2 rounded-3" onclick="miniCartRemove('+item.id+')">✕</button></div></div>';
+      h += '<div class="d-flex align-items-center gap-2 mb-3">'+img+'<div class="flex-grow-1" style="font-size:0.9rem"><div class="fw-semibold text-truncate" style="max-width:200px">'+escapeHtml(item.name)+boxLabel+'</div><small class="text-muted">×'+item.qty+' — '+item.price.toFixed(2)+' บ.</small></div><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3" onclick="miniCartDecrease('+item.id+', this)" aria-label="ลดจำนวน">−</button><button class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-3" onclick="miniCartIncrease('+item.id+', this)" aria-label="เพิ่มจำนวน">+</button><button class="btn btn-sm btn-outline-danger py-0 px-2 rounded-3" onclick="miniCartRemove('+item.id+', this)" aria-label="ลบสินค้า">✕</button></div></div>';
     });
     c.innerHTML = h;
     if (t) t.innerText = data.total.toFixed(2)+' บาท';
@@ -744,7 +749,7 @@ function renderMiniCart(data) {
 }
 
 function refreshMiniCart() {
-  fetch('/cart/mini-api/').then(function(r) { return r.json(); }).then(renderMiniCart);
+  fetch('/cart/mini-api/').then(function(r) { return r.json(); }).then(renderMiniCart).catch(function() {});
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -772,26 +777,44 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 });
 
-function miniCartIncrease(itemId) {
-  apiPost('/cart/increase-ajax/'+itemId+'/').then(function(r) { return r.json(); }).then(function(d) {
-    if (!d.success) return;
-    updateCartCount(d.cart_count);
-    refreshMiniCart();
-  });
+function miniCartRequest(url, btn, loadingText) {
+  if (btn && btn.__fbLoading) return;
+  if (btn && typeof setButtonLoading === 'function') setButtonLoading(btn, loadingText || '');
+  apiPost(url)
+    .then(function(r) {
+      if (r.status === 401) {
+        window.location.href = '/accounts/login/?next=' + encodeURIComponent(window.location.pathname);
+        return null;
+      }
+      return r.json().catch(function() { return {}; }).then(function(d) {
+        if (!r.ok && d && !d.error) d.error = 'อัปเดตตะกร้าไม่สำเร็จ';
+        return d || {};
+      });
+    })
+    .then(function(d) {
+      if (d === null) return;
+      if (!d.success) {
+        if (typeof showToast === 'function') showToast(d.error || 'อัปเดตตะกร้าไม่สำเร็จ', 'error');
+        return;
+      }
+      updateCartCount(d.cart_count);
+      refreshMiniCart();
+    })
+    .catch(function() {
+      if (typeof showToast === 'function') showToast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง', 'error');
+    })
+    .finally(function() {
+      if (btn && typeof setButtonIdle === 'function') setButtonIdle(btn);
+    });
 }
-function miniCartDecrease(itemId) {
-  apiPost('/cart/decrease-ajax/'+itemId+'/').then(function(r) { return r.json(); }).then(function(d) {
-    if (!d.success) return;
-    updateCartCount(d.cart_count);
-    refreshMiniCart();
-  });
+function miniCartIncrease(itemId, btn) {
+  miniCartRequest('/cart/increase-ajax/' + itemId + '/', btn, '');
 }
-function miniCartRemove(itemId) {
-  apiPost('/cart/remove-ajax/'+itemId+'/').then(function(r) { return r.json(); }).then(function(d) {
-    if (!d.success) return;
-    updateCartCount(d.cart_count);
-    refreshMiniCart();
-  });
+function miniCartDecrease(itemId, btn) {
+  miniCartRequest('/cart/decrease-ajax/' + itemId + '/', btn, '');
+}
+function miniCartRemove(itemId, btn) {
+  miniCartRequest('/cart/remove-ajax/' + itemId + '/', btn, '');
 }
 </script>
 

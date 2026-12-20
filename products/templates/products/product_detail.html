@@ -101,7 +101,7 @@
                     <div class="col">
                         {% if user.is_authenticated %}
                         <button class="btn btn-primary-custom btn-lg w-100 fw-bold btn-ripple"
-                                onclick="addToCart({{ product.id }}, getQty(), document.getElementById('withBox').checked)" id="addBtn">
+                                onclick="addToCart({{ product.id }}, getQty(), document.getElementById('withBox').checked, this)" id="addBtn">
                             <i class="bi bi-cart-plus me-2"></i>เพิ่มลงตะกร้า
                         </button>
                         {% else %}

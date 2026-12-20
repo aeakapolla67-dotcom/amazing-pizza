@@ -36,13 +36,13 @@
           </div>
           {% else %}
           <form method="post" enctype="multipart/form-data" action="{% url 'notify_payment' order.pk %}"
-                onsubmit="var b=this.querySelector('button[type=submit]'); if(window.__slipSubmitting){return false;} window.__slipSubmitting=true; if(b){b.disabled=true;b.innerHTML='<i class=\'bi bi-hourglass-split me-1\'></i>กำลังส่งสลิป...';} return true;">
+                onsubmit="if(window.__slipSubmitting){return false;} window.__slipSubmitting=true;">
             {% csrf_token %}
             <div class="mb-3">
               <label class="form-label fw-semibold small">อัปโหลดสลิปการโอน</label>
               <input type="file" name="slip" class="form-control-custom w-100" accept="image/*" required>
             </div>
-            <button type="submit" class="btn btn-success-custom btn-ripple w-100"><i class="bi bi-upload me-1"></i>แจ้งชำระเงิน</button>
+            <button type="submit" class="btn btn-success-custom btn-ripple w-100" data-loading-text="กำลังส่งสลิป..."><i class="bi bi-upload me-1"></i>แจ้งชำระเงิน</button>
           </form>
           {% endif %}
         {% elif order.payment_method == "cod" %}

@@ -200,8 +200,13 @@
 document.getElementById('checkoutBtn')?.addEventListener('click', async function(e) {
   if (_togglePending > 0) {
     e.preventDefault();
-    this.innerHTML = '<i class="bi bi-hourglass-split"></i> กำลังบันทึก...';
-    this.style.pointerEvents = 'none';
+    if (this.__fbLoading) return;
+    if (typeof setButtonLoading === 'function') {
+      setButtonLoading(this, 'กำลังบันทึก...');
+    } else {
+      this.innerHTML = '<i class="bi bi-hourglass-split"></i> กำลังบันทึก...';
+      this.style.pointerEvents = 'none';
+    }
     await new Promise(function(resolve) {
       var check = setInterval(function() {
         if (_togglePending === 0) {

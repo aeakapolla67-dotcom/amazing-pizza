@@ -119,7 +119,7 @@
     </div>
     <div class="admin-chat-input">
       <input type="text" id="adminChatInput" placeholder="พิมพ์ข้อความ..." onkeydown="if(event.key==='Enter') sendAdminChat()">
-      <button onclick="sendAdminChat()"><i class="bi bi-send-fill"></i></button>
+      <button id="adminChatSendBtn" onclick="sendAdminChat()" aria-label="ส่งข้อความ"><i class="bi bi-send-fill"></i></button>
     </div>
   </div>
   <button class="admin-chat-toggle" id="adminChatToggle" onclick="toggleAdminChat()">
@@ -241,6 +241,10 @@ function sendAdminChat() {
   var input = document.getElementById('adminChatInput');
   var msg = input.value.trim();
   if (!msg) return;
+  var sendBtn = document.getElementById('adminChatSendBtn');
+  var endSendLoading = (sendBtn && typeof beginButtonLoading === 'function')
+    ? beginButtonLoading(sendBtn, '')
+    : function() {};
   input.value = '';
   input.focus();
   addAdminMsg(msg, 'user');
@@ -312,7 +316,8 @@ function sendAdminChat() {
     hideAdminTyping();
     addAdminMsg('⚠️ ระบบขัดข้อง (' + e.message + ')', 'bot');
     document.getElementById('adminChatInput').focus();
-  });
+  })
+  .finally(function() { endSendLoading(); });
 }
 </script>
 {% endif %}

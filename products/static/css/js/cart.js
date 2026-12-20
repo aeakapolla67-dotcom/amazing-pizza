@@ -90,10 +90,12 @@ function updateSummaryItem(itemId, data) {
 
 let _togglePending = 0;
 
-// Item ids with a quantity request currently in flight — blocks new +/- clicks
+// Item ids with a cart request currently in flight — blocks new +/- clicks
 // on that same item until the response lands, so a fast double-click can't
 // race two requests and leave the displayed total out of sync with the DB.
 const _pendingQtyItems = new Set();
+const _queuedQty = new Map();
+const _qtyCommitted = new Map();
 
 // Cart-wide total/count only ever come from the most recently issued
 // mutation. Without this, acting on two different items in quick succession
@@ -101,6 +103,35 @@ const _pendingQtyItems = new Set();
 // land out of order, and an older response's total overwrites the newer,
 // correct one — leaving the displayed total stuck out of sync with the cart.
 let _cartUpdateSeq = 0;
+
+function setCartItemBusy(itemId, busy) {
+  const card = document.getElementById(`item-${itemId}`);
+  if (!card) return;
+  card.classList.toggle('is-updating', !!busy);
+  if (busy) card.setAttribute('aria-busy', 'true');
+  else card.removeAttribute('aria-busy');
+}
+
+function cartJson(res) {
+  if (res.status === 401) {
+    const err = new Error('unauthorized');
+    err.handled = true;
+    window.location.href = '/accounts/login/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+    throw err;
+  }
+  return res.json().catch(function() { return {}; }).then(function(data) {
+    if (!res.ok && data && !data.error) {
+      data.error = 'อัปเดตตะกร้าไม่สำเร็จ (HTTP ' + res.status + ')';
+    }
+    return data || {};
+  });
+}
+
+function cartErrorToast(err) {
+  if (err && err.handled) return;
+  const msg = (err && err.userMessage) || 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง';
+  if (typeof showToast === 'function') showToast(msg, 'error');
+}
 
 function applyCartTotals(seq, data) {
   if (seq !== _cartUpdateSeq) return;
@@ -123,69 +154,132 @@ function apiPost(url, body) {
 function increaseItem(itemId) {
   if (_pendingQtyItems.has(itemId)) return;
   _pendingQtyItems.add(itemId);
+  setCartItemBusy(itemId, true);
   const seq = ++_cartUpdateSeq;
-  apiPost(`/cart/increase-ajax/${itemId}/`).then(res => res.json()).then(data => {
-    if (!data.success) return;
-    applyCartTotals(seq, data);
-    if (typeof loadMiniCart === 'function') loadMiniCart();
-    const qty = document.getElementById(`qty-${itemId}`);
-    const subtotal = document.getElementById(`subtotal-${itemId}`);
-    if (qty) setQtyDisplay(itemId, data.quantity);
-    if (subtotal) subtotal.innerText = Number(data.subtotal).toFixed(2);
-    updateSummaryItem(itemId, data);
-  }).finally(() => _pendingQtyItems.delete(itemId));
+  apiPost(`/cart/increase-ajax/${itemId}/`)
+    .then(cartJson)
+    .then(function(data) {
+      if (!data.success) {
+        if (typeof showToast === 'function') showToast(data.error || 'ไม่สามารถเพิ่มจำนวนได้', 'error');
+        return;
+      }
+      applyCartTotals(seq, data);
+      if (typeof loadMiniCart === 'function') loadMiniCart();
+      const qty = document.getElementById(`qty-${itemId}`);
+      const subtotal = document.getElementById(`subtotal-${itemId}`);
+      if (qty) setQtyDisplay(itemId, data.quantity);
+      _qtyCommitted.set(itemId, data.quantity);
+      if (subtotal) subtotal.innerText = Number(data.subtotal).toFixed(2);
+      updateSummaryItem(itemId, data);
+    })
+    .catch(cartErrorToast)
+    .finally(function() {
+      _pendingQtyItems.delete(itemId);
+      setCartItemBusy(itemId, false);
+    });
 }
 
 function decreaseItem(itemId) {
   if (_pendingQtyItems.has(itemId)) return;
   _pendingQtyItems.add(itemId);
+  setCartItemBusy(itemId, true);
   const seq = ++_cartUpdateSeq;
-  apiPost(`/cart/decrease-ajax/${itemId}/`).then(res => res.json()).then(data => {
-    if (!data.success) {
-      if (data.error && typeof showToast === 'function') showToast(data.error, 'error');
-      return;
-    }
-    if (data.removed) {
-      const card = document.getElementById(`item-${itemId}`);
-      if (card) card.remove();
-      removeSummaryItem(itemId);
-      checkCartEmpty();
-    } else {
-      setQtyDisplay(itemId, data.quantity);
-      document.getElementById(`subtotal-${itemId}`).innerText = data.subtotal.toFixed(2);
-      updateSummaryItem(itemId, data);
-    }
-    applyCartTotals(seq, data);
-    if (typeof loadMiniCart === 'function') loadMiniCart();
-  }).finally(() => _pendingQtyItems.delete(itemId));
+  apiPost(`/cart/decrease-ajax/${itemId}/`)
+    .then(cartJson)
+    .then(function(data) {
+      if (!data.success) {
+        if (typeof showToast === 'function') showToast(data.error || 'ไม่สามารถลดจำนวนได้', 'error');
+        return;
+      }
+      if (data.removed) {
+        _qtyCommitted.delete(itemId);
+        _queuedQty.delete(itemId);
+        const card = document.getElementById(`item-${itemId}`);
+        if (card) card.remove();
+        removeSummaryItem(itemId);
+        checkCartEmpty();
+      } else {
+        _qtyCommitted.set(itemId, data.quantity);
+        setQtyDisplay(itemId, data.quantity);
+        const subtotal = document.getElementById(`subtotal-${itemId}`);
+        if (subtotal) subtotal.innerText = data.subtotal.toFixed(2);
+        updateSummaryItem(itemId, data);
+      }
+      applyCartTotals(seq, data);
+      if (typeof loadMiniCart === 'function') loadMiniCart();
+    })
+    .catch(cartErrorToast)
+    .finally(function() {
+      _pendingQtyItems.delete(itemId);
+      setCartItemBusy(itemId, false);
+    });
 }
 
 function removeItem(itemId) {
+  if (_pendingQtyItems.has(itemId)) return;
   clearTimeout(_qtyTimers.get(itemId)); _qtyTimers.delete(itemId);
+  _queuedQty.delete(itemId);
+  _pendingQtyItems.add(itemId);
+  setCartItemBusy(itemId, true);
   const seq = ++_cartUpdateSeq;
-  apiPost(`/cart/remove-ajax/${itemId}/`).then(res => res.json()).then(data => {
-    if (!data.success) return;
-    document.getElementById(`item-${itemId}`)?.remove();
-    removeSummaryItem(itemId);
-    checkCartEmpty();
-    applyCartTotals(seq, data);
-    if (typeof loadMiniCart === 'function') loadMiniCart();
-  });
+  apiPost(`/cart/remove-ajax/${itemId}/`)
+    .then(cartJson)
+    .then(function(data) {
+      if (!data.success) {
+        if (typeof showToast === 'function') showToast(data.error || 'ไม่สามารถลบสินค้าได้', 'error');
+        return;
+      }
+      _qtyCommitted.delete(itemId);
+      document.getElementById(`item-${itemId}`)?.remove();
+      removeSummaryItem(itemId);
+      checkCartEmpty();
+      applyCartTotals(seq, data);
+      if (typeof loadMiniCart === 'function') loadMiniCart();
+      if (typeof showToast === 'function') showToast('ลบสินค้าออกจากตะกร้าแล้ว', 'success');
+    })
+    .catch(cartErrorToast)
+    .finally(function() {
+      _pendingQtyItems.delete(itemId);
+      setCartItemBusy(itemId, false);
+    });
 }
 
 function toggleBox(itemId) {
+  const existingCard = document.getElementById(`item-${itemId}`);
+  const existingCb = existingCard ? existingCard.querySelector('input[type="checkbox"]') : null;
+  if (_pendingQtyItems.has(itemId)) {
+    if (existingCb) existingCb.checked = !existingCb.checked;
+    return;
+  }
+  _pendingQtyItems.add(itemId);
   _togglePending++;
+  setCartItemBusy(itemId, true);
+  const checkbox = existingCb;
   const seq = ++_cartUpdateSeq;
-  apiPost(`/cart/toggle-box-ajax/${itemId}/`).then(res => res.json()).then(data => {
-    if (!data.success) return;
-    const subtotal = document.getElementById(`subtotal-${itemId}`);
-    if (subtotal) subtotal.innerText = Number(data.subtotal).toFixed(2);
-    updateSummaryItem(itemId, data);
-    applyCartTotals(seq, data);
-    if (typeof refreshMiniCart === 'function') refreshMiniCart();
-  }).catch(function() {}).then(function() {
-    _togglePending = Math.max(0, _togglePending - 1);
-  });
+  apiPost(`/cart/toggle-box-ajax/${itemId}/`)
+    .then(cartJson)
+    .then(function(data) {
+      if (!data.success) {
+        if (checkbox) checkbox.checked = !checkbox.checked;
+        if (typeof showToast === 'function') showToast(data.error || 'ไม่สามารถเปลี่ยนตัวเลือกกล่องได้', 'error');
+        return;
+      }
+      const subtotal = document.getElementById(`subtotal-${itemId}`);
+      if (subtotal) subtotal.innerText = Number(data.subtotal).toFixed(2);
+      updateSummaryItem(itemId, data);
+      applyCartTotals(seq, data);
+      if (typeof refreshMiniCart === 'function') refreshMiniCart();
+      if (typeof showToast === 'function') showToast(data.with_box ? '📦 รับกล่องแล้ว' : 'ไม่รับกล่องแล้ว', 'success');
+    })
+    .catch(function(err) {
+      if (checkbox) checkbox.checked = !checkbox.checked;
+      cartErrorToast(err);
+    })
+    .finally(function() {
+      _togglePending = Math.max(0, _togglePending - 1);
+      _pendingQtyItems.delete(itemId);
+      setCartItemBusy(itemId, false);
+    });
 }
 
 // ---------------- Qty control: manual entry + hold-to-repeat ----------------
@@ -236,16 +330,29 @@ function setQuantity(itemId, rawQty) {
   if (isNaN(qty)) { setQtyDisplay(itemId, currentQty(itemId)); return; }
   const min = readMin(itemId), max = readMax(itemId);
   const clamped = Math.min(max, Math.max(min, qty));
-  const seq = ++_cartUpdateSeq;
+  if (_pendingQtyItems.has(itemId)) {
+    // Keep only the latest requested value and send it when the current request ends.
+    _queuedQty.set(itemId, clamped);
+    return;
+  }
   _pendingQtyItems.add(itemId);
+  setCartItemBusy(itemId, true);
+  const prevQty = _qtyCommitted.has(itemId) ? _qtyCommitted.get(itemId) : clamped;
+  const seq = ++_cartUpdateSeq;
   apiPost('/cart/set-quantity-ajax/' + itemId + '/', { quantity: clamped })
-    .then(res => res.json())
-    .then(data => {
+    .then(cartJson)
+    .then(function(data) {
       if (!data.success) {
-        if (data.error && typeof showToast === 'function') showToast(data.error, 'error');
-        setQtyDisplay(itemId, (data.quantity != null) ? data.quantity : clamped);
+        if (data.quantity != null) {
+          _qtyCommitted.set(itemId, data.quantity);
+          setQtyDisplay(itemId, data.quantity);
+        } else {
+          setQtyDisplay(itemId, prevQty);
+        }
+        if (typeof showToast === 'function') showToast(data.error || 'ไม่สามารถอัปเดตจำนวนได้', 'error');
         return;
       }
+      _qtyCommitted.set(itemId, data.quantity);
       setQtyDisplay(itemId, data.quantity);
       const subtotal = document.getElementById('subtotal-' + itemId);
       if (subtotal) subtotal.innerText = Number(data.subtotal).toFixed(2);
@@ -253,8 +360,20 @@ function setQuantity(itemId, rawQty) {
       applyCartTotals(seq, data);
       if (typeof loadMiniCart === 'function') loadMiniCart();
     })
-    .catch(function() {})
-    .finally(() => _pendingQtyItems.delete(itemId));
+    .catch(function(err) {
+      // Network / server error: revert optimistic quantity to the last confirmed value.
+      setQtyDisplay(itemId, prevQty);
+      cartErrorToast(err);
+    })
+    .finally(function() {
+      _pendingQtyItems.delete(itemId);
+      setCartItemBusy(itemId, false);
+      if (_queuedQty.has(itemId)) {
+        const nextQty = _queuedQty.get(itemId);
+        _queuedQty.delete(itemId);
+        setQuantity(itemId, nextQty);
+      }
+    });
 }
 
 function stepQty(itemId, delta) {
@@ -292,6 +411,8 @@ function bindQtyHolds() {
   document.querySelectorAll('input.qty-input[data-item-id]').forEach(function(inp) {
     if (inp._qtyBound) return; inp._qtyBound = true;
     const itemId = parseInt(inp.getAttribute('data-item-id'), 10);
+    const initQty = parseInt(inp.value, 10);
+    if (!_qtyCommitted.has(itemId) && !isNaN(initQty)) _qtyCommitted.set(itemId, initQty);
     inp.addEventListener('change', function() { onQtyInput(itemId, inp); });
     inp.addEventListener('keydown', function(e) {
       if (e.key === 'Enter') { e.preventDefault(); onQtyInput(itemId, inp); inp.blur(); }

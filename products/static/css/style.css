@@ -251,6 +251,63 @@ body::before {
   to { transform: scale(4); opacity: 0; }
 }
 
+/* ─── Unified button loading / feedback states ─── */
+@keyframes fbSpin {
+  to { transform: rotate(360deg); }
+}
+.btn-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.4em;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: fbSpin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+.btn-spinner:last-child {
+  margin-right: 0;
+}
+.is-loading {
+  pointer-events: none;
+  cursor: progress;
+  opacity: 0.85;
+}
+/* Chat can queue follow-up messages while a reply streams: keep clicks/Enter usable */
+.chatbot-input button.is-loading,
+.admin-chat-input button.is-loading,
+.admin-chat-page .btn.is-loading {
+  pointer-events: auto;
+}
+/* Cart item busy overlay */
+.cart-card {
+  position: relative;
+}
+.cart-card.is-updating {
+  pointer-events: none;
+}
+.cart-card.is-updating > .card-inner {
+  opacity: 0.5;
+  transition: opacity 0.15s ease;
+}
+.cart-card.is-updating::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 3px solid rgba(229, 57, 53, 0.25);
+  border-top-color: #E53935;
+  border-radius: 50%;
+  animation: fbSpin 0.7s linear infinite;
+  z-index: 3;
+  pointer-events: none;
+}
+
 /* ─── Cards ─── */
 .card-custom {
   background: var(--card);

@@ -62,7 +62,7 @@
     </div>
     <div class="d-flex border-top p-2 gap-2" style="background:#fff;">
       <input type="text" id="adminFullChatInput" class="form-control rounded-pill" placeholder="พิมพ์คำถาม..." style="border:1px solid #e5e7eb;" onkeydown="if(event.key==='Enter') sendFullAdminChat()">
-      <button class="btn btn-primary-custom rounded-pill px-3" onclick="sendFullAdminChat()"><i class="bi bi-send-fill"></i></button>
+      <button id="adminFullChatSendBtn" class="btn btn-primary-custom rounded-pill px-3" onclick="sendFullAdminChat()" aria-label="ส่งข้อความ"><i class="bi bi-send-fill"></i></button>
     </div>
   </div>
 </div>
@@ -167,6 +167,10 @@ function sendFullAdminChat() {
   var input = document.getElementById('adminFullChatInput');
   var msg = input.value.trim();
   if (!msg) return;
+  var sendBtn = document.getElementById('adminFullChatSendBtn');
+  var endSendLoading = (sendBtn && typeof beginButtonLoading === 'function')
+    ? beginButtonLoading(sendBtn, '')
+    : function() {};
   input.value = '';
   input.focus();
   addFullMsg(msg, 'user');
@@ -235,7 +239,8 @@ function sendFullAdminChat() {
     hideFullTyping();
     addFullMsg('⚠️ ระบบขัดข้อง (' + e.message + ')', 'bot');
     document.getElementById('adminFullChatInput').focus();
-  });
+  })
+  .finally(function() { endSendLoading(); });
 }
 
 document.addEventListener('DOMContentLoaded', loadFullChatHistory);

@@ -107,11 +107,11 @@
     </div>
     <div class="col-auto">
       <label class="form-label small text-muted mb-1">&nbsp;</label>
-      <button class="btn btn-primary-custom btn-sm px-4 btn-ripple" onclick="fetchCustomRange()"><i class="bi bi-search me-1"></i>ดูช่วงนี้</button>
+      <button id="fetchRangeBtn" class="btn btn-primary-custom btn-sm px-4 btn-ripple" onclick="fetchCustomRange(this)" data-loading-text="กำลังโหลด..."><i class="bi bi-search me-1"></i>ดูช่วงนี้</button>
     </div>
     <div class="col-auto">
       <label class="form-label small text-muted mb-1">&nbsp;</label>
-      <button class="btn btn-ghost btn-sm px-3" onclick="resetRange()"><i class="bi bi-arrow-counterclockwise me-1"></i>7 วันล่าสุด</button>
+      <button class="btn btn-ghost btn-sm px-3" onclick="resetRange(this)" data-loading-text="กำลังโหลด..."><i class="bi bi-arrow-counterclockwise me-1"></i>7 วันล่าสุด</button>
     </div>
   </div>
 </div>
@@ -129,9 +129,9 @@
           </div>
         </div>
         <div class="btn-group btn-group-sm" role="group" id="periodBtns">
-          <button class="btn btn-outline-secondary rounded-start-3 period-btn" data-period="daily" onclick="switchPeriod('daily')">7 วัน</button>
-          <button class="btn btn-outline-secondary period-btn" data-period="monthly" onclick="switchPeriod('monthly')">12 เดือน</button>
-          <button class="btn btn-outline-secondary rounded-end-3 period-btn" data-period="yearly" onclick="switchPeriod('yearly')">ปี</button>
+          <button class="btn btn-outline-secondary rounded-start-3 period-btn" data-period="daily" onclick="switchPeriod('daily', this)" data-loading-text="กำลังโหลด...">7 วัน</button>
+          <button class="btn btn-outline-secondary period-btn" data-period="monthly" onclick="switchPeriod('monthly', this)" data-loading-text="กำลังโหลด...">12 เดือน</button>
+          <button class="btn btn-outline-secondary rounded-end-3 period-btn" data-period="yearly" onclick="switchPeriod('yearly', this)" data-loading-text="กำลังโหลด...">ปี</button>
         </div>
       </div>
       <div style="position:relative;height:280px;">
@@ -363,7 +363,11 @@ function switchChart(type) {
   }
 }
 
-function switchPeriod(period) {
+function switchPeriod(period, btn) {
+  if (btn && btn.__fbLoading) return;
+  var endLoading = (btn && typeof beginButtonLoading === 'function')
+    ? beginButtonLoading(btn, btn.getAttribute('data-loading-text') || 'กำลังโหลด...')
+    : function() {};
   document.querySelectorAll('.period-btn').forEach(function(b) { b.classList.remove('active'); });
   document.querySelector('.period-btn[data-period="' + period + '"]')?.classList.add('active');
   var d = CD[period];
@@ -373,22 +377,36 @@ function switchPeriod(period) {
   }
   var start = toDateStr(getRangeStart());
   var end = toDateStr(getRangeEnd());
-  fetch('/admin-dashboard/chart-data/?start=' + start + '&end=' + end)
-    .then(function(r) { return r.json(); })
+  var chartReq = fetch('/admin-dashboard/chart-data/?start=' + start + '&end=' + end)
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(d) {
-      if (d.error) return;
+      if (d.error) {
+        if (typeof showToast === 'function') showToast(d.error, 'error');
+        return;
+      }
       buildStatusFromData(d.status);
+    })
+    .catch(function() {
+      if (typeof showToast === 'function') showToast('ไม่สามารถโหลดข้อมูลกราฟได้ กรุณาลองใหม่', 'error');
     });
-  fetchProductionSummary(start, end);
+  var prodReq = fetchProductionSummary(start, end);
+  Promise.all([chartReq, prodReq]).finally(endLoading);
 }
 
-function fetchCustomRange() {
+function fetchCustomRange(btn) {
+  if (btn && btn.__fbLoading) return;
+  var endLoading = (btn && typeof beginButtonLoading === 'function')
+    ? beginButtonLoading(btn, btn.getAttribute('data-loading-text') || 'กำลังโหลด...')
+    : function() {};
   const start = toDateStr(getRangeStart());
   const end = toDateStr(getRangeEnd());
-  fetch('/admin-dashboard/chart-data/?start=' + start + '&end=' + end)
-    .then(function(r) { return r.json(); })
+  var chartReq = fetch('/admin-dashboard/chart-data/?start=' + start + '&end=' + end)
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(d) {
-      if (d.error) return;
+      if (d.error) {
+        if (typeof showToast === 'function') showToast(d.error, 'error');
+        return;
+      }
       buildOrdersFromData(d);
       if (_currentChart === 'revenue') {
         if (!_revenueBuilt) _revenueBuilt = true;
@@ -396,21 +414,32 @@ function fetchCustomRange() {
         buildRevenueTable(d);
       }
       buildStatusFromData(d.status);
+    })
+    .catch(function() {
+      if (typeof showToast === 'function') showToast('ไม่สามารถโหลดข้อมูลกราฟได้ กรุณาลองใหม่', 'error');
     });
-  fetchProductionSummary(start, end);
+  var prodReq = fetchProductionSummary(start, end);
+  Promise.all([chartReq, prodReq]).finally(endLoading);
 }
 
+var _dashProdSeq = 0;
 function fetchProductionSummary(start, end) {
   var label = document.getElementById('productionDateLabel');
   var tbody = document.getElementById('productionTableBody');
   var totalEl = document.getElementById('productionGrandTotal');
+  const seq = ++_dashProdSeq;
   label.textContent = start + ' → ' + end;
   tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">กำลังโหลด...</td></tr>';
 
-  fetch('/admin-dashboard/production-summary/?start=' + start + '&end=' + end)
-    .then(function(r) { return r.json(); })
+  return fetch('/admin-dashboard/production-summary/?start=' + start + '&end=' + end)
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(d) {
-      if (d.error) { tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">' + d.error + '</td></tr>'; return; }
+      if (seq !== _dashProdSeq) return;
+      if (d.error) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">' + d.error + '</td></tr>';
+        if (typeof showToast === 'function') showToast(d.error, 'error');
+        return;
+      }
       if (!d.products.length) {
         tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">ไม่มีออเดอร์แป้งในช่วงนี้</td></tr>';
         totalEl.textContent = '0 ชิ้น';
@@ -425,13 +454,15 @@ function fetchProductionSummary(start, end) {
       totalEl.textContent = d.grand_total + ' ชิ้น';
     })
     .catch(function() {
+      if (seq !== _dashProdSeq) return;
       tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">เกิดข้อผิดพลาด</td></tr>';
+      if (typeof showToast === 'function') showToast('ไม่สามารถโหลดสรุปการผลิตได้ กรุณาลองใหม่', 'error');
     });
 }
 
-function resetRange() {
-  rangePicker.setDate([daysAgo(6), new Date()]);
-  fetchCustomRange();
+function resetRange(btn) {
+  rangePicker.setDate([daysAgo(6), new Date()], false);
+  fetchCustomRange(btn);
 }
 
 document.addEventListener('DOMContentLoaded', function() {
