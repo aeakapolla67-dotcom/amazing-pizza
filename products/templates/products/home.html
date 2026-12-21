@@ -87,7 +87,17 @@
   </div>
 </section>
 
-<!-- โปรโมชั่น -->
+<!-- หมวดหมู่สินค้า -->
+    {% if categories %}
+    <nav class="ap-category-strip" aria-label="หมวดหมู่สินค้า">
+      <a href="{% url 'product_list' %}" class="category-pill"><i class="bi bi-grid"></i> ทั้งหมด</a>
+      {% for c in categories %}
+      <a href="{% url 'product_list' %}?category={{ c.id }}" class="category-pill">{{ c.icon }} {{ c.name }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+
+    <!-- โปรโมชั่น -->
     {% if featured %}
     <section class="ap-section">
       <div class="ap-section-head">
@@ -123,7 +133,8 @@
     </section>
     {% endif %}
 
-    <!-- มาใหม่ -->
+    <!-- มาใหม่ (แสดงเฉพาะสินค้าที่ยังไม่ซ้ำกับด้านบน) -->
+    {% if latest %}
     <section class="ap-section">
       <div class="ap-section-head">
         <div>
@@ -135,18 +146,20 @@
       <div class="row g-3 product-grid">
         {% for p in latest %}
         <div class="col-xl-3 col-lg-4 col-md-6">{% include "products/partials/product_card.html" with p=p %}</div>
-        {% empty %}
-        <div class="col-12">
-          <div class="ap-card p-4 text-center">
-            <div style="font-size:2.5rem">🫓</div>
-            <h5 class="mt-2 mb-1">ยังไม่มีสินค้าในระบบ</h5>
-            <p class="text-muted mb-3">รอการเพิ่มสินค้าจากเจ้าของร้าน — กลับมาใหม่เร็ว ๆ นะครับ</p>
-            <a href="{% url 'product_list' %}" class="btn btn-outline-custom btn-sm">ไปหน้าสินค้า</a>
-          </div>
-        </div>
         {% endfor %}
       </div>
     </section>
+    {% endif %}
+
+    {% if not featured and not popular and not latest %}
+    <section class="ap-section">
+      <div class="ap-card p-5 text-center">
+        <div style="font-size:2.5rem">🫓</div>
+        <h5 class="mt-2 mb-1">ยังไม่มีสินค้าในระบบ</h5>
+        <p class="text-muted mb-0">รอการเพิ่มสินค้าจากเจ้าของร้าน — กลับมาใหม่เร็ว ๆ นะครับ</p>
+      </div>
+    </section>
+    {% endif %}
 
     <!-- Promo strip -->
     <section class="ap-promo mb-4">

@@ -31,6 +31,7 @@
                             <input type="password" name="password" id="pw" class="form-control-custom w-100 {% if form.password.errors %}is-invalid{% endif %}" required>
                         </div>
                         {% for error in form.password.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                        <div class="form-text small">แตะไอคอนรูปตาเพื่อดูรหัสผ่าน</div>
                     </div>
 
                     <div class="d-grid mt-4">

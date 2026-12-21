@@ -4,6 +4,10 @@
 // This Worker fetches the same path from the ngrok tunnel and adds the
 // ngrok-skip-browser-warning header server-side, so the ngrok Free "Visit Site"
 // interstitial is never shown to visitors.
+//
+// It also forwards the real visitor IP (CF-Connecting-IP) in X-Client-IP so
+// Django rate limiting sees each visitor separately instead of one shared
+// ngrok/proxy IP. nginx maps X-Client-IP -> X-Real-IP (fallback: $remote_addr).
 
 const DEFAULT_ORIGIN = 'https://carmaker-purging-hamper.ngrok-free.dev';
 
@@ -30,6 +34,12 @@ export default {
     headers.set('ngrok-skip-browser-warning', 'true');
     headers.set('X-Forwarded-Host', incomingUrl.host);
     headers.set('X-Forwarded-Proto', incomingUrl.protocol.replace(':', ''));
+    const visitorIp = request.headers.get('CF-Connecting-IP');
+    if (visitorIp) {
+      headers.set('X-Client-IP', visitorIp);
+    } else {
+      headers.delete('X-Client-IP');
+    }
     headers.delete('host');
 
     const upstream = await fetch(targetUrl.toString(), {

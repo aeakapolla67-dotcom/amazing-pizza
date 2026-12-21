@@ -312,6 +312,7 @@ def address_create(request):
             addr = form.save(commit=False)
             addr.user = request.user
             addr.save()
+            messages.success(request, "เพิ่มที่อยู่จัดส่งเรียบร้อยแล้ว")
             return redirect("address_list")
     else:
         form = AddressForm()
@@ -338,6 +339,7 @@ def address_edit(request, pk):
         form = AddressForm(request.POST, instance=addr)
         if form.is_valid():
             form.save()
+            messages.success(request, "บันทึกที่อยู่จัดส่งเรียบร้อยแล้ว")
             return redirect(next_url)
     else:
         form = AddressForm(instance=addr)
@@ -355,6 +357,7 @@ def address_edit(request, pk):
 def address_delete(request, pk):
     addr = get_object_or_404(Address, pk=pk, user=request.user)
     addr.delete()
+    messages.success(request, "ลบที่อยู่แล้ว")
     return redirect("address_list")
 
 
@@ -365,6 +368,7 @@ def address_set_default(request, pk):
     Address.objects.filter(user=request.user, is_default=True).update(is_default=False)
     addr.is_default = True
     addr.save()
+    messages.success(request, "ตั้งเป็นที่อยู่เริ่มต้นแล้ว")
     return redirect("address_list")
 
 

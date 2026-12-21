@@ -241,3 +241,69 @@ document.addEventListener('change',function(e){ if(e.target.classList&&e.target.
 function _pqInit(){ document.querySelectorAll('.pq-input').forEach(function(inp){ var id=inp.id.replace('pq-input-',''); _pqUpdate(id); }); }
 document.addEventListener('DOMContentLoaded',_pqInit);
 if(document.readyState!=='loading') _pqInit();
+
+// ---------------- Password show / hide ----------------
+// ทุกช่องรหัสผ่าน (login / register / reset / change / admin) มีปุ่มรูปตาให้แตะดูรหัสของตัวเอง
+// ทำงานอัตโนมัติกับ input[type=password] ทุกตัว ไม่ต้องแก้ทีละฟอร์ม
+(function () {
+  function enhancePasswordInput(input) {
+    if (!input || input.dataset.fbPasswordToggle === '1') return;
+    var parent = input.parentNode;
+    if (!parent) return;
+    input.dataset.fbPasswordToggle = '1';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'password-field';
+    parent.insertBefore(wrap, input);
+    wrap.appendChild(input);
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'password-toggle-btn';
+    btn.setAttribute('aria-label', 'แสดงรหัสผ่าน');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('title', 'แสดงรหัสผ่าน');
+    btn.innerHTML = '<i class="bi bi-eye" aria-hidden="true"></i>';
+    wrap.appendChild(btn);
+
+    function setVisible(visible) {
+      input.type = visible ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', visible ? 'true' : 'false');
+      btn.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+      btn.setAttribute('title', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+      btn.innerHTML = '<i class="bi ' + (visible ? 'bi-eye-slash' : 'bi-eye') + '" aria-hidden="true"></i>';
+    }
+
+    // ไม่ให้ปุ่มแย่ง focus จากช่องรหัสผ่าน (บนมือถือคีย์บอร์ดจะไม่หลุด)
+    btn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    btn.addEventListener('click', function () {
+      var willShow = input.type === 'password';
+      setVisible(willShow);
+      try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+    });
+  }
+
+  function initPasswordToggles(root) {
+    (root || document).querySelectorAll('input[type="password"]').forEach(enhancePasswordInput);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { initPasswordToggles(); });
+  } else {
+    initPasswordToggles();
+  }
+  window.initPasswordToggles = initPasswordToggles;
+})();
+
+// แจ้งเตือนชัดเจนเมื่อ browser บล็อกการส่งฟอร์มเพราะข้อมูลไม่ครบ/ไม่ถูกต้อง
+// (ปกติ browser จะ chỉ focus ช่องแรก ซึ่งผู้ใช้บนมือถืออาจไม่เห็นว่าผิดตรงไหน)
+document.addEventListener('invalid', function (e) {
+  var form = e.target && e.target.form;
+  if (!form || form.dataset.fbInvalidNotified === '1') return;
+  form.dataset.fbInvalidNotified = '1';
+  setTimeout(function () { delete form.dataset.fbInvalidNotified; }, 1800);
+  if (typeof showToast === 'function') {
+    showToast('กรุณาตรวจสอบข้อมูลที่จำเป็นให้ครบถ้วน', 'warning');
+  }
+}, true);

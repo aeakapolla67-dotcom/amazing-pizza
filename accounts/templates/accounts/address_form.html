@@ -5,13 +5,13 @@
   <div class="row justify-content-center">
     <div class="col-md-7">
       <div class="card-custom-static p-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-          <div>
+        <div class="ap-address-head d-flex justify-content-between align-items-center mb-4">
+          <div class="ap-address-head-title">
             <a href="#" onclick="history.back(); return false;" class="btn btn-ghost btn-sm mb-2"><i class="bi bi-arrow-left"></i> กลับ</a>
             <h4 class="fw-bold mb-0">{{ title }}</h4>
           </div>
-          <div class="d-flex flex-column align-items-end gap-1">
-            <div class="d-flex gap-2">
+          <div class="ap-address-head-tools d-flex flex-column align-items-end gap-1">
+            <div class="ap-address-actions d-flex gap-2">
               <button type="button" class="btn btn-outline-custom btn-sm" onclick="showMapPicker()"><i class="bi bi-map me-1"></i>เลือกบนแผนที่</button>
               <button type="button" id="gpsBtn" class="btn btn-success-custom btn-sm" onclick="getLocation()"><i class="bi bi-geo-alt me-1"></i>ใช้ตำแหน่งปัจจุบัน</button>
             </div>
@@ -28,52 +28,65 @@
           {% csrf_token %}
           {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
+          {% if form.errors %}
+          <div class="alert alert-danger rounded-4 border-0 py-2 small">
+            <i class="bi bi-exclamation-triangle me-1"></i>บันทึกที่อยู่ไม่สำเร็จ กรุณาตรวจสอบข้อมูลที่ไฮไลต์
+          </div>
+          {% endif %}
+
           <div class="mb-3">
             <label class="form-label fw-semibold small">ชื่อผู้รับ</label>
-            <input type="text" name="name" class="form-control-custom w-100" value="{{ form.name.value|default:'' }}" required>
+            <input type="text" name="name" class="form-control-custom w-100{% if form.name.errors %} is-invalid{% endif %}" value="{{ form.name.value|default:'' }}" required>
+            {% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
           </div>
 
           <div class="mb-3">
             <label class="form-label fw-semibold small">เบอร์โทรศัพท์</label>
-            <input type="text" name="phone" class="form-control-custom w-100" value="{{ form.phone.value|default:'' }}"
+            <input type="text" name="phone" class="form-control-custom w-100{% if form.phone.errors %} is-invalid{% endif %}" value="{{ form.phone.value|default:'' }}"
               inputmode="numeric" pattern="[0-9]*" maxlength="10" placeholder="08xxxxxxxx"
               oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+            {% for error in form.phone.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
           </div>
 
           <div class="row g-2 mb-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold small">จังหวัด</label>
-              <select name="province" id="provinceSelect" class="form-select-custom w-100" onchange="loadDistricts(); loadSubdistricts();">
+              <select name="province" id="provinceSelect" class="form-select-custom w-100{% if form.province.errors %} is-invalid{% endif %}" onchange="loadDistricts(); loadSubdistricts();">
                 <option value="">เลือกจังหวัด</option>
                 {% for p in provinces %}
                 <option value="{{ p }}" {% if form.province.value == p %}selected{% endif %}>{{ p }}</option>
                 {% endfor %}
               </select>
+              {% for error in form.province.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">อำเภอ/เขต</label>
-              <select name="district" id="districtSelect" class="form-select-custom w-100" onchange="loadSubdistricts()">
+              <select name="district" id="districtSelect" class="form-select-custom w-100{% if form.district.errors %} is-invalid{% endif %}" onchange="loadSubdistricts()">
                 <option value="">เลือกอำเภอ</option>
               </select>
+              {% for error in form.district.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
             </div>
           </div>
 
           <div class="row g-2 mb-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold small">ตำบล/แขวง</label>
-              <select name="subdistrict" id="subdistrictSelect" class="form-select-custom w-100" onchange="onSubdistrictChange()">
+              <select name="subdistrict" id="subdistrictSelect" class="form-select-custom w-100{% if form.subdistrict.errors %} is-invalid{% endif %}" onchange="onSubdistrictChange()">
                 <option value="">เลือกตำบล</option>
               </select>
+              {% for error in form.subdistrict.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">รหัสไปรษณีย์</label>
-              <input type="text" name="postal_code" id="postalCodeInput" class="form-control-custom w-100" value="{{ form.postal_code.value|default:'' }}" placeholder="รหัสไปรษณีย์">
+              <input type="text" name="postal_code" id="postalCodeInput" class="form-control-custom w-100{% if form.postal_code.errors %} is-invalid{% endif %}" value="{{ form.postal_code.value|default:'' }}" placeholder="รหัสไปรษณีย์">
+              {% for error in form.postal_code.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
             </div>
           </div>
 
           <div class="mb-3">
             <label class="form-label fw-semibold small">บ้านเลขที่/ถนน/หมู่บ้าน</label>
-            <textarea name="detail" rows="2" class="form-control-custom w-100" placeholder="บ้านเลขที่ ถนน หมู่บ้าน">{{ form.detail.value|default:'' }}</textarea>
+            <textarea name="detail" rows="2" class="form-control-custom w-100{% if form.detail.errors %} is-invalid{% endif %}" placeholder="บ้านเลขที่ ถนน หมู่บ้าน">{{ form.detail.value|default:'' }}</textarea>
+            {% for error in form.detail.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
           </div>
 
           <div class="form-check mb-3">

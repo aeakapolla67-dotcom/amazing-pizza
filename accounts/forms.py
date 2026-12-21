@@ -52,8 +52,8 @@ class ProfileForm(forms.ModelForm):
             "phone": "เบอร์โทรศัพท์",
         }
         widgets = {
-            "notification_email": forms.EmailInput(attrs={"class": "form-control", "placeholder": "example@email.com"}),
-            "phone": forms.TextInput(attrs={"class": "form-control", "placeholder": "081-234-5678"}),
+            "notification_email": forms.EmailInput(attrs={"class": "form-control-custom w-100", "placeholder": "example@email.com"}),
+            "phone": forms.TextInput(attrs={"class": "form-control-custom w-100", "placeholder": "081-234-5678", "inputmode": "tel"}),
         }
 
 

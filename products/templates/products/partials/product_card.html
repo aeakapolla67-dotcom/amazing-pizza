@@ -30,7 +30,7 @@
       {% endif %}
     </div>
   </a>
-  <div class="ap-card-bottom">
+  <div class="ap-card-bottom{% if not user.is_authenticated %} ap-card-bottom--guest{% endif %}">
     <span class="ap-price"><small>฿</small>{{ p.price|floatformat:0 }}<small> /ถาด</small></span>
     {% if user.is_authenticated %}
     <span class="qty-selector-modern ap-card-qty" id="pq-{{ p.id }}">

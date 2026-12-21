@@ -140,13 +140,28 @@ def home(request):
             review_count=Count("reviews", distinct=True),
         )
 
-    featured = with_rating(Product.objects.filter(is_active=True, is_featured=True))[:8]
-    popular = with_rating(
-        Product.objects.filter(is_active=True).annotate(
-            order_count=Count("orderitem", distinct=True)
-        ).order_by("-order_count")
-    )[:8]
-    latest = with_rating(Product.objects.filter(is_active=True).order_by("-created_at", "-id"))[:8]
+    featured = list(
+        with_rating(Product.objects.filter(is_active=True, is_featured=True)).order_by("id")[:8]
+    )
+    featured_ids = [p.id for p in featured]
+
+    # ไม่แสดงสินค้าซ้ำในหลาย section — หน้าแรกจะดูสะอาดและไม่ยัดเนื้อหาซ้ำ
+    popular = list(
+        with_rating(
+            Product.objects.filter(is_active=True)
+            .exclude(id__in=featured_ids)
+            .annotate(order_count=Count("orderitem", distinct=True))
+            .order_by("-order_count", "id")
+        )[:8]
+    )
+    popular_ids = [p.id for p in popular]
+    latest = list(
+        with_rating(
+            Product.objects.filter(is_active=True)
+            .exclude(id__in=featured_ids + popular_ids)
+            .order_by("-created_at", "-id")
+        )[:8]
+    )
     categories = Category.objects.all()
 
     return render(
@@ -182,6 +197,7 @@ def product_list(request):
     cart = get_cart(request)
     q = request.GET.get("q", "")
     sort = request.GET.get("sort", "")
+    category_id = request.GET.get("category", "").strip()
 
     products = Product.objects.filter(is_active=True)
 
@@ -190,6 +206,9 @@ def product_list(request):
 
     if q:
         products = search_products(q)
+
+    if category_id.isdigit():
+        products = products.filter(category_id=int(category_id))
 
     if sort == "price_asc":
         products = products.order_by("price", "id")
@@ -224,6 +243,8 @@ def product_list(request):
             "cart_count": cart_count(cart),
             "q": q,
             "sort": sort,
+            "categories": Category.objects.all(),
+            "selected_category": category_id if category_id.isdigit() else "",
         },
     )
 

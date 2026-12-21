@@ -1,0 +1,114 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}{% if form.errors %}{% translate "Error:" %} {% endif %}{{ block.super }}{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static "admin/css/login.css" %}">
+{{ form.media }}
+<style>
+  .ap-admin-pw { position: relative; display: flex; align-items: center; }
+  .ap-admin-pw input { flex: 1 1 auto; min-width: 0; padding-right: 2.9rem !important; }
+  .ap-admin-pw input::-ms-reveal, .ap-admin-pw input::-ms-clear { display: none; }
+  .ap-admin-pw-toggle {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; border: 0; border-radius: 8px; background: transparent;
+    color: #555; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .ap-admin-pw-toggle:hover, .ap-admin-pw-toggle:focus-visible,
+  .ap-admin-pw-toggle[aria-pressed="true"] { background: #f0f0f0; color: #C9252D; outline: none; }
+</style>
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} login{% endblock %}
+
+{% block usertools %}{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block nav-sidebar %}{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block nav-breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% if form.errors and not form.non_field_errors %}
+<p class="errornote">
+{% blocktranslate count counter=form.errors.items|length %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktranslate %}
+</p>
+{% endif %}
+
+{% if form.non_field_errors %}
+{% for error in form.non_field_errors %}
+<p class="errornote">
+    {{ error }}
+</p>
+{% endfor %}
+{% endif %}
+
+<div id="content-main">
+
+{% if user.is_authenticated %}
+<p class="errornote">
+{% blocktranslate trimmed %}
+    You are authenticated as {{ username }}, but are not authorized to
+    access this page. Would you like to login to a different account?
+{% endblocktranslate %}
+</p>
+{% endif %}
+
+<form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+  <div class="form-row">
+    {{ form.username.errors }}
+    {{ form.username.label_tag }} {{ form.username }}
+  </div>
+  <div class="form-row">
+    {{ form.password.errors }}
+    {{ form.password.label_tag }}
+    <div class="ap-admin-pw">
+      {{ form.password }}
+      <button type="button" class="ap-admin-pw-toggle" id="apAdminPwToggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false" title="แสดงรหัสผ่าน">
+        <svg class="ap-eye" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 5C7 5 3 9.5 2 12c1 2.5 5 7 10 7s9-4.5 10-7c-1-2.5-5-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+        <svg class="ap-eye-off" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style="display:none"><path d="M2.1 3.5 3.5 2.1l18.4 18.4-1.4 1.4-3.2-3.2A11 11 0 0 1 12 19C7 19 3 14.5 2 12c.6-1.5 2.1-3.5 4.2-5L2.1 3.5zM12 7a5 5 0 0 1 5 5c0 .7-.1 1.3-.4 1.9l-2-2A3 3 0 0 0 10.1 8L8 5.9A11 11 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.2-2.4 3.3l-2.3-2.3A5 5 0 0 1 12 7z"/></svg>
+      </button>
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+  </div>
+  {% url 'admin_password_reset' as password_reset_url %}
+  {% if password_reset_url %}
+  <div class="password-reset-link">
+    <a href="{{ password_reset_url }}">{% translate 'Forgotten your login credentials?' %}</a>
+  </div>
+  {% endif %}
+  <div class="submit-row">
+    <input type="submit" value="{% translate 'Log in' %}">
+  </div>
+</form>
+
+</div>
+<script>
+(function () {
+  var input = document.getElementById('id_password');
+  var btn = document.getElementById('apAdminPwToggle');
+  if (!input || !btn) return;
+  var eye = btn.querySelector('.ap-eye');
+  var eyeOff = btn.querySelector('.ap-eye-off');
+  function setVisible(visible) {
+    input.type = visible ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', visible ? 'true' : 'false');
+    btn.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+    btn.setAttribute('title', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+    if (eye) eye.style.display = visible ? 'none' : 'block';
+    if (eyeOff) eyeOff.style.display = visible ? 'block' : 'none';
+  }
+  btn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  btn.addEventListener('click', function () {
+    var show = input.type === 'password';
+    setVisible(show);
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+  });
+})();
+</script>
+{% endblock %}

@@ -2049,3 +2049,223 @@ html body .navbar-main {
   .ap-hero-image { height: 150px !important; }
   .ap-hero-points { margin-top: 1rem !important; }
 }
+
+/* ===== Password show/hide (ทุกฟอร์มรหัสผ่าน) ===== */
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.password-field > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding-right: 3.15rem !important;
+}
+.password-field input::-ms-reveal,
+.password-field input::-ms-clear { display: none; }
+.password-toggle-btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ap-muted, #6B6660);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.password-toggle-btn:hover,
+.password-toggle-btn:focus-visible {
+  background: #FFF3DA;
+  color: var(--ap-red, #C9252D);
+  outline: none;
+}
+.password-toggle-btn[aria-pressed="true"] {
+  background: #FFF3DA;
+  color: var(--ap-red, #C9252D);
+}
+
+/* ===== หมวดหมู่สินค้า (หน้าแรก / หน้าสินค้า) ===== */
+.ap-category-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: 1.4rem;
+}
+.ap-category-strip .category-pill { flex: 0 0 auto; }
+@media (max-width: 575.98px) {
+  .ap-category-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: .35rem;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .ap-category-strip::-webkit-scrollbar { display: none; }
+  .ap-section-head { flex-wrap: wrap; align-items: flex-start; gap: .45rem; }
+  .ap-section-title small { display: block; margin-left: 0; margin-top: .15rem; }
+}
+
+/* ===== Header มือถือ: ตะกร้าอยู่ข้างปุ่มเมนูเสมอ ===== */
+.navbar-main .ap-header-right { flex: 0 0 auto; }
+.navbar-main .navbar-toggler {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 12px;
+}
+.navbar-main .navbar-toggler:focus-visible {
+  outline: 3px solid rgba(246,196,69,.6);
+  outline-offset: 2px;
+}
+@media (max-width: 991.98px) {
+  /* ปุ่มตะกร้าลอยซ้ำกับตะกร้าบน header และทับปุ่มสินค้า — ซ่อนเฉพาะมือถือ */
+  .ap-floating-cart-wrap { display: none !important; }
+  .navbar-main .ap-header-cart {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 12px;
+  }
+}
+
+/* ===== การ์ดสินค้ามือถือ: ไม่ให้ราคา/ปุ่มเบียดกันจนล้น ===== */
+@media (max-width: 575.98px) {
+  .product-grid .ap-card-body { padding: .55rem .6rem .7rem; }
+  .product-grid .ap-card-bottom { gap: .35rem; }
+  .product-grid .ap-card-bottom--guest {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .product-grid .ap-card-bottom--guest .ap-price { align-self: flex-start; }
+  .product-grid .ap-card-bottom--guest .ap-add-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 40px;
+    padding: .35rem .45rem;
+    font-size: .74rem;
+    white-space: nowrap;
+  }
+  .product-grid .qty-selector-modern button {
+    width: 28px;
+    height: 34px;
+    min-width: 28px;
+    min-height: 34px;
+    font-size: .95rem;
+  }
+  .product-grid .qty-selector-modern input {
+    width: 36px;
+    height: 34px;
+    font-size: .85rem;
+  }
+  .product-grid .ap-add {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+  }
+}
+
+/* ===== ฟอร์มยืนยันรหัสอีเมล: ไม่ให้ปุ่มล้นขอบการ์ด ===== */
+.code-confirm-row {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+.code-confirm-row .form-control-custom {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.code-confirm-row .btn { flex: 0 0 auto; white-space: nowrap; }
+@media (min-width: 576px) {
+  .code-confirm-row { flex-direction: row; align-items: center; }
+}
+
+/* ===== Admin sidebar มือถือ: เลื่อนแนวนอนแทนการกินพื้นที่แนวตั้ง ===== */
+@media (max-width: 991.98px) {
+  .admin-dashboard .sidebar-nav {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    gap: .4rem !important;
+    padding-bottom: .45rem;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .admin-dashboard .sidebar-nav::-webkit-scrollbar { display: none; }
+  .admin-dashboard .sidebar-nav .nav-link {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    min-height: 42px;
+    padding: .45rem .8rem;
+    border: 1px solid var(--ap-border);
+    border-radius: 999px;
+    background: #fff;
+    font-size: .8rem;
+  }
+  .admin-dashboard .sidebar-nav .nav-link i { margin-right: .35rem !important; }
+  .admin-dashboard .sidebar-nav .nav-link.active {
+    background: var(--ap-red) !important;
+    border-color: var(--ap-red) !important;
+    color: #fff !important;
+  }
+  .admin-dashboard .sidebar-nav hr { display: none; }
+  .admin-dashboard > .row > .col-lg-2 { margin-bottom: .75rem !important; }
+  .admin-dashboard > .row > .col-lg-2 > .card-custom-static { padding: .65rem !important; }
+  .admin-dashboard > .row > .col-lg-2 h6 { margin-bottom: .5rem !important; }
+}
+
+/* ===== ฟอร์มเพิ่ม/แก้ไขที่อยู่: หัวการ์ดจัดเรียงแนวตั้งบนมือถือ ===== */
+@media (max-width: 575.98px) {
+  .ap-address-head {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: .75rem;
+  }
+  .ap-address-head-title .btn { margin-bottom: .5rem !important; }
+  .ap-address-head-title h4 { margin-bottom: 0; }
+  .ap-address-head-tools { align-items: stretch !important; }
+  .ap-address-head-tools .ap-address-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem !important;
+  }
+  .ap-address-head-tools .ap-address-actions .btn {
+    width: 100%;
+    min-height: 44px;
+    padding: .45rem .5rem !important;
+    font-size: .78rem;
+    line-height: 1.25;
+    white-space: normal;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ap-address-head-tools #gpsStatus { align-self: center; text-align: center; }
+}
