@@ -63,6 +63,7 @@ class AddressForm(forms.ModelForm):
         fields = [
             "name", "phone", "province", "district",
             "subdistrict", "postal_code", "detail", "is_default",
+            "lat", "lng",
         ]
         widgets = {
             "detail": forms.Textarea(attrs={"rows": 2, "placeholder": "บ้านเลขที่ ถนน หมู่บ้าน"}),
@@ -89,16 +90,25 @@ class AddressForm(forms.ModelForm):
         # ตรวจว่าตำบล/อำเภอ/จังหวัดที่ส่งมาสัมพันธ์กันจริง โดยเทียบกับข้อมูลของระบบเราเอง
         # (products/thai_address.py, products/thai_subdistricts.py) ไม่ใช่แค่เชื่อค่าที่ผู้ใช้พิมพ์มา
         cleaned = super().clean()
-        province = cleaned.get("province", "")
-        district = cleaned.get("district", "")
-        subdistrict = cleaned.get("subdistrict", "")
+        province = (cleaned.get("province") or "").strip()
+        district = (cleaned.get("district") or "").strip()
+        subdistrict = (cleaned.get("subdistrict") or "").strip()
+        detail = (cleaned.get("detail") or "").strip()
 
-        if province and province not in THAI_PROVINCES:
+        if not province:
+            self.add_error("province", "กรุณาเลือกจังหวัด")
+        elif province not in THAI_PROVINCES:
             self.add_error("province", "จังหวัดไม่ถูกต้อง")
-        elif province and district and district not in THAI_PROVINCES.get(province, []):
+        elif not district:
+            self.add_error("district", "กรุณาเลือกอำเภอ/เขต")
+        elif district not in THAI_PROVINCES.get(province, []):
             self.add_error("district", "อำเภอ/เขตไม่ตรงกับจังหวัดที่เลือก")
-        elif province and district and subdistrict:
+        elif not subdistrict:
+            self.add_error("subdistrict", "กรุณาเลือกตำบล/แขวง")
+        else:
             valid_names = [name for name, _zip in THAI_SUBDISTRICTS.get(province, {}).get(district, [])]
             if subdistrict not in valid_names:
                 self.add_error("subdistrict", "ตำบล/แขวงไม่ตรงกับอำเภอที่เลือก")
+        if not detail:
+            self.add_error("detail", "กรุณากรอกบ้านเลขที่/ถนน/หมู่บ้าน")
         return cleaned

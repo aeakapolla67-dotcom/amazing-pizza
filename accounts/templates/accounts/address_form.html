@@ -51,7 +51,7 @@
           <div class="row g-2 mb-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold small">จังหวัด</label>
-              <select name="province" id="provinceSelect" class="form-select-custom w-100{% if form.province.errors %} is-invalid{% endif %}" onchange="loadDistricts(); loadSubdistricts();">
+              <select name="province" id="provinceSelect" class="form-select-custom w-100{% if form.province.errors %} is-invalid{% endif %}" onchange="loadDistricts(); loadSubdistricts();" required>
                 <option value="">เลือกจังหวัด</option>
                 {% for p in provinces %}
                 <option value="{{ p }}" {% if form.province.value == p %}selected{% endif %}>{{ p }}</option>
@@ -61,7 +61,7 @@
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">อำเภอ/เขต</label>
-              <select name="district" id="districtSelect" class="form-select-custom w-100{% if form.district.errors %} is-invalid{% endif %}" onchange="loadSubdistricts()">
+              <select name="district" id="districtSelect" class="form-select-custom w-100{% if form.district.errors %} is-invalid{% endif %}" onchange="loadSubdistricts()" required>
                 <option value="">เลือกอำเภอ</option>
               </select>
               {% for error in form.district.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
@@ -71,7 +71,7 @@
           <div class="row g-2 mb-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold small">ตำบล/แขวง</label>
-              <select name="subdistrict" id="subdistrictSelect" class="form-select-custom w-100{% if form.subdistrict.errors %} is-invalid{% endif %}" onchange="onSubdistrictChange()">
+              <select name="subdistrict" id="subdistrictSelect" class="form-select-custom w-100{% if form.subdistrict.errors %} is-invalid{% endif %}" onchange="onSubdistrictChange()" required>
                 <option value="">เลือกตำบล</option>
               </select>
               {% for error in form.subdistrict.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
@@ -85,7 +85,7 @@
 
           <div class="mb-3">
             <label class="form-label fw-semibold small">บ้านเลขที่/ถนน/หมู่บ้าน</label>
-            <textarea name="detail" rows="2" class="form-control-custom w-100{% if form.detail.errors %} is-invalid{% endif %}" placeholder="บ้านเลขที่ ถนน หมู่บ้าน">{{ form.detail.value|default:'' }}</textarea>
+            <textarea name="detail" rows="2" class="form-control-custom w-100{% if form.detail.errors %} is-invalid{% endif %}" placeholder="บ้านเลขที่ ถนน หมู่บ้าน" required>{{ form.detail.value|default:'' }}</textarea>
             {% for error in form.detail.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
           </div>
 

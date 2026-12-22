@@ -1,7 +1,7 @@
 {% extends "products/base.html" %}
 
 {% block content %}
-<div class="container-fluid py-4 admin-dashboard" style="background:var(--bg);min-height:100vh;">
+<div class="admin-dashboard" style="background:var(--bg);min-height:100vh;">
   <div class="row">
     <!-- Sidebar -->
     <div class="col-lg-2 mb-4">
@@ -51,11 +51,6 @@
 
     <!-- Content -->
     <div class="col-lg-10">
-      {% if messages %}
-        {% for msg in messages %}
-        <div class="alert alert-{{ msg.tags }} alert-dismissible fade show rounded-4 border-0 shadow-sm py-2">{{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-        {% endfor %}
-      {% endif %}
       {% block admin_content %}{% endblock %}
     </div>
   </div>

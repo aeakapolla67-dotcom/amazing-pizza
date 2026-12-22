@@ -71,11 +71,11 @@
     <nav>
       <ul class="pagination pagination-sm mb-0 justify-content-center">
         {% if users.has_previous %}
-        <li class="page-item"><a class="page-link rounded-3" href="?page={{ users.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">←</a></li>
+        <li class="page-item"><a class="page-link rounded-3" href="{% querystring page=users.previous_page_number %}">←</a></li>
         {% endif %}
         <li class="page-item disabled"><span class="page-link rounded-3">หน้า {{ users.number }} / {{ users.paginator.num_pages }}</span></li>
         {% if users.has_next %}
-        <li class="page-item"><a class="page-link rounded-3" href="?page={{ users.next_page_number }}{% if q %}&q={{ q }}{% endif %}">→</a></li>
+        <li class="page-item"><a class="page-link rounded-3" href="{% querystring page=users.next_page_number %}">→</a></li>
         {% endif %}
       </ul>
     </nav>

@@ -40,10 +40,12 @@ function updateCartCount(count) {
   badges.forEach(function (badge) {
     if (!badge) return;
     badge.innerText = count;
-    badge.animate(
-      [{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }],
-      { duration: 200 }
-    );
+    if (typeof badge.animate === "function") {
+      badge.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }],
+        { duration: 200 }
+      );
+    }
   });
 }
 

@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import math
 import re
 import secrets
 from datetime import time as dtime, date
@@ -607,6 +608,10 @@ def checkout(request):
                 except Address.DoesNotExist:
                     field_errors["address_id"] = "ที่อยู่ไม่ถูกต้อง กรุณาเลือกใหม่"
                     return _checkout_response(request, cart, items, form_data, field_errors)
+                addr_error = _validate_saved_address(addr)
+                if addr_error:
+                    field_errors["address_id"] = addr_error
+                    return _checkout_response(request, cart, items, form_data, field_errors)
                 name = addr.name
                 phone = addr.phone
                 address = addr.full_address
@@ -616,8 +621,8 @@ def checkout(request):
                 subdistrict = request.POST.get("subdistrict", "").strip()
                 postal_code = request.POST.get("postal_code", "").strip()
                 detail = request.POST.get("detail", "").strip()
-                lat = request.POST.get("lat") or None
-                lng = request.POST.get("lng") or None
+                lat = _parse_optional_coord(request.POST.get("lat"), 90.0)
+                lng = _parse_optional_coord(request.POST.get("lng"), 180.0)
                 address = " ".join(p for p in [detail, subdistrict, district, province, postal_code] if p)
 
                 if not name:
@@ -630,9 +635,13 @@ def checkout(request):
                     field_errors["province"] = "กรุณาเลือกจังหวัด"
                 elif province not in PROVINCE_CHOICES:
                     field_errors["province"] = "จังหวัดไม่ถูกต้อง"
-                elif district and district not in THAI_PROVINCES.get(province, []):
+                elif not district:
+                    field_errors["district"] = "กรุณาเลือกอำเภอ/เขต"
+                elif district not in THAI_PROVINCES.get(province, []):
                     field_errors["district"] = "อำเภอ/เขตไม่ตรงกับจังหวัดที่เลือก"
-                elif district and subdistrict:
+                elif not subdistrict:
+                    field_errors["subdistrict"] = "กรุณาเลือกตำบล/แขวง"
+                else:
                     valid_subdistricts = [n for n, _z in THAI_SUBDISTRICTS.get(province, {}).get(district, [])]
                     if subdistrict not in valid_subdistricts:
                         field_errors["subdistrict"] = "ตำบล/แขวงไม่ตรงกับอำเภอที่เลือก"
@@ -824,11 +833,49 @@ def checkout(request):
     return _checkout_response(request, cart, items)
 
 
+def _parse_optional_coord(raw, limit):
+    raw = (raw or "").strip()
+    if not raw:
+        return None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(value) or abs(value) > limit:
+        return None
+    return value
+
+
+def _validate_saved_address(addr):
+    """ตรวจที่อยู่เดิมก่อนใช้จัดส่ง กันข้อมูลเก่าที่ขาดอำเภอ/ตำบล/รายละเอียดหลุดไปในออเดอร์"""
+    name = (addr.name or "").strip()
+    phone = (addr.phone or "").strip()
+    province = (addr.province or "").strip()
+    district = (addr.district or "").strip()
+    subdistrict = (addr.subdistrict or "").strip()
+    detail = (addr.detail or "").strip()
+    postal_code = (addr.postal_code or "").strip()
+
+    if not (name and phone and province and district and subdistrict and detail):
+        return "ที่อยู่ที่เลือกไม่ครบถ้วน (ต้องมีชื่อ เบอร์โทร จังหวัด อำเภอ ตำบล และรายละเอียด) กรุณาแก้ไขที่อยู่หรือใช้ที่อยู่ใหม่"
+    if province not in THAI_PROVINCES or district not in THAI_PROVINCES.get(province, []):
+        return "ที่อยู่ที่เลือกไม่ถูกต้อง กรุณาแก้ไขที่อยู่หรือใช้ที่อยู่ใหม่"
+    valid_subdistricts = [n for n, _z in THAI_SUBDISTRICTS.get(province, {}).get(district, [])]
+    if subdistrict not in valid_subdistricts:
+        return "ตำบล/อำเภอของที่อยู่ที่เลือกไม่ตรงกัน กรุณาแก้ไขที่อยู่หรือใช้ที่อยู่ใหม่"
+    if not phone.isdigit() or not (9 <= len(phone) <= 10):
+        return "เบอร์โทรในที่อยู่ที่เลือกไม่ถูกต้อง กรุณาแก้ไขที่อยู่หรือใช้ที่อยู่ใหม่"
+    if postal_code and (not postal_code.isdigit() or len(postal_code) != 5):
+        return "รหัสไปรษณีย์ในที่อยู่ที่เลือกไม่ถูกต้อง กรุณาแก้ไขที่อยู่หรือใช้ที่อยู่ใหม่"
+    return ""
+
+
 def _checkout_response(request, cart, items, form_data=None, field_errors=None):
-    addresses = Address.objects.filter(user=request.user)
+    addresses = Address.objects.filter(user=request.user).order_by("-is_default", "-created_at", "-id")
+    fresh_load = form_data is None
     total = cart_total(cart)
 
-    if form_data is None:
+    if fresh_load:
         # Fresh page load (not a re-rendered form after a validation error) —
         # prefill name/phone from the customer's last order so pickup checkout
         # doesn't make a returning customer retype them every time.
@@ -841,6 +888,13 @@ def _checkout_response(request, cart, items, form_data=None, field_errors=None):
     # ออก token จาก server ฝั่งเดียว (JS แค่คัดลอกไปส่งกลับ) — 2 tab ได้ตัวเดียวกัน
     form_data = dict(form_data)
     form_data["request_token"] = _get_checkout_request_token(request)
+
+    selected_address_id = str(form_data.get("address_id") or "")
+    if fresh_load and not selected_address_id:
+        default_address = addresses.filter(is_default=True).first() or addresses.first()
+        if default_address:
+            selected_address_id = str(default_address.pk)
+    form_data["address_id"] = selected_address_id
 
     payment_method = form_data.get("payment_method", "promptpay")
     is_pickup = payment_method == "pickup"
@@ -860,6 +914,7 @@ def _checkout_response(request, cart, items, form_data=None, field_errors=None):
             "cart_count": cart_count(cart),
             "cart_quantity": quantity,
             "addresses": addresses,
+            "selected_address_id": selected_address_id,
             "provinces": PROVINCE_CHOICES,
             "all_districts": THAI_PROVINCES,
             "form_data": form_data,

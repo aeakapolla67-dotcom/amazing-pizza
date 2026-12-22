@@ -46,24 +46,26 @@
 
     <div class="card-custom-static p-4 mb-3">
       <h6 class="fw-bold mb-3"><i class="bi bi-receipt me-2" style="color:var(--primary)"></i>สินค้า</h6>
-      <table class="table table-custom mb-0">
-        <thead>
-          <tr><th>สินค้า</th><th>จำนวน</th><th>ราคา</th><th>รวม</th></tr>
-        </thead>
-        <tbody>
-          {% for item in order.items.all %}
-          <tr>
-            <td>{{ item.product.name }}{% if item.with_box %} 📦{% endif %}</td>
-            <td>{{ item.quantity }}</td>
-            <td>{{ item.price }}{% if item.with_box %} +{{ item.box_fee }}{% endif %} บ.</td>
-            <td class="fw-semibold">{{ item.subtotal }} บ.</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-        <tfoot>
-          <tr><td colspan="3" class="text-end fw-bold">รวม</td><td class="fw-bold price-tag">{{ order.total_price }} บ.</td></tr>
-        </tfoot>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-custom mb-0">
+          <thead>
+            <tr><th>สินค้า</th><th>จำนวน</th><th>ราคา</th><th>รวม</th></tr>
+          </thead>
+          <tbody>
+            {% for item in order.items.all %}
+            <tr>
+              <td>{{ item.product.name }}{% if item.with_box %} 📦{% endif %}</td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ item.price }}{% if item.with_box %} +{{ item.box_fee }}{% endif %} บ.</td>
+              <td class="fw-semibold">{{ item.subtotal }} บ.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3" class="text-end fw-bold">รวม</td><td class="fw-bold price-tag">{{ order.total_price }} บ.</td></tr>
+          </tfoot>
+        </table>
+      </div>
     </div>
 
     {% if order.payment_method == "promptpay" %}

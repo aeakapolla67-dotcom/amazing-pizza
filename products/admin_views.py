@@ -440,42 +440,90 @@ def product_list(request):
     })
 
 
+def _parse_product_form(request):
+    data = request.POST.dict()
+    errors = {}
+    cleaned = {}
+
+    name = request.POST.get("name", "").strip()
+    if not name:
+        errors["name"] = "กรุณากรอกชื่อสินค้า"
+    elif len(name) > 200:
+        errors["name"] = "ชื่อสินค้าต้องไม่เกิน 200 ตัวอักษร"
+    cleaned["name"] = name
+
+    def _decimal(field, label, default=None, max_value=Decimal("99999999.99")):
+        raw = (request.POST.get(field) or "").strip()
+        if raw == "":
+            if default is None:
+                errors[field] = f"กรุณากรอก{label}"
+                return None
+            raw = default
+        try:
+            value = Decimal(raw)
+        except (InvalidOperation, ValueError):
+            errors[field] = f"{label}ต้องเป็นตัวเลข"
+            return None
+        if not value.is_finite() or value < 0:
+            errors[field] = f"{label}ต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป"
+            return None
+        if value > max_value:
+            errors[field] = f"{label}มีค่าสูงเกินไป"
+            return None
+        return value.quantize(Decimal("0.01"))
+
+    cleaned["price"] = _decimal("price", "ราคา")
+    cleaned["box_price"] = _decimal("box_price", "ค่ากล่อง", default="0", max_value=Decimal("999999.99"))
+
+    raw_min = (request.POST.get("min_order_qty") or "1").strip()
+    try:
+        min_qty = int(raw_min)
+        if min_qty < 1 or min_qty > 999999:
+            raise ValueError
+        cleaned["min_order_qty"] = min_qty
+    except (TypeError, ValueError):
+        errors["min_order_qty"] = "จำนวนขั้นต่ำต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป"
+
+    raw_size = (request.POST.get("size") or "").strip()
+    if raw_size:
+        try:
+            size = int(raw_size)
+            if size < 1 or size > 999:
+                raise ValueError
+            cleaned["size"] = size
+        except (TypeError, ValueError):
+            errors["size"] = "ขนาดต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป"
+    else:
+        cleaned["size"] = None
+
+    raw_cat = (request.POST.get("category") or "").strip()
+    if raw_cat:
+        if raw_cat.isdigit() and Category.objects.filter(pk=int(raw_cat)).exists():
+            cleaned["category_id"] = int(raw_cat)
+        else:
+            errors["category"] = "หมวดหมู่ที่เลือกไม่ถูกต้อง"
+            cleaned["category_id"] = None
+    else:
+        cleaned["category_id"] = None
+
+    cleaned["description"] = request.POST.get("description", "").strip()
+    cleaned["is_active"] = request.POST.get("is_active") == "on"
+    cleaned["is_featured"] = request.POST.get("is_featured") == "on"
+    return data, cleaned, errors
+
+
 @staff_member_required
 def product_create(request):
     form_data = None
     field_errors = None
     if request.method == "POST":
-        form_data = request.POST.dict()
-        name = request.POST.get("name", "").strip()
-        price = request.POST.get("price", "0")
-        category_id = request.POST.get("category", "")
-        description = request.POST.get("description", "")
-        is_active = request.POST.get("is_active") == "on"
-        is_featured = request.POST.get("is_featured") == "on"
-        size = request.POST.get("size") or None
-        box_price = request.POST.get("box_price", "5") or "0"
-        min_order_qty = request.POST.get("min_order_qty", "1") or "1"
-
-        if not name:
-            field_errors = {"name": "กรุณากรอกชื่อสินค้า"}
-        else:
-            product = Product.objects.create(
-                name=name,
-                price=price,
-                category_id=category_id or None,
-                description=description,
-                is_active=is_active,
-                is_featured=is_featured,
-                size=size,
-                box_price=box_price,
-                min_order_qty=min_order_qty,
-            )
-
+        form_data, cleaned, field_errors = _parse_product_form(request)
+        if not field_errors:
+            product = Product.objects.create(**cleaned)
             if request.FILES.get("image"):
                 product.image = request.FILES["image"]
                 product.save()
-
-            messages.success(request, f"เพิ่มสินค้า '{name}' แล้ว")
+            messages.success(request, f"เพิ่มสินค้า '{cleaned['name']}' แล้ว")
             return redirect("admin_product_list")
 
     categories = Category.objects.all()
@@ -495,25 +543,14 @@ def product_edit(request, pk):
     field_errors = None
 
     if request.method == "POST":
-        form_data = request.POST.dict()
-        product.name = request.POST.get("name", "").strip()
-        product.price = request.POST.get("price", "0")
-        product.category_id = request.POST.get("category", "") or None
-        product.description = request.POST.get("description", "")
-        product.is_active = request.POST.get("is_active") == "on"
-        product.is_featured = request.POST.get("is_featured") == "on"
-        product.size = request.POST.get("size") or None
-        product.box_price = request.POST.get("box_price", "5") or "0"
-        product.min_order_qty = request.POST.get("min_order_qty", "1") or "1"
-
-        if not product.name:
-            field_errors = {"name": "กรุณากรอกชื่อสินค้า"}
-        else:
+        form_data, cleaned, field_errors = _parse_product_form(request)
+        if not field_errors:
+            for field, value in cleaned.items():
+                setattr(product, field, value)
             if request.FILES.get("image"):
                 product.image = request.FILES["image"]
             elif request.POST.get("clear_image"):
                 product.image = None
-
             product.save()
             messages.success(request, f"อัปเดตสินค้า '{product.name}' แล้ว")
             return redirect("admin_product_list")
@@ -547,18 +584,34 @@ def category_list(request):
     })
 
 
+def _parse_category_form(request):
+    data = request.POST.dict()
+    name = request.POST.get("name", "").strip()
+    icon = request.POST.get("icon", "").strip()[:10] or "📂"
+    raw_order = (request.POST.get("order") or "0").strip()
+    errors = {}
+    if not name:
+        errors["name"] = "กรุณากรอกชื่อหมวดหมู่"
+    elif len(name) > 100:
+        errors["name"] = "ชื่อหมวดหมู่ต้องไม่เกิน 100 ตัวอักษร"
+    try:
+        order = int(raw_order)
+        if order < 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        order = 0
+        errors["order"] = "ลำดับต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป"
+    data.update({"name": name, "icon": icon, "order": raw_order})
+    return data, name, icon, order, errors
+
+
 @staff_member_required
 def category_create(request):
     form_data = None
     field_errors = None
     if request.method == "POST":
-        form_data = request.POST.dict()
-        name = request.POST.get("name", "").strip()
-        icon = request.POST.get("icon", "📦")
-        order = request.POST.get("order", 0)
-        if not name:
-            field_errors = {"name": "กรุณากรอกชื่อหมวดหมู่"}
-        else:
+        form_data, name, icon, order, field_errors = _parse_category_form(request)
+        if not field_errors:
             Category.objects.create(name=name, icon=icon, order=order)
             messages.success(request, f"เพิ่มหมวดหมู่ '{name}' แล้ว")
             return redirect("admin_category_list")
@@ -573,14 +626,23 @@ def category_create(request):
 @staff_member_required
 def category_edit(request, pk):
     cat = get_object_or_404(Category, pk=pk)
+    form_data = None
+    field_errors = None
     if request.method == "POST":
-        cat.name = request.POST.get("name", "").strip()
-        cat.icon = request.POST.get("icon", "📦")
-        cat.order = request.POST.get("order", 0)
-        cat.save()
-        messages.success(request, f"อัปเดตหมวดหมู่ '{cat.name}' แล้ว")
-        return redirect("admin_category_list")
-    return render(request, "products/admin/category_form.html", {"category": cat, "section": "categories"})
+        form_data, name, icon, order, field_errors = _parse_category_form(request)
+        if not field_errors:
+            cat.name = name
+            cat.icon = icon
+            cat.order = order
+            cat.save()
+            messages.success(request, f"อัปเดตหมวดหมู่ '{cat.name}' แล้ว")
+            return redirect("admin_category_list")
+    return render(request, "products/admin/category_form.html", {
+        "category": cat,
+        "section": "categories",
+        "form_data": form_data,
+        "field_errors": field_errors,
+    })
 
 
 @staff_member_required

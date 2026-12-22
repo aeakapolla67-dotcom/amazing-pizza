@@ -925,32 +925,6 @@ body::before {
     height: 72px;
     font-size: 2rem;
   }
-  .table-custom thead {
-    display: none;
-  }
-  .table-custom tbody td {
-    display: block;
-    padding: 0.5rem 0.75rem;
-    text-align: right;
-    border: none;
-  }
-  .table-custom tbody td::before {
-    content: attr(data-label);
-    float: left;
-    font-weight: 600;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-  }
-  .table-custom tbody tr {
-    display: block;
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    margin-bottom: 0.75rem;
-  }
-  .table-custom tbody tr td:last-child {
-    border-bottom: none;
-  }
   .stat-card-modern {
     padding: 1rem;
   }
@@ -2025,6 +1999,7 @@ html body .navbar-main {
   padding: 0 !important; margin: 0 !important;
 }
 .product-grid .ap-card { width: 100% !important; }
+.product-grid > .col-12 { grid-column: 1 / -1; }
 .product-grid .ap-card-title { font-size: clamp(.72rem, 2.2vw, 1rem); }
 .product-grid .ap-price { font-size: clamp(.75rem, 2.4vw, 1.05rem); }
 .product-grid .ap-feature-icon { width: clamp(36px, 8vw, 44px); height: clamp(36px, 8vw, 44px); }
@@ -2268,4 +2243,78 @@ html body .navbar-main {
     justify-content: center;
   }
   .ap-address-head-tools #gpsStatus { align-self: center; text-align: center; }
+}
+
+.navbar-main .ap-account-dropdown .dropdown-menu {
+  min-width: 240px;
+}
+@media (max-width: 991.98px) {
+  .navbar-main .navbar-collapse {
+    margin-top: .9rem;
+    padding: 1rem;
+    background: rgba(20,20,20,.98);
+    border: 1px solid #3a3a3a;
+    border-radius: 18px;
+    box-shadow: 0 14px 30px rgba(0,0,0,.2);
+  }
+  .navbar-main .navbar-nav .nav-link {
+    padding: .7rem .85rem !important;
+  }
+  .navbar-main .search-form,
+  .navbar-main .search-form input {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .navbar-main .ap-nav-actions {
+    width: 100%;
+  }
+  .navbar-main .ap-account-dropdown,
+  .navbar-main .ap-account-dropdown > .btn,
+  .navbar-main .ap-nav-actions > .btn {
+    width: 100%;
+  }
+  .navbar-main .ap-account-dropdown .dropdown-menu {
+    position: static !important;
+    transform: none !important;
+    width: 100%;
+    margin-top: .5rem;
+    box-shadow: none !important;
+  }
+  .navbar-main .ap-account-dropdown .dropdown-item {
+    white-space: normal;
+  }
+}
+
+/* ===== การ์ดสินค้ามือถือ (ผู้ใช้ล็อกอิน): ราคาเต็มแถว คุมจำนวน+ปุ่มเพิ่มอยู่แถวถัดไป ===== */
+@media (max-width: 575.98px) {
+  .product-grid .ap-card-bottom:not(.ap-card-bottom--guest) {
+    flex-wrap: wrap;
+    row-gap: .4rem;
+  }
+  .product-grid .ap-card-bottom:not(.ap-card-bottom--guest) .ap-price {
+    flex: 0 0 100%;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .product-grid .ap-card-bottom:not(.ap-card-bottom--guest) .ap-card-qty {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: space-between;
+  }
+  .product-grid .ap-card-bottom:not(.ap-card-bottom--guest) .ap-card-qty input {
+    flex: 1 1 auto;
+    width: 30px;
+    min-width: 26px;
+  }
+  .product-grid .ap-card-bottom:not(.ap-card-bottom--guest) .ap-add {
+    flex: 0 0 34px;
+  }
+}
+@media (max-width: 359.98px) {
+  .product-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .product-grid .ap-card-bottom:not(.ap-card-bottom--guest) .ap-card-qty input {
+    width: 48px;
+  }
 }

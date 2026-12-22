@@ -7,31 +7,51 @@
 </div>
 
 <div class="card-custom-static p-4">
+  {% if field_errors %}
+  <div class="alert alert-danger rounded-4 border-0 py-2 small mb-3" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-1"></i>บันทึกไม่สำเร็จ กรุณาตรวจสอบช่องที่มีข้อความสีแดง
+  </div>
+  {% endif %}
   <form method="POST" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="row g-3">
       <div class="col-md-6">
         <label class="form-label fw-semibold small">ชื่อสินค้า *</label>
-        <input type="text" name="name" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.name }}{% elif product %}{{ product.name }}{% endif %}" required>
+        <input type="text" name="name" class="form-control-custom w-100{% if field_errors.name %} is-invalid{% endif %}" value="{% if form_data %}{{ form_data.name }}{% elif product %}{{ product.name }}{% endif %}" maxlength="200" required>
+        {% if field_errors.name %}<div class="invalid-feedback">{{ field_errors.name }}</div>{% endif %}
       </div>
       <div class="col-md-3">
-        <label class="form-label fw-semibold small">ราคา *</label>
-        <input type="number" step="0.01" name="price" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.price }}{% elif product %}{{ product.price }}{% endif %}" required>
+        <label class="form-label fw-semibold small">ราคา (บาท) *</label>
+        <input type="number" step="0.01" min="0" name="price" class="form-control-custom w-100{% if field_errors.price %} is-invalid{% endif %}" value="{% if form_data %}{{ form_data.price }}{% elif product %}{{ product.price }}{% endif %}" required>
+        {% if field_errors.price %}<div class="invalid-feedback">{{ field_errors.price }}</div>{% endif %}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">หมวดหมู่สินค้า</label>
+        <select name="category" class="form-select-custom w-100{% if field_errors.category %} is-invalid{% endif %}">
+          <option value="">— ไม่ระบุหมวดหมู่ —</option>
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if form_data.category == c.id|stringformat:'s' %}selected{% elif not form_data and product.category_id == c.id %}selected{% endif %}>{{ c.icon }} {{ c.name }}</option>
+          {% endfor %}
+        </select>
+        {% if field_errors.category %}<div class="invalid-feedback">{{ field_errors.category }}</div>{% endif %}
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold small">ขนาด (นิ้ว)</label>
-        <input type="number" name="size" min="1" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.size }}{% elif product %}{{ product.size|default_if_none:'' }}{% endif %}" placeholder="เช่น 10">
+        <input type="number" name="size" min="1" max="999" class="form-control-custom w-100{% if field_errors.size %} is-invalid{% endif %}" value="{% if form_data %}{{ form_data.size }}{% elif product %}{{ product.size|default_if_none:'' }}{% endif %}" placeholder="เช่น 10">
         <div class="form-text small">เว้นว่างได้ถ้าไม่ใช่สินค้าตามขนาด</div>
+        {% if field_errors.size %}<div class="invalid-feedback">{{ field_errors.size }}</div>{% endif %}
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold small">ค่ากล่อง/ชิ้น</label>
-        <input type="number" step="0.01" min="0" name="box_price" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.box_price }}{% elif product %}{{ product.box_price }}{% else %}5{% endif %}" required>
+        <input type="number" step="0.01" min="0" name="box_price" class="form-control-custom w-100{% if field_errors.box_price %} is-invalid{% endif %}" value="{% if form_data %}{{ form_data.box_price }}{% elif product %}{{ product.box_price }}{% else %}5{% endif %}" required>
         <div class="form-text small">ใส่ 0 ถ้าราคารวมกล่องแล้ว</div>
+        {% if field_errors.box_price %}<div class="invalid-feedback">{{ field_errors.box_price }}</div>{% endif %}
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold small">ขั้นต่ำ (แผ่น)</label>
-        <input type="number" min="1" name="min_order_qty" class="form-control-custom w-100" value="{% if form_data %}{{ form_data.min_order_qty }}{% elif product %}{{ product.min_order_qty }}{% else %}1{% endif %}" required>
+        <input type="number" min="1" name="min_order_qty" class="form-control-custom w-100{% if field_errors.min_order_qty %} is-invalid{% endif %}" value="{% if form_data %}{{ form_data.min_order_qty }}{% elif product %}{{ product.min_order_qty }}{% else %}1{% endif %}" required>
         <div class="form-text small">เช่น มินิ 3 นิ้ว = 100</div>
+        {% if field_errors.min_order_qty %}<div class="invalid-feedback">{{ field_errors.min_order_qty }}</div>{% endif %}
       </div>
       <div class="col-12">
         <label class="form-label fw-semibold small">รายละเอียด</label>
@@ -57,14 +77,14 @@
       <div class="col-md-3">
         <div class="form-check form-switch mt-4">
           <input type="checkbox" name="is_active" id="is_active" class="form-check-input"
-                 {% if form_data.is_active %}checked{% elif not product or product.is_active %}checked{% endif %}>
+                 {% if form_data %}{% if form_data.is_active %}checked{% endif %}{% elif not product or product.is_active %}checked{% endif %}>
           <label class="form-check-label fw-semibold small" for="is_active">เปิดใช้งาน</label>
         </div>
       </div>
       <div class="col-md-3">
         <div class="form-check form-switch mt-4">
           <input type="checkbox" name="is_featured" id="is_featured" class="form-check-input"
-                 {% if form_data.is_featured %}checked{% elif product and product.is_featured %}checked{% endif %}>
+                 {% if form_data %}{% if form_data.is_featured %}checked{% endif %}{% elif product and product.is_featured %}checked{% endif %}>
           <label class="form-check-label fw-semibold small" for="is_featured">🔥 แนะนำ</label>
         </div>
       </div>

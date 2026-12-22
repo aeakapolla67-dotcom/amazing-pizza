@@ -15,9 +15,9 @@
 
 {% if categories %}
 <nav class="ap-category-strip" aria-label="หมวดหมู่สินค้า">
-  <a href="{% url 'product_list' %}{% if request.GET.promo %}?promo={{ request.GET.promo }}{% endif %}" class="category-pill {% if not selected_category %}active{% endif %}"><i class="bi bi-grid"></i> ทั้งหมด</a>
+  <a href="{% querystring category=None page=None %}" class="category-pill {% if not selected_category %}active{% endif %}"><i class="bi bi-grid"></i> ทั้งหมด</a>
   {% for c in categories %}
-  <a href="{% url 'product_list' %}?category={{ c.id }}{% if request.GET.promo %}&promo={{ request.GET.promo }}{% endif %}" class="category-pill {% if selected_category == c.id|stringformat:'s' %}active{% endif %}">{{ c.icon }} {{ c.name }}</a>
+  <a href="{% querystring category=c.id page=None %}" class="category-pill {% if selected_category == c.id|stringformat:'s' %}active{% endif %}">{{ c.icon }} {{ c.name }}</a>
   {% endfor %}
 </nav>
 {% endif %}
@@ -69,25 +69,25 @@
   <ul class="pagination pagination-custom">
     {% if page_obj.has_previous %}
     <li class="page-item">
-      <a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if request.GET.promo %}promo={{ request.GET.promo }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}page=1" aria-label="หน้าแรก"><i class="bi bi-chevron-double-left"></i></a>
+      <a class="page-link" href="{% querystring page=1 %}" aria-label="หน้าแรก"><i class="bi bi-chevron-double-left"></i></a>
     </li>
     <li class="page-item">
-      <a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if request.GET.promo %}promo={{ request.GET.promo }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}page={{ page_obj.previous_page_number }}" aria-label="หน้าก่อนหน้า"><i class="bi bi-chevron-left"></i></a>
+      <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}" aria-label="หน้าก่อนหน้า"><i class="bi bi-chevron-left"></i></a>
     </li>
     {% endif %}
     {% for num in page_obj.paginator.page_range %}
       {% if num == page_obj.number %}
       <li class="page-item active"><span class="page-link">{{ num }}</span></li>
       {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-      <li class="page-item"><a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if request.GET.promo %}promo={{ request.GET.promo }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}page={{ num }}">{{ num }}</a></li>
+      <li class="page-item"><a class="page-link" href="{% querystring page=num %}">{{ num }}</a></li>
       {% endif %}
     {% endfor %}
     {% if page_obj.has_next %}
     <li class="page-item">
-      <a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if request.GET.promo %}promo={{ request.GET.promo }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}page={{ page_obj.next_page_number }}" aria-label="หน้าถัดไป"><i class="bi bi-chevron-right"></i></a>
+      <a class="page-link" href="{% querystring page=page_obj.next_page_number %}" aria-label="หน้าถัดไป"><i class="bi bi-chevron-right"></i></a>
     </li>
     <li class="page-item">
-      <a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if request.GET.promo %}promo={{ request.GET.promo }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}page={{ page_obj.paginator.num_pages }}" aria-label="หน้าสุดท้าย"><i class="bi bi-chevron-double-right"></i></a>
+      <a class="page-link" href="{% querystring page=page_obj.paginator.num_pages %}" aria-label="หน้าสุดท้าย"><i class="bi bi-chevron-double-right"></i></a>
     </li>
     {% endif %}
   </ul>

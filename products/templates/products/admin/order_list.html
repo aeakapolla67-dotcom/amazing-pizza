@@ -82,11 +82,11 @@
     <nav>
       <ul class="pagination pagination-sm mb-0 justify-content-center">
         {% if orders.has_previous %}
-        <li class="page-item"><a class="page-link rounded-3" href="?page={{ orders.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">←</a></li>
+        <li class="page-item"><a class="page-link rounded-3" href="{% querystring page=orders.previous_page_number %}">←</a></li>
         {% endif %}
         <li class="page-item disabled"><span class="page-link rounded-3">หน้า {{ orders.number }} / {{ orders.paginator.num_pages }}</span></li>
         {% if orders.has_next %}
-        <li class="page-item"><a class="page-link rounded-3" href="?page={{ orders.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">→</a></li>
+        <li class="page-item"><a class="page-link rounded-3" href="{% querystring page=orders.next_page_number %}">→</a></li>
         {% endif %}
       </ul>
     </nav>

@@ -37,15 +37,15 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold small">รหัสผ่าน</label>
-                        <input type="password" name="password1" id="pw1" class="form-control-custom w-100 {% if form.password1.errors or form.password2.errors %}is-invalid{% endif %}" required>
+                        <input type="password" name="password1" id="pw1" class="form-control-custom w-100 {% if form.password1.errors %}is-invalid{% endif %}" required>
                         {% for error in form.password1.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
-                        {% for error in form.password2.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
                         <div class="form-text small">ต้องมีความยาวอย่างน้อย 8 ตัวอักษร · แตะไอคอนรูปตาเพื่อดูรหัสผ่าน</div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold small">ยืนยันรหัสผ่าน</label>
-                        <input type="password" name="password2" id="pw2" class="form-control-custom w-100" required>
+                        <input type="password" name="password2" id="pw2" class="form-control-custom w-100 {% if form.password2.errors %}is-invalid{% endif %}" required>
+                        {% for error in form.password2.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
                     </div>
 
                     <div class="d-grid mt-4">

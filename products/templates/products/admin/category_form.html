@@ -12,17 +12,23 @@
     <div class="row g-3">
       <div class="col-md-6">
         <label class="form-label fw-semibold small">ชื่อหมวดหมู่ *</label>
-        <input type="text" name="name" class="form-control-custom w-100" value="{{ form_data.name|default:category.name|default:'' }}" required>
+        <input type="text" name="name" class="form-control-custom w-100{% if field_errors.name %} is-invalid{% endif %}" value="{% if form_data %}{{ form_data.name }}{% elif category %}{{ category.name }}{% endif %}" maxlength="100" required>
+        {% if field_errors.name %}<div class="text-danger small mt-1">{{ field_errors.name }}</div>{% endif %}
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold small">ไอคอน (emoji)</label>
-        <input type="text" name="icon" class="form-control-custom w-100" value="{{ form_data.icon|default:category.icon|default:'📂' }}" maxlength="10">
+        <input type="text" name="icon" class="form-control-custom w-100{% if field_errors.icon %} is-invalid{% endif %}" value="{% if form_data %}{{ form_data.icon }}{% elif category %}{{ category.icon }}{% else %}📂{% endif %}" maxlength="10">
+        {% if field_errors.icon %}<div class="text-danger small mt-1">{{ field_errors.icon }}</div>{% endif %}
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold small">ลำดับ</label>
-        <input type="number" name="order" class="form-control-custom w-100" value="{{ form_data.order|default:category.order|default:0 }}">
+        <input type="number" name="order" min="0" class="form-control-custom w-100{% if field_errors.order %} is-invalid{% endif %}" value="{% if form_data %}{{ form_data.order }}{% elif category %}{{ category.order }}{% else %}0{% endif %}">
+        {% if field_errors.order %}<div class="text-danger small mt-1">{{ field_errors.order }}</div>{% endif %}
       </div>
     </div>
+    {% if field_errors %}
+    <div class="alert alert-danger small mt-3 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>กรุณาตรวจสอบข้อมูลที่กรอกอีกครั้ง</div>
+    {% endif %}
     <div class="mt-4">
       <button type="submit" class="btn btn-primary-custom btn-ripple"><i class="bi bi-floppy me-2"></i>บันทึก</button>
     </div>

@@ -20,12 +20,12 @@
       <h6 class="fw-bold mb-1">แบ่งรอบผลิตแป้ง <small class="text-muted fw-normal">รอบละ ~11,000 กรัม (±100)</small></h6>
       <small class="text-muted">ยอมรับ 10,900–11,100 กรัมต่อรอบ · ลำดับขึ้นรอบ: Flash Express → ขนส่งอื่น/บขส → รับที่ร้าน · ไม่เหลือแป้งข้ามรอบ</small>
     </div>
-    <div class="d-flex gap-2 align-items-end">
-      <div>
+    <div class="d-flex flex-wrap gap-2 align-items-end w-100 w-md-auto">
+      <div class="flex-grow-1" style="min-width:170px;">
         <label class="form-label small text-muted mb-1">คิวผลิตวันที่</label>
-        <input type="text" id="planDate" class="form-control-custom" style="min-width:170px" readonly>
+        <input type="text" id="planDate" class="form-control-custom w-100" readonly>
       </div>
-      <button class="btn btn-primary-custom btn-sm px-3" onclick="fetchProductionPlan(this)" data-loading-text="กำลังคำนวณ..."><i class="bi bi-calculator me-1"></i>คำนวณรอบ</button>
+      <button class="btn btn-primary-custom btn-sm px-3 flex-shrink-0 text-nowrap" onclick="fetchProductionPlan(this)" data-loading-text="กำลังคำนวณ..."><i class="bi bi-calculator me-1"></i>คำนวณรอบ</button>
     </div>
   </div>
   <div id="planSummary" class="small text-muted mb-3">กำลังโหลด...</div>
@@ -35,17 +35,17 @@
 <!-- Date Range -->
 <div class="card-custom-static p-3 mb-4">
   <div class="row g-2 align-items-end">
-    <div class="col-auto" style="min-width:260px;">
+    <div class="col-12 col-sm-auto" style="min-width:260px;">
       <label class="form-label small text-muted mb-1 fw-semibold"><i class="bi bi-calendar me-1"></i>เลือกช่วงวันที่</label>
-      <input type="text" id="prodDateRange" class="form-control-custom" placeholder="เลือกวันเริ่มต้น → วันสิ้นสุด" readonly>
+      <input type="text" id="prodDateRange" class="form-control-custom w-100" placeholder="เลือกวันเริ่มต้น → วันสิ้นสุด" readonly>
     </div>
-    <div class="col-auto">
-      <label class="form-label small text-muted mb-1">&nbsp;</label>
-      <button class="btn btn-primary-custom btn-sm px-4 btn-ripple" onclick="fetchProdSummary(this)" data-loading-text="กำลังโหลด..."><i class="bi bi-search me-1"></i>ดูช่วงนี้</button>
+    <div class="col-12 col-sm-auto d-grid d-sm-block">
+      <label class="form-label small text-muted mb-1 d-none d-sm-block">&nbsp;</label>
+      <button class="btn btn-primary-custom btn-sm px-4 btn-ripple w-100" onclick="fetchProdSummary(this)" data-loading-text="กำลังโหลด..."><i class="bi bi-search me-1"></i>ดูช่วงนี้</button>
     </div>
-    <div class="col-auto">
-      <label class="form-label small text-muted mb-1">&nbsp;</label>
-      <button class="btn btn-ghost btn-sm px-3" onclick="resetProdRange(this)" data-loading-text="กำลังโหลด..."><i class="bi bi-arrow-counterclockwise me-1"></i>7 วันล่าสุด</button>
+    <div class="col-12 col-sm-auto d-grid d-sm-block">
+      <label class="form-label small text-muted mb-1 d-none d-sm-block">&nbsp;</label>
+      <button class="btn btn-ghost btn-sm px-3 w-100" onclick="resetProdRange(this)" data-loading-text="กำลังโหลด..."><i class="bi bi-arrow-counterclockwise me-1"></i>7 วันล่าสุด</button>
     </div>
   </div>
 </div>

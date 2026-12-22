@@ -27,6 +27,20 @@
     </span>
   </div>
 
+  {% if field_errors %}
+  <div class="alert alert-danger rounded-4 border-0 shadow-sm d-flex align-items-start gap-2 mb-4" role="alert">
+    <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+    <div class="small">
+      <strong>ยังสั่งซื้อไม่สำเร็จ — กรุณาตรวจสอบข้อมูลต่อไปนี้</strong>
+      {% if field_errors.address_id %}<div>{{ field_errors.address_id }}</div>{% endif %}
+      {% if field_errors.payment_method %}<div>{{ field_errors.payment_method }}</div>{% endif %}
+      {% if field_errors.name or field_errors.phone or field_errors.province or field_errors.district or field_errors.subdistrict or field_errors.postal_code or field_errors.detail or field_errors.pickup_time %}
+      <div>มีช่องที่กรอกไม่ครบหรือไม่ถูกต้อง (แสดงข้อความสีแดงใต้ช่องนั้น)</div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
   <div class="row g-4">
 
     <!-- LEFT -->
@@ -41,11 +55,11 @@
           </h6>
           <div class="d-flex flex-column gap-2">
             {% for addr in addresses %}
-            <label class="address-radio-card {% if addr.is_default %}selected{% endif %}"
+            <label class="address-radio-card {% if selected_address_id == addr.pk|stringformat:'s' %}selected{% endif %}"
                    data-province="{{ addr.province }}"
                    onclick="document.getElementById('addr{{ addr.pk }}').click()">
               <input class="form-check-input d-none" type="radio" name="address_radio" id="addr{{ addr.pk }}"
-                     value="{{ addr.pk }}" {% if addr.is_default %}checked{% endif %}
+                     value="{{ addr.pk }}" {% if selected_address_id == addr.pk|stringformat:'s' %}checked{% endif %}
                      onchange="selectAddress(this.value)">
               <div class="d-flex justify-content-between w-100">
                 <div class="flex-grow-1">
@@ -75,7 +89,7 @@
         </div>
         {% endif %}
 
-        <div id="newAddressForm" class="card-custom-static p-4 {% if addresses and not form_data %}d-none{% endif %}">
+        <div id="newAddressForm" class="card-custom-static p-4 {% if addresses and selected_address_id %}d-none{% endif %}">
           <h6 class="fw-bold mb-4 d-flex align-items-center gap-2">
             <i class="bi bi-pencil-square" style="color:var(--primary);"></i>
             {% if addresses %}ที่อยู่ใหม่{% else %}ที่อยู่จัดส่ง{% endif %}
@@ -111,16 +125,18 @@
 
             <div class="col-md-6">
               <label class="form-label fw-semibold small">อำเภอ/เขต</label>
-              <select name="district" id="checkoutDistrict" class="form-select-custom w-100" onchange="loadCheckoutSubdistricts()">
+              <select name="district" id="checkoutDistrict" class="form-select-custom w-100 {% if field_errors.district %}is-invalid{% endif %}" onchange="loadCheckoutSubdistricts()">
                 <option value="">เลือกอำเภอ</option>
               </select>
+              {% if field_errors.district %}<div class="invalid-feedback">{{ field_errors.district }}</div>{% endif %}
             </div>
 
             <div class="col-md-6">
               <label class="form-label fw-semibold small">ตำบล/แขวง</label>
-              <select name="subdistrict" id="checkoutSubdistrict" class="form-select-custom w-100" onchange="onCheckoutSubdistrictChange()">
+              <select name="subdistrict" id="checkoutSubdistrict" class="form-select-custom w-100 {% if field_errors.subdistrict %}is-invalid{% endif %}" onchange="onCheckoutSubdistrictChange()">
                 <option value="">เลือกตำบล</option>
               </select>
+              {% if field_errors.subdistrict %}<div class="invalid-feedback">{{ field_errors.subdistrict }}</div>{% endif %}
             </div>
 
             <div class="col-md-6">
@@ -319,7 +335,7 @@
 <form method="post" id="checkoutForm" novalidate class="d-none">
   {% csrf_token %}
   <input type="hidden" name="payment_method" id="paymentMethodInput" value="promptpay">
-  <input type="hidden" name="address_id" id="addressIdInput" value="{{ form_data.address_id|default:'' }}">
+  <input type="hidden" name="address_id" id="addressIdInput" value="{{ selected_address_id }}">
   <input type="hidden" name="pickup_time" id="pickupTimeInput" value="{{ form_data.pickup_time|default:'' }}">
   <input type="hidden" name="lat" id="checkoutLat" value="{{ form_data.lat|default:'' }}">
   <input type="hidden" name="lng" id="checkoutLng" value="{{ form_data.lng|default:'' }}">
@@ -809,6 +825,34 @@ function submitCheckout() {
   const method = document.getElementById('paymentMethodInput').value;
   const form = document.getElementById('checkoutForm');
 
+  // ตรวจข้อมูลฝั่งลูกค้าก่อนแสดงกล่องยืนยัน / ส่งคำสั่งซื้อ
+  if (method === 'pickup') {
+    const name = document.querySelector('#pickupSection input[name="name"]').value.trim();
+    const phone = document.querySelector('#pickupSection input[name="phone"]').value.trim();
+    const time = document.querySelector('#pickupSection select[name="pickup_time"]').value;
+    if (!name) { alert('กรุณากรอกชื่อ-นามสกุล'); return; }
+    if (!/^[0-9]{9,10}$/.test(phone)) { alert('กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง (ตัวเลข 9-10 หลัก)'); return; }
+    if (!time) { alert('กรุณาเลือกเวลามารับสินค้า'); return; }
+  } else {
+    const addressId = document.getElementById('addressIdInput').value;
+    if (!addressId) {
+      const name = document.querySelector('#newAddressForm input[name="name"]').value.trim();
+      const phone = document.querySelector('#newAddressForm input[name="phone"]').value.trim();
+      const province = document.querySelector('#newAddressForm select[name="province"]').value;
+      const district = document.querySelector('#newAddressForm select[name="district"]').value;
+      const subdistrict = document.querySelector('#newAddressForm select[name="subdistrict"]').value;
+      const postal = document.querySelector('#newAddressForm input[name="postal_code"]').value.trim();
+      const detail = document.querySelector('#newAddressForm textarea[name="detail"]').value.trim();
+      if (!name) { alert('กรุณากรอกชื่อผู้รับ'); return; }
+      if (!/^[0-9]{9,10}$/.test(phone)) { alert('กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง (ตัวเลข 9-10 หลัก)'); return; }
+      if (!province) { alert('กรุณาเลือกจังหวัด'); return; }
+      if (!district) { alert('กรุณาเลือกอำเภอ/เขต'); return; }
+      if (!subdistrict) { alert('กรุณาเลือกตำบล/แขวง'); return; }
+      if (postal && !/^[0-9]{5}$/.test(postal)) { alert('รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก'); return; }
+      if (!detail) { alert('กรุณากรอกรายละเอียดที่อยู่ (บ้านเลขที่/ถนน/หมู่บ้าน)'); return; }
+    }
+  }
+
   // ขั้นตอนยืนยันซ้ำ: แสดงสรุปทั้งหมดให้ลูกค้าตรวจก่อนสั่งซื้อ
   if (!_confirmOrderSummary(method)) return;
 
@@ -817,9 +861,6 @@ function submitCheckout() {
     const name = document.querySelector('#pickupSection input[name="name"]').value;
     const phone = document.querySelector('#pickupSection input[name="phone"]').value;
     const time = document.querySelector('#pickupSection select[name="pickup_time"]').value;
-    if (!name) { alert('กรุณากรอกชื่อ-นามสกุล'); return; }
-    if (!phone || !/^[0-9]{9,10}$/.test(phone)) { alert('กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง'); return; }
-    if (!time) { alert('กรุณาเลือกเวลามารับสินค้า'); return; }
     var input = document.createElement('input');
     input.type = 'hidden'; input.name = 'name'; input.value = name; form.appendChild(input);
     var input2 = document.createElement('input');
@@ -831,10 +872,8 @@ function submitCheckout() {
       form.querySelector('[name="name"]')?.remove();
       form.querySelector('[name="phone"]')?.remove();
     } else {
-      const name = document.querySelector('#checkoutForm input[name="name"]')?.value
-                  || document.querySelector('#newAddressForm input[name="name"]')?.value;
-      const phone = document.querySelector('#checkoutForm input[name="phone"]')?.value
-                   || document.querySelector('#newAddressForm input[name="phone"]')?.value;
+      const name = document.querySelector('#newAddressForm input[name="name"]')?.value || '';
+      const phone = document.querySelector('#newAddressForm input[name="phone"]')?.value || '';
       var input = document.createElement('input');
       input.type = 'hidden'; input.name = 'name'; input.value = name; form.appendChild(input);
       var input2 = document.createElement('input');

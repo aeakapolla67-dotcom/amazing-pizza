@@ -20,7 +20,7 @@ function showToast(message, type) {
   if (!toastElement) return;
   const body = toastElement.querySelector(".toast-body");
   if (body) body.innerText = message;
-  toastElement.className = 'toast align-items-center border-0';
+  toastElement.className = 'toast align-items-center toast-custom border-0';
   const colorClass = {
     error: 'text-bg-danger',
     warning: 'text-bg-warning',
